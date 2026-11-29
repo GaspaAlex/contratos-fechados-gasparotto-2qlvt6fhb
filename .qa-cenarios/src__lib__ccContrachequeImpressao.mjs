@@ -102,11 +102,13 @@ function tabelaRubricas(titulo, linhas) {
 export function montarDocumentoContrachequeHtml(d) {
     const nomeMes = MESES[d.mes] || String(d.mes);
     const competencia = `${nomeMes}/${d.ano}`;
-    const emissao = d.dataEmissao.toLocaleDateString('pt-BR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-    });
+    // Formatação manual DD/MM/AAAA: determinística (sem depender de ICU do
+    // ambiente — navegadores e Node produzem o mesmo resultado).
+    const emissao = [
+        String(d.dataEmissao.getDate()).padStart(2, '0'),
+        String(d.dataEmissao.getMonth() + 1).padStart(2, '0'),
+        String(d.dataEmissao.getFullYear()),
+    ].join('/');
     // Vencimentos: salário-base PRIMEIRO, UMA única vez, depois os lançamentos.
     const linhasVenc = [];
     if (d.salarioBaseCentavos === null) {

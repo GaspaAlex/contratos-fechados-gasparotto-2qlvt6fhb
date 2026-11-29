@@ -129,9 +129,21 @@ export function runCenariosImpressaoContracheque(): ResultadoCenario[] {
     ),
   )
 
-  // C2C-2b — o valor do salário-base aparece só na própria linha
-  // (lançamento com valor DIFERENTE do salário-base, para não colidir).
-  const doc2b = montarDoc(dados([NATALY_LANCAMENTOS[3]], 100000))
+  // C2C-2b — o valor do salário-base aparece só na própria linha (um pequeno
+  // vencimento extra evita que o "Total de vencimentos" colida com o valor).
+  const doc2b = montarDoc(
+    dados(
+      [
+        {
+          natureza_tipo: 'vencimento',
+          natureza: 'Bônus',
+          descricao: '',
+          valor: 0.5,
+        },
+      ],
+      100000,
+    ),
+  )
   const nValor = doc2b.split(formatarCentavos(100000)).length - 1
   out.push(
     check(
