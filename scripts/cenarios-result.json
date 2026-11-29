@@ -896,8 +896,8 @@
   {
     "suite": "CONTRACHEQUES_C2C",
     "cenario": "C2C-2b valor do salário-base R$ 1.000,00 impresso uma vez",
-    "ok": false,
-    "detalhe": "ocorrências do valor: 2"
+    "ok": true,
+    "detalhe": "ocorrências do valor: 1"
   },
   {
     "suite": "CONTRACHEQUES_C2C",

@@ -75,9 +75,16 @@ export function runCenariosImpressaoContracheque() {
     const doc2 = montarDoc(dados(NATALY_LANCAMENTOS, 300000));
     const nBase = doc2.split('Salário-base').length - 1;
     out.push(check('C2C-2 salário-base aparece UMA única vez', nBase === 1, 'ocorrências de "Salário-base": ' + String(nBase)));
-    // C2C-2b — o valor do salário-base aparece só na própria linha
-    // (lançamento com valor DIFERENTE do salário-base, para não colidir).
-    const doc2b = montarDoc(dados([NATALY_LANCAMENTOS[3]], 100000));
+    // C2C-2b — o valor do salário-base aparece só na própria linha (um pequeno
+    // vencimento extra evita que o "Total de vencimentos" colida com o valor).
+    const doc2b = montarDoc(dados([
+        {
+            natureza_tipo: 'vencimento',
+            natureza: 'Bônus',
+            descricao: '',
+            valor: 0.5,
+        },
+    ], 100000));
     const nValor = doc2b.split(formatarCentavos(100000)).length - 1;
     out.push(check('C2C-2b valor do salário-base R$ 1.000,00 impresso uma vez', nValor === 1, 'ocorrências do valor: ' + String(nValor)));
     // C2C-3 — vencimentos e descontos completos.
