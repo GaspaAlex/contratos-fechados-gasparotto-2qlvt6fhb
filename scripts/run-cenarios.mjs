@@ -43,6 +43,8 @@ const FILES = [
   'src/lib/ccParticipantes.cenarios.ts',
   'src/lib/ccContracheque.ts',
   'src/lib/ccContracheque.cenarios.ts',
+  'src/lib/ccCopiarMesAnterior.ts',
+  'src/lib/ccCopiarMesAnterior.cenarios.ts',
   'src/lib/ccComissaoDsr.ts',
   'src/lib/ccComissaoDsr.cenarios.ts',
 ]
@@ -119,6 +121,7 @@ import { runCenariosColaboradores } from './${OUT_NAME('src/lib/comissoesColabor
 import { runCenariosContracheques } from './${OUT_NAME('src/lib/ccSalarios.cenarios.ts')}'
 import { runCenariosParticipantes } from './${OUT_NAME('src/lib/ccParticipantes.cenarios.ts')}'
 import { runCenariosContrachequeMensal } from './${OUT_NAME('src/lib/ccContracheque.cenarios.ts')}'
+import { runCenariosCopiarMesAnterior } from './${OUT_NAME('src/lib/ccCopiarMesAnterior.cenarios.ts')}'
 import { runCenariosComissaoDsr } from './${OUT_NAME('src/lib/ccComissaoDsr.cenarios.ts')}'
 
 const falhas = []
@@ -130,6 +133,7 @@ for (const [suite, run] of [
   ['CONTRACHEQUES_C1', runCenariosContracheques],
   ['CONTRACHEQUES_P', runCenariosParticipantes],
   ['CONTRACHEQUES_C2', runCenariosContrachequeMensal],
+  ['CONTRACHEQUES_C2B', runCenariosCopiarMesAnterior],
   ['COMISSAO_DSR', runCenariosComissaoDsr],
 ]) {
   for (const r of run()) {

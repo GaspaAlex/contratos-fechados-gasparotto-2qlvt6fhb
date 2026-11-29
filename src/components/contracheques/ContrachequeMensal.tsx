@@ -19,8 +19,8 @@
  * disponível para o C3-B. Cálculos daqui: SOMENTE vencimentos = salário-base +
  * manuais; descontos = manuais; líquido = vencimentos − descontos.
  */
-import { useEffect, useMemo, useState } from 'react'
-import { Loader2, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Copy, Loader2, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -37,6 +37,7 @@ import {
 import {
   adicionarLancamento,
   atualizarLancamento,
+  buscarContracheque,
   excluirLancamento,
   getLancamentos,
   obterOuCriarContracheque,
@@ -44,6 +45,14 @@ import {
 import FormLancamento, {
   type FormLancamentoValores,
 } from '@/components/contracheques/FormLancamento'
+import CopiarMesAnteriorDialog from '@/components/contracheques/CopiarMesAnteriorDialog'
+import {
+  competenciaAnterior,
+  lancamentosManuaisOrigem,
+  mensagemPulados,
+  planejarCopia,
+  type ItemParaCopiar,
+} from '@/lib/ccCopiarMesAnterior'
 
 // ——— Tipos ———————————————————————————————————————————————————————————————
 export interface LinhaLancamento {
@@ -127,6 +136,17 @@ export default function ContrachequeMensal({
   const [adicionarTipo, setAdicionarTipo] = useState<'vencimento' | 'desconto' | null>(null)
   const [editandoKey, setEditandoKey] = useState<string | null>(null)
   const [mostrarAviso, setMostrarAviso] = useState(false)
+
+  // ——— Copiar mês anterior (C2-B) —————————————————————————————————————————
+  const [dialogCopiarAberto, setDialogCopiarAberto] = useState(false)
+  const [copiarCarregando, setCopiarCarregando] = useState(false)
+  const [copiarSemOrigem, setCopiarSemOrigem] = useState(false)
+  const [copiarItens, setCopiarItens] = useState<ItemParaCopiar[]>([])
+  const anterior = useMemo(() => competenciaAnterior(mes, ano), [mes, ano])
+  const origemRotulo = useMemo(
+    () => `${String(anterior.mes).padStart(2, '0')}/${anterior.ano}`,
+    [anterior],
+  )
 
   // ——— Carga ————————————————————————————————————————————————————————————
   useEffect(() => {
@@ -278,6 +298,90 @@ export default function ContrachequeMensal({
     }
   }
 
+  // ——— Copiar lançamentos do mês anterior (C2-B) ———————————————————————————
+  const abrirCopiar = useCallback(async () => {
+    if (!contrachequeId) {
+      toast({
+        title: 'Não foi possível copiar',
+        description: 'Abra a competência novamente — o demonstrativo não está identificado.',
+        variant: 'destructive',
+      })
+      return
+    }
+    setDialogCopiarAberto(true)
+    setCopiarCarregando(true)
+    setCopiarSemOrigem(false)
+    setCopiarItens([])
+    try {
+      const origem = await buscarContracheque(colaboradorId, anterior.mes, anterior.ano)
+      if (!origem) {
+        setCopiarSemOrigem(true)
+        return
+      }
+      const lancs = await getLancamentos(origem.id)
+      const itens = lancamentosManuaisOrigem(lancs)
+      setCopiarItens(itens)
+    } catch (erro) {
+      setDialogCopiarAberto(false)
+      toast({
+        title: 'Erro ao buscar o mês anterior',
+        description: getErrorMessage(erro),
+        variant: 'destructive',
+      })
+    } finally {
+      setCopiarCarregando(false)
+    }
+  }, [anterior.mes, anterior.ano, colaboradorId, contrachequeId, toast])
+
+  /** Aplica os itens marcados ao ESTADO da tela: proteção contra duplicidade
+   * (compara com o que já existe no destino), linhas NOVAS (id: null) — nada é
+   * gravado; o salvamento segue o fluxo normal do rascunho. */
+  const confirmarCopiar = (selecionados: ItemParaCopiar[]) => {
+    const res = planejarCopia(
+      selecionados,
+      linhas.map((l) => ({
+        natureza_tipo: l.natureza_tipo,
+        natureza: l.natureza,
+        descricao: l.descricao,
+        valorCentavos: l.valorCentavos,
+      })),
+    )
+    if (res.copiados.length > 0) {
+      setLinhas((atual) => [
+        ...atual,
+        ...res.copiados.map((c) => ({
+          id: null, // linha NOVA — nunca reaproveita o id da origem
+          natureza_tipo: c.natureza_tipo,
+          natureza: c.natureza,
+          descricao: c.descricao,
+          valorCentavos: c.valorCentavos,
+        })),
+      ])
+    }
+    setDialogCopiarAberto(false)
+    if (res.copiados.length === 0 && res.pulados.length === 0) {
+      toast({ title: 'Nada selecionado', description: 'Nenhum lançamento foi copiado.' })
+      return
+    }
+    if (res.copiados.length === 0 && res.pulados.length > 0) {
+      toast({
+        title: 'Nada foi copiado',
+        description: mensagemPulados(res.pulados),
+        variant: 'destructive',
+      })
+      return
+    }
+    toast({
+      title:
+        res.copiados.length === 1
+          ? '1 lançamento copiado'
+          : `${res.copiados.length} lançamentos copiados`,
+      description:
+        (res.pulados.length > 0 ? mensagemPulados(res.pulados) + ' ' : '') +
+        'Eles aparecem na tela com borda pontilhada — revise, edite ou exclua antes de "Salvar rascunho".',
+    })
+  }
+
   // ——— Render ————————————————————————————————————————————————————————————
   if (carregando) {
     return (
@@ -375,6 +479,16 @@ export default function ContrachequeMensal({
               {salvando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
               Salvar rascunho
             </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={abrirCopiar}
+              disabled={salvando || editandoKey !== null || adicionarTipo !== null}
+              aria-label="Copiar lançamentos do mês anterior"
+            >
+              <Copy className="h-4 w-4" aria-hidden />
+              Copiar lançamentos do mês anterior
+            </Button>
             <p className="text-xs text-muted-foreground">
               O salário-base é preenchido automaticamente do cadastro; os demais valores são
               lançamentos manuais.
@@ -382,6 +496,16 @@ export default function ContrachequeMensal({
           </div>
         </CardContent>
       </Card>
+
+      <CopiarMesAnteriorDialog
+        open={dialogCopiarAberto}
+        origemRotulo={origemRotulo}
+        carregando={copiarCarregando}
+        semOrigem={copiarSemOrigem}
+        itens={copiarItens}
+        onOpenChange={setDialogCopiarAberto}
+        onConfirmar={confirmarCopiar}
+      />
     </div>
   )
 }

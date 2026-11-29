@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-11-27T19:58:05.032Z",
+  "executadoEm": "2026-11-29T10:23:30.131Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -683,6 +683,90 @@
       "suite": "CONTRACHEQUES_C2",
       "cenario": "C2-14 chave de competência e fim de mês corretos (ano bissexto incluso)",
       "detalhe": "chave: 2026-03; fim fev/2028: 2028-02-29",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-1 competência anterior de nov/2026 = out/2026",
+      "detalhe": "10/2026",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-2 virada de ano: anterior de jan/2027 = dez/2026",
+      "detalhe": "12/2026",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-3 filtro: só lançamentos manuais (sem salário-base, sem comissao/dsr_comissao)",
+      "detalhe": "1 itens (esperado 1)",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-4 cópia out→nov/2026 traz os 5 lançamentos de Nataly",
+      "detalhe": "5 copiados, 0 pulados, soma exata",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-5 seleção individual: só Comissões e INSS entram",
+      "detalhe": "2 copiados (Comissão, INSS)",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-6 nenhum item selecionado → nada copiado e nada pulado",
+      "detalhe": "0 copiados, 0 pulados",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-7 origem inexistente → lista vazia (UI avisa, nada a copiar)",
+      "detalhe": "0 itens",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-8 duplicidade: INSS 374,49 idêntico no destino é pulado; demais 4 copiados",
+      "detalhe": "4 copiados, pulado: 1 lançamento já existia no contracheque atual e não foi copiado: INSS — R$ 374,49.",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-9 origem intocado: cópia não altera os lançamentos de outubro",
+      "detalhe": "lista idêntica após 2 cópias",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-10 edição pós-cópia: Comissões 880→1.000,00 recalcula vencimentos",
+      "detalhe": "vencimentos 2.969,23",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-11 salvar cria 5 linhas novas; salvar de novo sem mudança não duplica",
+      "detalhe": "plano1: 5 criar/0 atualizar/0 excluir; plano2 idem",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-12 totais pós-cópia (salário 1.800 + copiados): venc. 2.849,23 / desc. 1.337,06 / líquido 1.512,17",
+      "detalhe": "venc 2.849,23 · desc 1.337,06 · liq 1.512,17",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-13 parcela copiada LITERAL: \"Parcela 01/21\" não vira \"02/21\"",
+      "detalhe": "Parcela 01/21",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-14 item repetido na mesma seleção: entra uma vez, a segunda via é pulada",
+      "detalhe": "1 copiado(s), 1 pulado(s)",
       "ok": true
     },
     {
