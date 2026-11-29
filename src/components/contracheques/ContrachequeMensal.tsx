@@ -361,6 +361,9 @@ export default function ContrachequeMensal({
       ano,
       dataEmissao: new Date(),
       salarioBaseCentavos: calculo.salarioBaseCentavos,
+      // Sem fonte cadastrada de admissão no banco (funcionarios/cc_colaboradores
+      // não têm o campo) — nada é inventado; quando existir, passa aqui.
+      admissao: null,
       demonstrativo: calculo,
     })
   }

@@ -3,8 +3,9 @@
  * ========================================================================
  * Suíte executada pelo runner (scripts/run-cenarios.mjs) no build: monta o
  * documento HTML do contracheque EM MEMÓRIA e confere cabeçalho, rubricas,
- * resumo, formato dos valores, rodapé, ausência de elementos administrativos
- * e a regra de bloqueio (rascunho salvo / alterações não salvas).
+ * resumo, formato dos valores, rodapé de recibo, admissão, ausência de
+ * elementos administrativos e a regra de bloqueio (rascunho salvo /
+ * alterações não salvas).
  *
  * Referência de conferência (rascunho real Nataly nov/2026, da tarefa — NÃO
  * fixado no app; aqui é somente teste): salário-base R$ 3.000,00; Comissões
@@ -61,17 +62,23 @@ interface DadosCenario {
   ano: number
   dataEmissao: Date
   salarioBaseCentavos: number | null
+  admissao?: string | null
   demonstrativo: DemonstrativoCalculado
 }
 
 /** Dados de entrada do cenário (nome fictício de teste apenas aqui). */
-function dados(lancamentos: LancamentoInput[], salarioBaseCentavos: number | null): DadosCenario {
+function dados(
+  lancamentos: LancamentoInput[],
+  salarioBaseCentavos: number | null,
+  admissao?: string | null,
+): DadosCenario {
   return {
     colaboradorNome: 'Nataly',
     mes: 11,
     ano: 2026,
     dataEmissao: new Date(2026, 10, 29, 10, 30),
     salarioBaseCentavos,
+    admissao,
     demonstrativo: calcularDemonstrativo({ valor: (salarioBaseCentavos ?? 0) / 100 }, lancamentos),
   }
 }
@@ -84,6 +91,7 @@ function montarDoc(dados_: DadosCenario): string {
     ano: dados_.ano,
     dataEmissao: dados_.dataEmissao,
     salarioBaseCentavos: dados_.salarioBaseCentavos,
+    admissao: dados_.admissao,
     demonstrativo: dados_.demonstrativo,
   })
 }
@@ -195,18 +203,40 @@ export function runCenariosImpressaoContracheque(): ResultadoCenario[] {
     ),
   )
 
-  // C2C-5 — cabeçalho: nome, competência e data de emissão.
-  const doc5 = montarDoc(dados(NATALY_LANCAMENTOS, 300000))
+  // C2C-5 — cabeçalho: nome, competência (mês CERTO — era off-by-one),
+  // admissão e data de emissão.
+  const doc5 = montarDoc(dados(NATALY_LANCAMENTOS, 300000, '01/03/2024'))
   out.push(
     check(
-      'C2C-5 cabeçalho: colaborador, competência e emissão DD/MM/AAAA',
+      'C2C-5 cabeçalho: colaborador, competência NOVEMBRO/2026 (não dezembro), admissão, emissão',
       doc5.includes('Nataly') &&
         doc5.includes('Novembro/2026') &&
+        !doc5.includes('Dezembro/2026') &&
         doc5.includes('29/11/2026') &&
         doc5.includes('CONTRACHEQUE') &&
-        doc5.includes('Demonstrativo interno') &&
         doc5.includes('ADVOCACIA GASPAROTTO'),
-      'nome + Novembro/2026 + 29/11/2026 + títulos',
+      'nome + Novembro/2026 + admissão 01/03/2024 + 29/11/2026 + títulos',
+    ),
+  )
+
+  // C2C-5b — a admissão vai no bloco de identificação (cabeçalho cadastral).
+  const doc5b = montarDoc(dados(NATALY_LANCAMENTOS, 300000, '15/06/2023'))
+  out.push(
+    check(
+      'C2C-5b data de admissão no cabeçalho cadastral, padrão visual do recibo',
+      doc5b.includes('<strong>Admissão:</strong> 15/06/2023'),
+      'bloco "identificacao" com Admissão 15/06/2023',
+    ),
+  )
+
+  // C2C-5c — sem fonte de admissão: nada inventado (traço, como salário-base
+  // sem cadastro).
+  const doc5c = montarDoc(dados(NATALY_LANCAMENTOS, 300000, null))
+  out.push(
+    check(
+      'C2C-5c sem admissão cadastrada: campo impresso como traço (nada inventado)',
+      doc5c.includes('<strong>Admissão:</strong> —'),
+      'Admissão —',
     ),
   )
 
@@ -232,13 +262,28 @@ export function runCenariosImpressaoContracheque(): ResultadoCenario[] {
     ),
   )
 
-  // C2C-8 — rodapé discreto.
+  // C2C-8 — rodapé: bloco de recibo exatamente como pedido, com data
+  // automática de emissão (DD/MM/AAAA) e linha horizontal de assinatura.
   const doc8 = montarDoc(dados(NATALY_LANCAMENTOS, 300000))
+  const temBloco =
+    doc8.includes('Declaro ter recebido a importancia liquida discriminada neste recibo.') &&
+    doc8.includes('Assinatura do Funcionário - data 29/11/2026')
+  const temLinha = doc8.includes('class="linha-assinatura"') && doc8.includes('class="traco"')
   out.push(
     check(
-      'C2C-8 rodapé "Demonstrativo interno — valores sujeitos à conferência."',
-      doc8.includes('Demonstrativo interno — valores sujeitos à conferência.'),
-      'rodapé presente',
+      'C2C-8 rodapé: declaração de recebimento + assinatura com data automática + linha',
+      temBloco && temLinha,
+      'bloco do recibo com data da emissão (29/11/2026) e traço de assinatura',
+    ),
+  )
+
+  // C2C-8b — o rodapé antigo saiu de vez.
+  const doc8b = montarDoc(dados(NATALY_LANCAMENTOS, 300000))
+  out.push(
+    check(
+      'C2C-8b rodapé antigo "valores sujeitos à conferência" removido',
+      !doc8b.includes('valores sujeitos à conferência'),
+      'texto antigo ausente',
     ),
   )
 
@@ -276,17 +321,22 @@ export function runCenariosImpressaoContracheque(): ResultadoCenario[] {
     ),
   )
 
-  // C2C-10 — sem declaração de pagamento/quitação.
+  // C2C-10 — sem declaração de pagamento/quitação ANTES do bloco de recibo
+  // (palavras que agora são legítimas APENAS na declaração final).
   const doc10 = montarDoc(dados(NATALY_LANCAMENTOS, 300000))
+  const indiceDeclaracao = doc10.indexOf('Declaro ter recebido')
+  const antesDaDeclaracao = doc10.slice(0, indiceDeclaracao)
   const proibidos10 = ['quitad', 'pagamento recebido', 'recebido', 'pago em', 'liquidad']
   const achados10 = proibidos10.filter(function (p) {
-    return doc10.toLowerCase().includes(p)
+    return antesDaDeclaracao.toLowerCase().includes(p)
   })
   out.push(
     check(
-      'C2C-10 sem declaração de pagamento/quitação',
+      'C2C-10 sem declaração de pagamento/quitação antes do bloco de recibo',
       achados10.length === 0,
-      achados10.length === 0 ? 'nenhuma declaração' : 'encontrado: ' + achados10.join('; '),
+      achados10.length === 0
+        ? 'nenhuma declaração antes do recibo'
+        : 'encontrado: ' + achados10.join('; '),
     ),
   )
 
@@ -349,6 +399,16 @@ export function runCenariosImpressaoContracheque(): ResultadoCenario[] {
       'C2C-15 quebra de página controlada (linhas inteiras, cabeçalho de tabela repetido)',
       doc15.includes('page-break-inside: avoid') && doc15.includes('display: table-header-group'),
       'CSS de página presente',
+    ),
+  )
+
+  // C2C-16 — título limpo da janela/aba (sem nome, competência ou URL).
+  const doc16 = montarDoc(dados(NATALY_LANCAMENTOS, 300000))
+  out.push(
+    check(
+      'C2C-16 título do documento limpo: apenas "Contracheque"',
+      doc16.includes('<title>Contracheque</title>'),
+      '<title>Contracheque</title>',
     ),
   )
 

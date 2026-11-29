@@ -126,6 +126,9 @@ export interface DadosImpressaoContracheque {
   dataEmissao: Date
   /** Salário-base em centavos (null = não cadastrado — impresso como "—"). */
   salarioBaseCentavos: number | null
+  /** Data de admissão do colaborador (null = sem fonte cadastrada; nada é
+   * inventado — quando null, o campo não é impresso no cabeçalho). */
+  admissao?: string | null
   /** Cálculo corrente do demonstrativo (MESMO objeto da tela). */
   demonstrativo: DemonstrativoCalculado
 }
@@ -135,7 +138,9 @@ export interface DadosImpressaoContracheque {
  * Usado por imprimirContracheque e pelos cenários do prebuild.
  */
 export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): string {
-  const nomeMes = MESES[d.mes] || String(d.mes)
+  // Competência chega no formato 1–12 (selMes usa getMonth()+1) — por isso o
+  // ajuste de índice para o array 0-based.
+  const nomeMes = MESES[d.mes - 1] || String(d.mes)
   const competencia = `${nomeMes}/${d.ano}`
   // Formatação manual DD/MM/AAAA: determinística (sem depender de ICU do
   // ambiente — navegadores e Node produzem o mesmo resultado).
@@ -162,11 +167,16 @@ export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): 
     linhaLancamento(c.natureza, c.descricao, c.valorCentavos),
   )
 
+  // Título da janela/aba de impressão: limpo, SEM nome, competência ou URL
+  // (o navegador acrescenta título/URL próprios no cabeçalho da impressão —
+  // mantê-lo curto evita qualquer texto excedente na folha).
+  const TITULO_DOCUMENTO = 'Contracheque'
+
   const html = `<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
+ <html lang="pt-BR">
+ <head>
   <meta charset="UTF-8">
-  <title>Contracheque — ${esc(d.colaboradorNome)} — ${esc(nomeMes)}/${d.ano}</title>
+  <title>${TITULO_DOCUMENTO}</title>
   <style>
     @page {
       size: A4 portrait;
@@ -333,12 +343,28 @@ export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): 
     .resumo .liquido .rotulo { color: #1f2937; font-size: 10.5px; }
     .resumo .liquido .valor-cell { color: #1f2937; font-weight: 800; }
 
-    .footer {
-      margin-top: 18px;
-      padding-top: 10px;
-      border-top: 1px solid #E5E7EB;
-      font-size: 9px;
-      color: #9CA3AF;
+    .declaracao-recebimento {
+      margin-top: 24px;
+      font-size: 10.5px;
+      color: #1f2937;
+      line-height: 1.6;
+      text-align: left;
+    }
+
+    .linha-assinatura {
+      margin-top: 36px;
+    }
+
+    .linha-assinatura .traco {
+      border-top: 1px solid #374151;
+      width: 260px;
+      margin: 0 auto;
+    }
+
+    .linha-assinatura .nome-linha {
+      margin-top: 4px;
+      font-size: 9.5px;
+      color: #6b7280;
       text-align: center;
     }
 
@@ -361,6 +387,7 @@ export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): 
 
   <div class="identificacao">
     <div><strong>Colaborador:</strong> ${esc(d.colaboradorNome)}</div>
+    <div><strong>Admissão:</strong> ${d.admissao && d.admissao.trim() !== '' ? esc(d.admissao.trim()) : '—'}</div>
     <div><strong>Competência:</strong> ${esc(competencia)}</div>
   </div>
 
@@ -387,8 +414,13 @@ export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): 
     </table>
   </div>
 
-  <div class="footer">
-    Demonstrativo interno — valores sujeitos à conferência.
+  <div class="declaracao-recebimento">
+    Declaro ter recebido a importancia liquida discriminada neste recibo.<br>
+    Assinatura do Funcionário - data ${esc(emissao)}
+  </div>
+
+  <div class="linha-assinatura">
+    <div class="traco"></div>
   </div>
 
   <script>
