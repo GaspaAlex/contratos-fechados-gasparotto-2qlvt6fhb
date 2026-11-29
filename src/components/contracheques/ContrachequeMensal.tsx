@@ -20,7 +20,7 @@
  * manuais; descontos = manuais; líquido = vencimentos − descontos.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Copy, Loader2, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { Copy, Loader2, Pencil, Plus, Printer, Trash2, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -46,6 +46,11 @@ import FormLancamento, {
   type FormLancamentoValores,
 } from '@/components/contracheques/FormLancamento'
 import CopiarMesAnteriorDialog from '@/components/contracheques/CopiarMesAnteriorDialog'
+import {
+  imprimirContracheque,
+  mensagemBloqueioImpressao,
+  tipoBloqueioImpressao,
+} from '@/lib/ccContrachequeImpressao'
 import {
   competenciaAnterior,
   lancamentosManuaisOrigem,
@@ -333,6 +338,33 @@ export default function ContrachequeMensal({
     }
   }, [anterior.mes, anterior.ano, colaboradorId, contrachequeId, toast])
 
+  // ——— Impressão / PDF (C2-C) ————————————————————————————————————————————————
+  /** Abre a impressão do navegador com os dados do demonstrativo SALVO. Regra
+   * de bloqueio pura: sem demonstrativo salvo, ou com alterações não salvas,
+   * a impressão é recusada com aviso (salvar/descartar) — nada é gravado. */
+  const imprimir = () => {
+    const bloqueio = tipoBloqueioImpressao(
+      contrachequeId ? { id: contrachequeId } : null,
+      haAlteracoesNaoSalvas,
+    )
+    if (bloqueio) {
+      toast({
+        title: 'Impressão bloqueada',
+        description: mensagemBloqueioImpressao(bloqueio),
+        variant: 'destructive',
+      })
+      return
+    }
+    imprimirContracheque({
+      colaboradorNome,
+      mes,
+      ano,
+      dataEmissao: new Date(),
+      salarioBaseCentavos: calculo.salarioBaseCentavos,
+      demonstrativo: calculo,
+    })
+  }
+
   /** Aplica os itens marcados ao ESTADO da tela: proteção contra duplicidade
    * (compara com o que já existe no destino), linhas NOVAS (id: null) — nada é
    * gravado; o salvamento segue o fluxo normal do rascunho. */
@@ -488,6 +520,16 @@ export default function ContrachequeMensal({
             >
               <Copy className="h-4 w-4" aria-hidden />
               Copiar lançamentos do mês anterior
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={imprimir}
+              disabled={salvando || editandoKey !== null || adicionarTipo !== null}
+              aria-label="Imprimir / Salvar PDF"
+            >
+              <Printer className="h-4 w-4" aria-hidden />
+              Imprimir / Salvar PDF
             </Button>
             <p className="text-xs text-muted-foreground">
               O salário-base é preenchido automaticamente do cadastro; os demais valores são
