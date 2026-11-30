@@ -86,9 +86,17 @@ import {
   tipoBloqueioImpressao,
 } from '@/lib/ccContrachequeImpressao'
 import ControleSalarioProporcional, {
-  parseDias,
   type ModoSalario,
 } from '@/components/contracheques/ControleSalarioProporcional'
+import {
+  desalinhamentoDoAjuste,
+  estadoInicialDoAjuste,
+  montarEntradaSnapshot,
+  parseDias,
+  resolverBaseEfetiva,
+  resolverBaseIntegral,
+  textoParaCentavosOuZero,
+} from '@/lib/ccSalarioReferenciaUI'
 import { DIVISOR_PROPORCIONAL, calcularSalarioProporcional } from '@/lib/ccSalarioProporcional'
 import {
   competenciaAnterior,
@@ -220,10 +228,15 @@ export default function ContrachequeMensal({
         // C4-D2b3: restaura o snapshot salarial GRAVADO (modalidade, dias,
         // divisor e valor aplicado). Registro antigo sem os campos da 0119
         // lê como integral — nada é recalculado na leitura.
+        // C4-E2: restaura TAMBÉM o ajuste manual do salário de referência
+        // (checkbox + campo mascarado) exatamente como foi salvo.
         const snap = normalizarSalarioSnapshot(record)
         setSnapshot(snap)
         setModoSalario(snap.modalidade)
         setDiasTexto(snap.diasRemunerados !== null ? String(snap.diasRemunerados) : '')
+        const ajuste = estadoInicialDoAjuste(snap)
+        setUsarReferenciaManual(ajuste.usarReferenciaManual)
+        setReferenciaManualTexto(ajuste.referenciaManualTexto)
         const lancs = await getLancamentos(record.id)
         if (!vivo) return
         const doBanco = lancs.map(doRecord)
@@ -249,8 +262,13 @@ export default function ContrachequeMensal({
   }, [colaboradorId, mes, ano, lancamentosRecordKey, toast])
 
   // ——— Salário proporcional (C4-D2a interface + C4-D2b3 persistência) ————————
+  // ——— + SALÁRIO DE REFERÊNCIA MANUAL (C4-E2) ————————————————————————————
   const [modoSalario, setModoSalario] = useState<ModoSalario>('integral')
   const [diasTexto, setDiasTexto] = useState('')
+  /** C4-E2: ajuste manual ativo na TELA (checkbox "salário diferente"). */
+  const [usarReferenciaManual, setUsarReferenciaManual] = useState(false)
+  /** C4-E2: texto mascarado do campo "Salário de referência" ("1.621,00"). */
+  const [referenciaManualTexto, setReferenciaManualTexto] = useState('')
   /** Snapshot salarial do REGISTRO carregado (o que está gravado no banco). */
   const [snapshot, setSnapshot] = useState<SalarioSnapshotNormalizado | null>(null)
 
@@ -262,67 +280,117 @@ export default function ContrachequeMensal({
     [salarioBase],
   )
 
-  /** Base INTEGRAL do demonstrativo: o valor SALVO no registro (quando o
-   * registro é integral) ou o salário contratual vigente. Um registro
-   * PROPORCIONAL salvo NUNCA usa o próprio salario_base gravado (que carrega
-   * o valor proporcional) como base integral — usa o contratual. */
-  const baseIntegral = useMemo((): { valor: number } | null => {
-    if (snapshot?.modalidade === 'proporcional') return salarioBase
-    return salarioCentavosGravado !== null ? { valor: salarioCentavosGravado / 100 } : salarioBase
-  }, [snapshot, salarioCentavosGravado, salarioBase])
+  /** C4-E2: referência manual DIGITADA, em centavos (0 = campo vazio/zero —
+   * sem ajuste efetivo; o checkbox pode estar ligado enquanto o dono digita). */
+  const referenciaManualCentavosTela = useMemo(
+    () => textoParaCentavosOuZero(referenciaManualTexto),
+    [referenciaManualTexto],
+  )
 
-  /** Base EFETIVA do demonstrativo: no modo proporcional, o valor calculado
-   * pelo MOTOR SUBSTITUI o salário-base (não é soma); no integral, como hoje.
-   * C4-D2b3: enquanto os dias digitados forem os MESMOS do snapshot salvo, o
-   * valor exibido é o GRAVADO — nunca recalcula o que já foi salvo (nem
-   * substitui pelo contratual atual). Mudando os dias, recalcula pelo motor. */
-  const baseEfetiva = useMemo((): { valor: number } | null => {
-    if (modoSalario !== 'proporcional') return baseIntegral
-    const dias = parseDias(diasTexto)
-    if (
-      snapshot?.modalidade === 'proporcional' &&
-      snapshot.diasRemunerados !== null &&
-      snapshot.valorAplicadoCentavos !== null &&
-      dias === snapshot.diasRemunerados
-    ) {
-      return { valor: snapshot.valorAplicadoCentavos / 100 }
-    }
-    if (salarioVigenteCentavos === null || dias === null) return null
-    const res = calcularSalarioProporcional({
-      salario: salarioVigenteCentavos / 100,
-      dias,
-      divisor: DIVISOR_PROPORCIONAL,
-    })
-    if (!res.ok) return null
-    return { valor: res.valorCentavos / 100 }
-  }, [modoSalario, diasTexto, snapshot, salarioVigenteCentavos, baseIntegral])
+  /** Base INTEGRAL do demonstrativo — regra inteira em resolverBaseIntegral
+   * (ccSalarioReferenciaUI.ts, testada pela suíte CONTRACHEQUES_E2):
+   *  • ajuste manual ativo com valor > 0: a referência informada;
+   *  • registro proporcional salvo: o salário contratual (o salario_base
+   *    gravado carrega o valor proporcional, não é base integral);
+   *  • registro integral: o valor GRAVADO (reabrir nunca recalcula); sem
+   *    gravado, o salário contratual vigente da competência.
+   * O valor aplicado segue indo no salario_base — não é criado um segundo
+   * salário-base. */
+  const baseIntegralCentavos = useMemo(
+    () =>
+      resolverBaseIntegral({
+        usarReferenciaManual,
+        referenciaManualCentavos: referenciaManualCentavosTela,
+        snapshot,
+        salarioContratualCentavos: salarioVigenteCentavos,
+        salarioCentavosGravado,
+      }),
+    [
+      usarReferenciaManual,
+      referenciaManualCentavosTela,
+      snapshot,
+      salarioVigenteCentavos,
+      salarioCentavosGravado,
+    ],
+  )
+  const baseIntegral = useMemo(
+    () => (baseIntegralCentavos !== null ? { valor: baseIntegralCentavos / 100 } : null),
+    [baseIntegralCentavos],
+  )
+
+  /** Base EFETIVA do demonstrativo — regra inteira em resolverBaseEfetiva
+   * (ccSalarioReferenciaUI.ts, testada pela suíte CONTRACHEQUES_E2): no
+   * proporcional, o valor GRAVADO prevalece enquanto os dias digitados forem
+   * os mesmos do snapshot; mudando os dias, o MOTOR recalcula sobre a
+   * referência manual (se ativa) ou sobre o salário contratual. */
+  const baseEfetivaCentavos = useMemo(
+    () =>
+      resolverBaseEfetiva({
+        modo: modoSalario,
+        usarReferenciaManual,
+        referenciaManualCentavos: referenciaManualCentavosTela,
+        diasTexto,
+        snapshot,
+        baseIntegralCentavos,
+        salarioContratualCentavos: salarioVigenteCentavos,
+      }),
+    [
+      modoSalario,
+      usarReferenciaManual,
+      referenciaManualCentavosTela,
+      diasTexto,
+      snapshot,
+      baseIntegralCentavos,
+      salarioVigenteCentavos,
+    ],
+  )
+  const baseEfetiva = useMemo(
+    () => (baseEfetivaCentavos !== null ? { valor: baseEfetivaCentavos / 100 } : null),
+    [baseEfetivaCentavos],
+  )
+
+  /** C4-E2: BASE do bloco proporcional na UI — a referência manual quando
+   * ativa; o salário contratual caso contrário (a prévia do controle usa
+   * ESTA base). */
+  const baseProporcionalCentavos = useMemo((): number | null => {
+    if (usarReferenciaManual && referenciaManualCentavosTela !== null)
+      return referenciaManualCentavosTela
+    return salarioVigenteCentavos
+  }, [usarReferenciaManual, referenciaManualCentavosTela, salarioVigenteCentavos])
 
   /** Texto do motivo do bloqueio no modo proporcional (discreto: enquanto o
    * cálculo não fecha, mostra só o que falta; fechando, a orientação da
    * limitação temporária). null = sem bloqueio (modo integral). */
   const motivoBloqueioProporcional = useMemo(() => {
     if (modoSalario !== 'proporcional') return null
-    if (salarioVigenteCentavos === null)
-      return 'Salário não cadastrado para esta competência — o modo proporcional precisa de uma vigência salarial.'
+    if (baseProporcionalCentavos === null)
+      return usarReferenciaManual
+        ? 'Informe o salário de referência (maior que zero) para calcular o valor proporcional.'
+        : 'Salário não cadastrado para esta competência — o modo proporcional precisa de uma vigência salarial ou de um salário de referência.'
     const dias = parseDias(diasTexto)
     if (dias === null)
       return 'Informe os dias remunerados (1 a 31) para calcular o valor proporcional.'
     const res = calcularSalarioProporcional({
-      salario: salarioVigenteCentavos / 100,
+      salario: baseProporcionalCentavos / 100,
       dias,
       divisor: DIVISOR_PROPORCIONAL,
     })
     if (!res.ok) return res.erro
     return null
-  }, [modoSalario, salarioVigenteCentavos, diasTexto])
+  }, [modoSalario, baseProporcionalCentavos, usarReferenciaManual, diasTexto])
 
   /** Nota exibida na linha do salário-base dos vencimentos: identifica a
-   * origem do valor (cadastro no integral; dias/divisor no proporcional). */
+   * origem do valor (cadastro no integral; dias/divisor no proporcional;
+   * referência manual quando ativa). */
   const notaSalarioBase = useMemo(() => {
+    if (usarReferenciaManual && referenciaManualCentavosTela !== null)
+      return modoSalario === 'proporcional'
+        ? `Proporcional sobre a referência informada (${parseDias(diasTexto) !== null ? `${parseDias(diasTexto)} dias` : 'dias não informados'} ÷ ${DIVISOR_PROPORCIONAL})`
+        : 'Salário de referência informado'
     if (modoSalario !== 'proporcional') return 'Automático do cadastro'
     const dias = parseDias(diasTexto)
     return `Proporcional (${dias !== null ? `${dias} dias` : 'dias não informados'} ÷ ${DIVISOR_PROPORCIONAL})`
-  }, [modoSalario, diasTexto])
+  }, [usarReferenciaManual, referenciaManualCentavosTela, modoSalario, diasTexto])
 
   // ——— Cálculo puro dos totais (a partir das LINHAS DA TELA) ————————————
   const calculo = useMemo(() => {
@@ -341,13 +409,14 @@ export default function ContrachequeMensal({
 
   // ——— Aviso de alterações não salvas ————————————————————————————————————
   /** C4-D2b3: modalidade/dias diferentes do snapshot GRAVADO também são
-   * alteração não salva (afetam totais, líquido e o PDF). */
+   * alteração não salva (afetam totais, líquido e o PDF). C4-E2: o ajuste
+   * manual da referência (checkbox/valor) também conta como não salvo. */
   const salarioDesalinhado = useMemo(() => {
     if (!snapshot) return modoSalario !== 'integral'
     if (snapshot.modalidade !== modoSalario) return true
     if (modoSalario === 'proporcional') return parseDias(diasTexto) !== snapshot.diasRemunerados
-    return false
-  }, [snapshot, modoSalario, diasTexto])
+    return desalinhamentoDoAjuste(snapshot, usarReferenciaManual, referenciaManualTexto)
+  }, [snapshot, modoSalario, diasTexto, usarReferenciaManual, referenciaManualTexto])
 
   const haAlteracoesNaoSalvas = useMemo(() => {
     const plano = planejarSyncLancamentos(linhas.map(paraEntrada), banco.map(paraEntrada))
@@ -360,6 +429,9 @@ export default function ContrachequeMensal({
     setLinhas(banco)
     setModoSalario(snapshot?.modalidade ?? 'integral')
     setDiasTexto(snapshot?.diasRemunerados != null ? String(snapshot.diasRemunerados) : '')
+    const ajuste = estadoInicialDoAjuste(snapshot)
+    setUsarReferenciaManual(ajuste.usarReferenciaManual)
+    setReferenciaManualTexto(ajuste.referenciaManualTexto)
     setAdicionarTipo(null)
     setEditandoKey(null)
   }
@@ -422,20 +494,14 @@ export default function ContrachequeMensal({
       })
       return
     }
-    const entradaSalario: EntradaSalvarSnapshotSalario =
-      modoSalario === 'proporcional'
-        ? {
-            modalidade: 'proporcional',
-            diasRemunerados: parseDias(diasTexto),
-            divisor: DIVISOR_PROPORCIONAL,
-            valorAplicadoCentavos: baseEfetiva ? Math.round(baseEfetiva.valor * 100) : null,
-          }
-        : {
-            modalidade: 'integral',
-            diasRemunerados: null,
-            divisor: null,
-            valorAplicadoCentavos: baseIntegral ? Math.round(baseIntegral.valor * 100) : null,
-          }
+    const entradaSalario: EntradaSalvarSnapshotSalario = montarEntradaSnapshot({
+      modo: modoSalario,
+      diasTexto,
+      baseIntegralCentavos,
+      baseEfetivaCentavos,
+      usarReferenciaManual,
+      referenciaManualCentavos: referenciaManualCentavosTela,
+    })
     const preparo = prepararSnapshotSalario(entradaSalario)
     if (!preparo.ok) {
       toast({
@@ -655,8 +721,13 @@ export default function ContrachequeMensal({
             modo={modoSalario}
             dias={diasTexto}
             salarioVigenteCentavos={salarioVigenteCentavos}
+            usarReferenciaManual={usarReferenciaManual}
+            referenciaManualTexto={referenciaManualTexto}
+            baseProporcionalCentavos={baseProporcionalCentavos}
             onModoChange={setModoSalario}
             onDiasChange={setDiasTexto}
+            onUsarReferenciaManualChange={setUsarReferenciaManual}
+            onReferenciaManualTextoChange={setReferenciaManualTexto}
           />
 
           {/* Vencimentos */}

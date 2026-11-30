@@ -1,8 +1,9 @@
 /**
- * CONTROLE DE SALÁRIO PROPORCIONAL — Build C4-D2a (interface, SEM persistência)
+ * CONTROLE DE SALÁRIO PROPORCIONAL — Builds C4-D2a/C4-D2b3 + C4-E2
  * ========================================================================
- * Bloco de escolha "Salário integral / Salário proporcional" da seção do
- * salário-base do ContrachequeMensal. Quando o usuário escolhe proporcional:
+ * Bloco de escolha "Salário integral / Salário proporcional" + SALÁRIO DE
+ * REFERÊNCIA MANUAL (C4-E2) da seção do salário-base do ContrachequeMensal.
+ * Quando o usuário escolhe proporcional:
  *   • mostra o salário contratual VIGENTE na competência (recebido pronto —
  *     resolvido pelo pai via salarioVigenteNaCompetencia; nada é presumido
  *     pela admissão);
@@ -12,14 +13,20 @@
  *     (calcularSalarioProporcional, src/lib/ccSalarioProporcional.ts), sem
  *     duplicar fórmulas.
  *
- * LIMITAÇÃO TEMPORÁRIA desta rodada: NÃO persiste nada. Enquanto o modo
- * proporcional estiver ativo, o SALVAMENTO do contracheque é BLOQUEADO —
- * quem bloqueia é o ContrachequeMensal, que recebe o sinal via props
- * (modo + dias). O salvamento dos contracheques INTEGRAIS segue exatamente
- * como hoje. Banco, cc_salarios, histórico salarial e contracheques salvos
- * não são tocados.
+ * C4-E2 — SALÁRIO DE REFERÊNCIA MANUAL (interface, persistência do C4-E1):
+ *   • o SALÁRIO CONTRATUAL do cadastro segue exibido como está (item 1a);
+ *   • opção "Utilizar salário diferente nesta competência" — por padrão
+ *     DESLIGADA (checkbox): desligada = comportamento atual, sem ajuste;
+ *   • ativa: campo editável "Salário de referência" em reais com máscara
+ *     monetária de 2 casas (mesma máscara em centavos de FormLancamento);
+ *   • desativar o checkbox pede REMOÇÃO do ajuste manual ao salvar — quem
+ *     grava null no campo é o salvamento (C4-E1), não este controle;
+ *   • no proporcional, a PRÉVIA usa a base que a tela resolveu (referência
+ *     manual quando ativa; salário do cadastro caso contrário) — recebida
+ *     pronta em `baseProporcionalCentavos` (nenhuma fórmula aqui).
  */
 import { Info } from 'lucide-react'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -29,7 +36,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { formatarCentavos } from '@/lib/ccContracheque'
+import { formatarCentavos, mascaraCentavos } from '@/lib/ccContracheque'
+import { parseValorMonetario, centavosParaTexto } from '@/lib/ccSalarioReferenciaUI'
 import {
   calcularSalarioProporcional,
   DIVISOR_PROPORCIONAL,
@@ -43,34 +51,46 @@ export interface PropsControleSalarioProporcional {
   dias: string // texto do campo (validado só na conversão)
   /** Salário contratual vigente na competência, em centavos (null = sem cadastro). */
   salarioVigenteCentavos: number | null
+  /** C4-E2: referência manual ATIVA na UI (checkbox "salário diferente"). */
+  usarReferenciaManual: boolean
+  /** C4-E2: texto mascarado do campo "Salário de referência" ("1.621,00"). */
+  referenciaManualTexto: string
+  /** C4-E2: BASE do cálculo proporcional já resolvida pela tela — a
+   * referência manual quando ativa; o salário do cadastro caso contrário
+   * (null = sem cadastro). A prévia usa ESTA base, não a vigente. */
+  baseProporcionalCentavos: number | null
   onModoChange: (modo: ModoSalario) => void
   onDiasChange: (texto: string) => void
+  /** C4-E2: liga/desliga o ajuste manual (desligar = remover ao salvar). */
+  onUsarReferenciaManualChange: (usar: boolean) => void
+  onReferenciaManualTextoChange: (texto: string) => void
 }
 
-/** Texto do campo → inteiro 1..31 (null = vazio/inválido). */
-export function parseDias(texto: string): number | null {
-  const t = (texto || '').trim()
-  if (!t) return null
-  if (!/^\d{1,2}$/.test(t)) return null
-  const n = Number(t)
-  if (!Number.isInteger(n) || n < 1 || n > DIAS_MAXIMOS) return null
-  return n
-}
+/** Texto do campo → inteiro 1..31 (null = vazio/inválido) — fonte na lib pura. */
+export { parseDias } from '@/lib/ccSalarioReferenciaUI'
+import { parseDias } from '@/lib/ccSalarioReferenciaUI'
 
 export default function ControleSalarioProporcional({
   modo,
   dias,
   salarioVigenteCentavos,
+  usarReferenciaManual,
+  referenciaManualTexto,
+  baseProporcionalCentavos,
   onModoChange,
   onDiasChange,
+  onUsarReferenciaManualChange,
+  onReferenciaManualTextoChange,
 }: PropsControleSalarioProporcional) {
   const diasNum = modo === 'proporcional' ? parseDias(dias) : null
 
   // MOTOR: nenhuma fórmula aqui — só chamada. Divisor 30 é o critério único.
+  // A BASE é a que a tela resolveu (referência manual quando ativa; salário do
+  // cadastro caso contrário) — recebida pronta em baseProporcionalCentavos.
   const resultado =
-    modo === 'proporcional' && salarioVigenteCentavos !== null && diasNum !== null
+    modo === 'proporcional' && baseProporcionalCentavos !== null && diasNum !== null
       ? calcularSalarioProporcional({
-          salario: salarioVigenteCentavos / 100,
+          salario: baseProporcionalCentavos / 100,
           dias: diasNum,
           divisor: DIVISOR_PROPORCIONAL,
         })
@@ -99,10 +119,14 @@ export default function ControleSalarioProporcional({
         <div className="space-y-3 pt-1">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="cc-salario-vigente">Salário contratual vigente</Label>
+              <Label htmlFor="cc-salario-vigente">
+                {usarReferenciaManual
+                  ? 'Salário de referência informado'
+                  : 'Salário contratual vigente'}
+              </Label>
               <p className="text-sm font-semibold tabular-nums" id="cc-salario-vigente-value">
-                {salarioVigenteCentavos !== null
-                  ? formatarCentavos(salarioVigenteCentavos)
+                {baseProporcionalCentavos !== null
+                  ? formatarCentavos(baseProporcionalCentavos)
                   : 'Não cadastrado'}
               </p>
             </div>
@@ -127,10 +151,11 @@ export default function ControleSalarioProporcional({
           </div>
 
           <div className="rounded-md border px-3 py-2 text-sm">
-            {salarioVigenteCentavos === null ? (
+            {baseProporcionalCentavos === null ? (
               <p className="text-amber-700 dark:text-amber-400">
-                Salário não cadastrado para esta competência — cadastre uma vigência acima para
-                calcular o proporcional.
+                {usarReferenciaManual
+                  ? 'Informe o salário de referência acima para calcular o proporcional.'
+                  : 'Salário não cadastrado para esta competência — cadastre uma vigência acima ou ative o salário de referência manual.'}
               </p>
             ) : resultado === null || !resultado.ok ? (
               <p className="text-muted-foreground">
@@ -157,11 +182,48 @@ export default function ControleSalarioProporcional({
           <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
             <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" aria-hidden />O salário-base do
             demonstrativo é substituído pelo valor proporcional (não é soma). Ao salvar, a
-            modalidade, os dias, o divisor e o valor ficam gravados neste contracheque e são
-            restaurados ao reabri-lo. Comissões, DSR e descontos seguem calculando normalmente.
+            modalidade, os dias, o divisor, o valor e o salário de referência (quando ativo) ficam
+            gravados neste contracheque e são restaurados ao reabri-lo. Comissões, DSR e descontos
+            seguem calculando normalmente.
           </p>
         </div>
       )}
+
+      {/* C4-E2: ajuste manual do salário DE REFERÊNCIA desta competência */}
+      <div className="space-y-2 border-t pt-3">
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="cc-usar-referencia-manual"
+            checked={usarReferenciaManual}
+            onCheckedChange={(v) => onUsarReferenciaManualChange(v === true)}
+            aria-describedby="cc-usar-referencia-manual-help"
+          />
+          <Label htmlFor="cc-usar-referencia-manual" className="cursor-pointer font-normal">
+            Utilizar salário diferente nesta competência
+          </Label>
+        </div>
+        <p className="text-xs text-muted-foreground" id="cc-usar-referencia-manual-help">
+          {usarReferenciaManual
+            ? 'O salário de referência informado é usado nesta competência; o cadastro salarial não é alterado.'
+            : 'O salário contratual do cadastro é usado normalmente.'}
+        </p>
+        {usarReferenciaManual && (
+          <div className="space-y-1.5 sm:max-w-64">
+            <Label htmlFor="cc-referencia-manual">Salário de referência</Label>
+            <Input
+              id="cc-referencia-manual"
+              inputMode="numeric"
+              placeholder="0,00"
+              value={referenciaManualTexto}
+              onChange={(e) => onReferenciaManualTextoChange(mascaraCentavos(e.target.value))}
+              aria-describedby="cc-referencia-manual-help"
+            />
+            <p className="text-xs text-muted-foreground" id="cc-referencia-manual-help">
+              Em reais, com duas casas. Salvar com o campo vazio ou em zero remove o ajuste.
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
