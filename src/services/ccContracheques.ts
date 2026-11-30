@@ -18,6 +18,13 @@
  * (src/lib/ccSalarioProporcionalPersistencia.ts) — registro antigo sem os
  * campos lê como modalidade 'integral', SEM recalcular nada.
  *
+ * Build C4-E1: campo sal_referencia_manual da migration 0121 — salário de
+ * REFERÊNCIA informado manualmente para a competência (reais, mesmo formato
+ * de salario_base). Preservado na leitura e gravado pelo salvamento validado;
+ * NUNCA substitui o valor aplicado (salario_base) nem toca em cc_salarios.
+ * Registro antigo sem o campo = SEM ajuste manual (comportamento idêntico ao
+ * atual).
+ *
  * Nenhuma operação de fechamento/pagamento é implementada neste build.
  */
 import pb from '@/lib/pocketbase/client'
@@ -41,10 +48,12 @@ export interface ContrachequeRecord {
   observacoes: string
   created: string
   updated: string
-  /** Campos do snapshot do SALÁRIO (migration 0119) — ver lib pura. */
+  /** Campos do snapshot do SALÁRIO (migrations 0119 e 0121) — ver lib pura. */
   sal_modalidade?: string | null
   sal_dias_remunerados?: number | null
   sal_divisor?: number | null
+  /** Salário de REFERÊNCIA manual (reais; vazio/0 = sem ajuste) — migration 0121. */
+  sal_referencia_manual?: number | null
   /** Campos do snapshot de comissão/DSR (migration 0117) — reais no banco. */
   comissao_ativa?: boolean
   comissao_modalidade?: string
@@ -155,29 +164,37 @@ export async function atualizarSnapshotSalario(
 
 /**
  * SALÁRIO PROPORCIONAL (C4-D2b2) — LEITURA NORMALIZADA do snapshot salarial do
- * demonstrativo. Contracheque antigo sem os campos da 0119 (ou vazios) =
- * modalidade 'integral'; o valor aplicado é o que está gravado em
- * `salario_base` — NUNCA é recalculado na leitura.
+ * demonstrativo. Contracheque antigo sem os campos da 0119/0121 (ou vazios) =
+ * modalidade 'integral' e SEM ajuste manual; o valor aplicado é o que está
+ * gravado em `salario_base` — NUNCA é recalculado na leitura. A referência
+ * manual (0121), quando gravada, volta preservada em
+ * `referenciaManualCentavos` — disponível para o motor/futura interface usarem
+ * como base ALTERNATIVA de cálculo.
  */
 export function lerSnapshotSalario(
   registro:
     | Pick<
         ContrachequeRecord,
-        'sal_modalidade' | 'sal_dias_remunerados' | 'sal_divisor' | 'salario_base'
+        | 'sal_modalidade'
+        | 'sal_dias_remunerados'
+        | 'sal_divisor'
+        | 'salario_base'
+        | 'sal_referencia_manual'
       >
     | null
     | undefined,
 ): SalarioSnapshotNormalizado {
   return normalizarSalarioSnapshot(registro)
 }
-
 /**
  * SALÁRIO PROPORCIONAL (C4-D2b2) — SALVAMENTO VALIDADO do snapshot salarial.
  * Valida modalidade/dias/divisor (1..31, coerentes com o motor) e preserva o
  * valor salarial APLICADO calculado pelo motor em `salario_base` (não duplica
  * o campo; cc_salarios e o histórico salarial NUNCA são tocados). Na
- * modalidade integral limpa resíduos do proporcional. Lança erro e não grava
- * nada quando a validação falha.
+ * modalidade integral limpa resíduos do proporcional. A referência manual
+ * (0121), quando informada na entrada, é validada (positiva) e gravada no
+ * campo próprio — preservada, nunca fundida ao valor aplicado. Lança erro e
+ * não grava nada quando a validação falha.
  */
 export async function salvarSnapshotSalario(
   contrachequeId: string,

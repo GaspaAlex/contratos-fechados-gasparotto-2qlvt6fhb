@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-11-30T22:02:22.339Z",
+  "executadoEm": "2026-11-30T22:51:03.470Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -1163,6 +1163,72 @@
       "suite": "CONTRACHEQUES_D2B2",
       "cenario": "SP-K ida e volta (salvar→ler) preserva modalidade/dias/divisor/valor",
       "detalhe": "motor=156700; lido=156700; dias=20",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_E1",
+      "cenario": "SE-A registro antigo sem campo novo lê como hoje (integral, sem ajuste manual)",
+      "detalhe": "modalidade=integral; ref. manual=null; aplicado=235050",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_E1",
+      "cenario": "SE-B campo vazio/zero lê como SEM ajuste manual",
+      "detalhe": "zero→null; null→null",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_E1",
+      "cenario": "SE-C salvamento proporcional com referência manual gera payload fiel",
+      "detalhe": "payload={\"sal_modalidade\":\"proporcional\",\"sal_dias_remunerados\":6,\"sal_divisor\":30,\"salario_base\":324.2,\"sal_referencia_manual\":1621}",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_E1",
+      "cenario": "SE-D ida-e-volta proporcional c/ referência preserva os três valores",
+      "detalhe": "ref=162100; aplicado=48630; dias=9",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_E1",
+      "cenario": "SE-E Beatriz 08/2026: ref. 1621,00 + 6 dias ÷30 → aplicado 324,20 gravado em salario_base",
+      "detalhe": "motor=32420 centavos; payload={\"sal_modalidade\":\"proporcional\",\"sal_dias_remunerados\":6,\"sal_divisor\":30,\"salario_base\":324.2,\"sal_referencia_manual\":1621}",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_E1",
+      "cenario": "SE-F Beatriz ida-e-volta: 1621,00 / 6 dias / 30 / 324,20 recuperados idênticos",
+      "detalhe": "ref=162100; dias=6; divisor=30; aplicado=32420",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_E1",
+      "cenario": "SE-G salvamento integral com referência manual: salario_base=aplicado, ref. no campo próprio",
+      "detalhe": "payload={\"sal_modalidade\":\"integral\",\"sal_dias_remunerados\":null,\"sal_divisor\":null,\"salario_base\":2350.5,\"sal_referencia_manual\":1621}",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_E1",
+      "cenario": "SE-H referência manual ativa recusa zero e negativo (nada é gravado)",
+      "detalhe": "zero→Salário de referência manual ausente ou …; neg→Salário de referência manual ausente ou …",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_E1",
+      "cenario": "SE-I referência ausente não entra no payload (valor gravado permanece)",
+      "detalhe": "payload={\"sal_modalidade\":\"proporcional\",\"sal_dias_remunerados\":6,\"sal_divisor\":30,\"salario_base\":324.2}",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_E1",
+      "cenario": "SE-J ida-e-volta integral c/ referência preserva aplicado e referência",
+      "detalhe": "aplicado=235050; ref=162100; modalidade=integral",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_E1",
+      "cenario": "SE-K motor recalcula a partir da referência manual (base alternativa, mesmo resultado)",
+      "detalhe": "motor=32420 centavos",
       "ok": true
     }
   ]

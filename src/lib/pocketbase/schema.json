@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T21:53:35.104Z",
+  "generatedAt": "2026-11-30T22:47:43.140Z",
   "collections": [
     {
       "name": "users",
@@ -2696,6 +2696,12 @@
         },
         {
           "name": "sal_divisor",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sal_referencia_manual",
           "type": "number",
           "required": false,
           "system": false
