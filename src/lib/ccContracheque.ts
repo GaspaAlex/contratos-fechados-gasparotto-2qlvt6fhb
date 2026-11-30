@@ -125,6 +125,17 @@ export interface DemonstrativoCalculado {
 /** Opção do select de natureza que abre o campo de texto livre (C2-A). */
 export const OPCAO_NATUREZA_CUSTOM = '__personalizada__'
 
+/**
+ * Natureza gravada antiga "Comissão informada manualmente" é EXIBIDA como
+ * "Comissão" (mesma categoria, sem segunda opção). O valor gravado não muda.
+ */
+export const NATUREZA_COMISSAO_LEGADA = 'Comissão informada manualmente'
+
+/** Texto de exibição de uma natureza gravada (lista, formulário, tela e PDF). */
+export function rotuloNatureza(natureza: string): string {
+  return natureza === NATUREZA_COMISSAO_LEGADA ? 'Comissão' : natureza
+}
+
 /** Dígito a dígito: mantém só números, limita a 11 dígitos (≤ R$ 999.999.999,99). */
 export function digitosDeValor(texto: string): string {
   return (texto || '')

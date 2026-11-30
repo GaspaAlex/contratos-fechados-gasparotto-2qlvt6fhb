@@ -32,7 +32,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { digitosDeValor, mascaraParaCentavos, validarLancamento } from '@/lib/ccContracheque'
+import {
+  digitosDeValor,
+  mascaraParaCentavos,
+  rotuloNatureza,
+  validarLancamento,
+} from '@/lib/ccContracheque'
 
 export const NATUREZA_CUSTOM = 'Natureza personalizada'
 
@@ -94,8 +99,10 @@ export default function FormLancamento({
   // Estado inicial — preenchido UMA vez (edição começa do valor salvo real).
   useEffect(() => {
     if (inicial) {
-      const naLista = naturezas.includes(inicial.natureza)
-      setNatureza(naLista ? inicial.natureza : '')
+      // Natureza antiga ("Comissão informada manualmente") abre como "Comissão".
+      const nomeExibido = rotuloNatureza(inicial.natureza)
+      const naLista = naturezas.includes(nomeExibido)
+      setNatureza(naLista ? nomeExibido : '')
       setNaturezaCustom(!naLista)
       setNaturezaCustomTexto(!naLista ? inicial.natureza : '')
       setDescricao(inicial.descricao || '')

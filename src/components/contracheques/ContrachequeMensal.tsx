@@ -32,6 +32,7 @@ import {
   deCentavos,
   formatarCentavos,
   planejarSyncLancamentos,
+  rotuloNatureza,
   type LancamentoInput,
 } from '@/lib/ccContracheque'
 import {
@@ -87,7 +88,7 @@ interface Props {
 
 const NATUREZAS_VENCIMENTO = [
   'Gratificação',
-  'Comissão informada manualmente',
+  'Comissão',
   'DSR sobre comissões',
   'Horas extras',
   'Outros vencimentos',
@@ -121,7 +122,9 @@ const doRecord = (r: {
   id: r.id,
   natureza_tipo: r.natureza_tipo,
   natureza: r.natureza || r.descricao,
-  descricao: r.descricao,
+  // Descrição só o texto informado: quando igual à natureza (preenchida no
+  // salvamento por ser obrigatória no banco), a tela mostra vazio.
+  descricao: r.descricao === (r.natureza || r.descricao) ? '' : r.descricao,
   valorCentavos: Math.round((r.valor ?? 0) * 100),
 })
 
@@ -392,7 +395,9 @@ export default function ContrachequeMensal({
           id: null, // linha NOVA — nunca reaproveita o id da origem
           natureza_tipo: c.natureza_tipo,
           natureza: c.natureza,
-          descricao: c.descricao,
+          // Descrição só o texto informado: o salvamento grava a natureza no
+          // campo descrição quando ele está vazio — não exibir isso como texto.
+          descricao: c.descricao === c.natureza ? '' : c.descricao,
           valorCentavos: c.valorCentavos,
         })),
       ])
@@ -665,7 +670,7 @@ function SecaoLancamentos({
               l.id === null && 'border-dashed',
             )}
           >
-            <span className="font-medium truncate">{l.natureza}</span>
+            <span className="font-medium truncate">{rotuloNatureza(l.natureza)}</span>
             <span className="truncate text-muted-foreground">{l.descricao || '—'}</span>
             <span className="text-right tabular-nums">{formatarCentavos(l.valorCentavos)}</span>
             <span className="flex justify-end gap-1">
@@ -675,7 +680,7 @@ function SecaoLancamentos({
                 variant="ghost"
                 className="h-7 px-2"
                 onClick={() => onEditar(key)}
-                aria-label={`Editar ${l.natureza}`}
+                aria-label={`Editar ${rotuloNatureza(l.natureza)}`}
                 disabled={editandoKey !== null || adicionarAberto}
               >
                 <Pencil className="h-3.5 w-3.5" aria-hidden />
@@ -686,7 +691,7 @@ function SecaoLancamentos({
                 variant="ghost"
                 className="h-7 px-2 text-destructive hover:text-destructive"
                 onClick={() => onExcluir(key)}
-                aria-label={`Excluir ${l.natureza}`}
+                aria-label={`Excluir ${rotuloNatureza(l.natureza)}`}
                 disabled={editandoKey !== null || adicionarAberto}
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden />

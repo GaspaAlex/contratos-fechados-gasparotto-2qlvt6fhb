@@ -28,6 +28,7 @@ import {
   formatarCentavos,
   type DemonstrativoCalculado,
   type LancamentoInput,
+  rotuloNatureza,
 } from '@/lib/ccContracheque'
 
 /** Motivo do bloqueio da impressão (estado da tela). */
@@ -91,7 +92,7 @@ const MESES = [
 /** Linha da tabela de vencimentos/descontos (Descrição só quando informada). */
 function linhaLancamento(natureza: string, descricao: string, valorCentavos: number): string {
   const descCell = descricao && descricao.trim() !== '' ? `<td>${esc(descricao)}</td>` : '<td></td>'
-  return `<tr><td>${esc(natureza)}</td>${descCell}<td class="valor">${esc(formatarCentavos(valorCentavos))}</td></tr>`
+  return `<tr><td>${esc(rotuloNatureza(natureza))}</td>${descCell}<td class="valor">${esc(formatarCentavos(valorCentavos))}</td></tr>`
 }
 
 function tabelaRubricas(titulo: string, linhas: string[]): string {
