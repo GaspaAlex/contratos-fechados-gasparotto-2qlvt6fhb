@@ -112,7 +112,7 @@ export function runCenariosImpressaoContracheque() {
     ], 300000));
     // Textos impressos em CAIXA ALTA (Build C4-C4) — acentos preservados.
     const gratSemDesc = doc4.includes('GRATIFICAÇÃO</td><td></td>') && !doc4.includes('<td>—</td>');
-    out.push(check('C2C-4 descrição: presente quando informada, vazia quando não (caixa alta)', gratSemDesc && doc4.includes('FALTA EM 05/11'), 'GRATIFICAÇÃO sem descrição; FALTA EM 05/11'));
+    out.push(check('C2C-4 descrição: presente quando informada, vazia quando não (caixa alta)', gratSemDesc && doc4.includes('FALTA EM 05/11') && doc4.includes('GRATIFICAÇÃO'), 'GRATIFICAÇÃO sem descrição; FALTA EM 05/11'));
     // C2C-5 — cabeçalho: nome, competência (mês CERTO — era off-by-one) e
     // admissão. SEM data/hora no topo, SEM "Emissão:" no corpo. O texto
     // "CONTRACHEQUE" é parte do cabeçalho do documento (C2C-17).
@@ -208,7 +208,7 @@ export function runCenariosImpressaoContracheque() {
             valor: 100,
         },
     ], 300000));
-    out.push(check('C2C-11 escape de HTML (nome/natureza/descrição)', doc11.includes('&lt;script&gt;') && !doc11.includes('<script>alert(1)'), 'HTML escapado no corpo do documento'));
+    out.push(check('C2C-11 escape de HTML (nome/natureza/descrição)', doc11.includes('&lt;SCRIPT&gt;') && !doc11.includes('<script>alert(1)'), 'HTML escapado no corpo do documento'));
     // C2C-12 — sem demonstrativo salvo → bloqueio.
     out.push(check('C2C-12 sem contracheque salvo → impressão bloqueada', !podeImprimir(null, false) && tipoBloqueioImpressao(null, false) === 'sem_demonstrativo', 'sem demonstrativo salvo'));
     // C2C-13 — rascunho com alterações não salvas → bloqueio.

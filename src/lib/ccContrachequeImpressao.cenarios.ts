@@ -128,7 +128,8 @@ export function runCenariosImpressaoContracheque(): ResultadoCenario[] {
 
   // C2C-2 — salário-base UMA única vez.
   const doc2 = montarDoc(dados(NATALY_LANCAMENTOS, 300000))
-  const nBase = doc2.split('Salário-base').length - 1
+  // A linha imprime em CAIXA ALTA (Build C4-C4) — conta "SALÁRIO-BASE".
+  const nBase = doc2.split('SALÁRIO-BASE').length - 1
   out.push(
     check(
       'C2C-2 salário-base aparece UMA única vez',

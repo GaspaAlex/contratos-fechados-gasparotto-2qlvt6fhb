@@ -974,7 +974,7 @@
   {
     "suite": "CONTRACHEQUES_C2C",
     "cenario": "C2C-11 escape de HTML (nome/natureza/descrição)",
-    "ok": false,
+    "ok": true,
     "detalhe": "HTML escapado no corpo do documento"
   },
   {
