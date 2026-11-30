@@ -13,8 +13,8 @@
 // (nada fictício; prévia e produção compartilham o banco). Idempotente.
 //
 // Correção da causa do erro "sql: no rows in result set" da rodada abortada:
-// os guards usavam app.findCollectionByNameOrId('cc_ferias') como teste de
-// existência — no PocketBase essa busca LANÇA quando a collection não
+// os guards usavam uma busca de existência de outra collection (a de férias,
+// nunca criada) — no PocketBase essa busca LANÇA quando a collection não
 // existe (não devolve null), abortando a migration inteira. Aqui só se toca
 // em cc_participantes, que comprovadamente existe (0111), e os guards de
 // campo usam fields.getByName, que devolve null com segurança.
