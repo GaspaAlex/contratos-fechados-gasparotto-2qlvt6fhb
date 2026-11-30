@@ -1,5 +1,5 @@
 /**
- * CONTRACHEQUE MENSAL — Build C2-A (correção do manual)
+ * CONTRACHEQUE MENSAL — Build C2-A + C4-D2a
  * ========================================================================
  * Correções C2-A sobre o build C2 (v0.0.1149):
  *   • Exclusão/edição agora operam por IDENTIDADE DA LINHA (id do registro ou
@@ -15,12 +15,21 @@
  *     salvar repetidamente não duplica.
  *   • Aviso de alterações não salvas ao trocar de competência/colaborador.
  *
+ * C4-D2a — SALÁRIO PROPORCIONAL (interface, SEM persistência):
+ *   • Bloco "Tipo de salário": integral (padrão) ou proporcional; no
+ *     proporcional, o valor calculado pelo MOTOR (calcularSalarioProporcional,
+ *     src/lib/ccSalarioProporcional.ts) SUBSTITUI o salário-base do
+ *     demonstrativo (não é soma) — totais e líquido da prévia refletem isso.
+ *   • LIMITAÇÃO TEMPORÁRIA: enquanto o modo proporcional estiver ativo, o
+ *     SALVAMENTO é BLOQUEADO com aviso discreto (persistência na etapa
+ *     seguinte). Salvamento INTEGRAL segue exatamente como antes.
+ *
  * NÃO integrado (decisão): motor de Comissão/DSR (ccComissaoDsr.ts) — segue
  * disponível para o C3-B. Cálculos daqui: SOMENTE vencimentos = salário-base +
  * manuais; descontos = manuais; líquido = vencimentos − descontos.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Copy, Loader2, Pencil, Plus, Printer, Trash2, TriangleAlert } from 'lucide-react'
+import { Copy, Info, Loader2, Pencil, Plus, Printer, Trash2, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -52,6 +61,11 @@ import {
   mensagemBloqueioImpressao,
   tipoBloqueioImpressao,
 } from '@/lib/ccContrachequeImpressao'
+import ControleSalarioProporcional, {
+  parseDias,
+  type ModoSalario,
+} from '@/components/contracheques/ControleSalarioProporcional'
+import { DIVISOR_PROPORCIONAL, calcularSalarioProporcional } from '@/lib/ccSalarioProporcional'
 import {
   competenciaAnterior,
   lancamentosManuaisOrigem,
@@ -151,7 +165,6 @@ export default function ContrachequeMensal({
   const [banco, setBanco] = useState<LinhaLancamento[]>([])
   const [adicionarTipo, setAdicionarTipo] = useState<'vencimento' | 'desconto' | null>(null)
   const [editandoKey, setEditandoKey] = useState<string | null>(null)
-  const [mostrarAviso, setMostrarAviso] = useState(false)
 
   // ——— Copiar mês anterior (C2-B) —————————————————————————————————————————
   const [dialogCopiarAberto, setDialogCopiarAberto] = useState(false)
@@ -187,7 +200,6 @@ export default function ContrachequeMensal({
         setLinhas(doBanco)
         setAdicionarTipo(null)
         setEditandoKey(null)
-        setMostrarAviso(false)
       } catch (erro) {
         if (!vivo) return
         toast({
@@ -205,6 +217,62 @@ export default function ContrachequeMensal({
     // Recarrega quando o pai muda de colaborador/competência ou pede reload.
   }, [colaboradorId, mes, ano, lancamentosRecordKey, toast])
 
+  // ——— Salário proporcional (C4-D2a — interface, SEM persistência) —————————
+  const [modoSalario, setModoSalario] = useState<ModoSalario>('integral')
+  const [diasTexto, setDiasTexto] = useState('')
+
+  /** Salário VIGENTE na competência (contratual) — o mesmo recebido como
+   * salarioBase (resolvido pelo pai via salarioVigenteNaCompetencia);
+   * em centavos para o controle e para o motor. NADA é presumido da admissão. */
+  const salarioVigenteCentavos = useMemo(
+    () => (salarioBase ? Math.round(salarioBase.valor * 100) : null),
+    [salarioBase],
+  )
+
+  /** Base EFETIVA do demonstrativo: no modo proporcional, o valor calculado
+   * pelo MOTOR SUBSTITUI o salário-base (não é soma); no integral, como hoje. */
+  const baseEfetiva = useMemo((): { valor: number } | null => {
+    if (modoSalario !== 'proporcional') {
+      return salarioCentavosGravado !== null ? { valor: salarioCentavosGravado / 100 } : salarioBase
+    }
+    const dias = parseDias(diasTexto)
+    if (salarioVigenteCentavos === null || dias === null) return null
+    const res = calcularSalarioProporcional({
+      salario: salarioVigenteCentavos / 100,
+      dias,
+      divisor: DIVISOR_PROPORCIONAL,
+    })
+    if (!res.ok) return null
+    return { valor: res.valorCentavos / 100 }
+  }, [modoSalario, diasTexto, salarioVigenteCentavos, salarioBase, salarioCentavosGravado])
+
+  /** Texto do motivo do bloqueio no modo proporcional (discreto: enquanto o
+   * cálculo não fecha, mostra só o que falta; fechando, a orientação da
+   * limitação temporária). null = sem bloqueio (modo integral). */
+  const motivoBloqueioProporcional = useMemo(() => {
+    if (modoSalario !== 'proporcional') return null
+    if (salarioVigenteCentavos === null)
+      return 'Salário não cadastrado para esta competência — o modo proporcional precisa de uma vigência salarial.'
+    const dias = parseDias(diasTexto)
+    if (dias === null)
+      return 'Informe os dias remunerados (1 a 31) para calcular o valor proporcional.'
+    const res = calcularSalarioProporcional({
+      salario: salarioVigenteCentavos / 100,
+      dias,
+      divisor: DIVISOR_PROPORCIONAL,
+    })
+    if (!res.ok) return res.erro
+    return 'Salvamento do contracheque proporcional será habilitado na etapa seguinte — nenhum dado é gravado por enquanto.'
+  }, [modoSalario, salarioVigenteCentavos, diasTexto])
+
+  /** Nota exibida na linha do salário-base dos vencimentos: identifica a
+   * origem do valor (cadastro no integral; dias/divisor no proporcional). */
+  const notaSalarioBase = useMemo(() => {
+    if (modoSalario !== 'proporcional') return 'Automático do cadastro'
+    const dias = parseDias(diasTexto)
+    return `Proporcional (${dias !== null ? `${dias} dias` : 'dias não informados'} ÷ ${DIVISOR_PROPORCIONAL})`
+  }, [modoSalario, diasTexto])
+
   // ——— Cálculo puro dos totais (a partir das LINHAS DA TELA) ————————————
   const calculo = useMemo(() => {
     const entradas: LancamentoInput[] = linhas.map((l) => ({
@@ -214,10 +282,8 @@ export default function ContrachequeMensal({
       descricao: l.descricao,
       valor: deCentavos(l.valorCentavos),
     }))
-    const base =
-      salarioCentavosGravado !== null ? { valor: salarioCentavosGravado / 100 } : salarioBase
-    return calcularDemonstrativo(base, entradas)
-  }, [linhas, salarioBase, salarioCentavosGravado])
+    return calcularDemonstrativo(baseEfetiva, entradas)
+  }, [linhas, baseEfetiva])
 
   // ——— Aviso de alterações não salvas ————————————————————————————————————
   const haAlteracoesNaoSalvas = useMemo(() => {
@@ -229,7 +295,6 @@ export default function ContrachequeMensal({
     setLinhas(banco)
     setAdicionarTipo(null)
     setEditandoKey(null)
-    setMostrarAviso(false)
   }
 
   // ——— Mutações locais ————————————————————————————————————————————————————
@@ -271,6 +336,15 @@ export default function ContrachequeMensal({
 
   // ——— Salvamento (plano de sincronização) ————————————————————————————————
   const salvar = async () => {
+    // LIMITAÇÃO TEMPORÁRIA (C4-D2a): modo proporcional não persiste ainda.
+    if (motivoBloqueioProporcional) {
+      toast({
+        title: 'Salvamento bloqueado',
+        description: motivoBloqueioProporcional,
+        variant: 'destructive',
+      })
+      return
+    }
     if (!contrachequeId) {
       toast({
         title: 'Não foi possível salvar',
@@ -297,7 +371,6 @@ export default function ContrachequeMensal({
       setLinhas(doBanco)
       setAdicionarTipo(null)
       setEditandoKey(null)
-      setMostrarAviso(false)
       toast({
         title: 'Rascunho salvo',
         description: 'Os lançamentos deste demonstrativo foram gravados.',
@@ -458,6 +531,20 @@ export default function ContrachequeMensal({
         </div>
       )}
 
+      {/* C4-D2a: aviso discreto do modo proporcional — o salvamento fica
+          bloqueado nesta rodada (persistência vem na etapa seguinte). */}
+      {motivoBloqueioProporcional && (
+        <div
+          className="rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-100"
+          role="status"
+        >
+          <span className="flex items-center gap-2">
+            <Info className="h-4 w-4 text-sky-600 dark:text-sky-400" aria-hidden />
+            {motivoBloqueioProporcional}
+          </span>
+        </div>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
@@ -465,6 +552,15 @@ export default function ContrachequeMensal({
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
+          {/* C4-D2a: escolha integral × proporcional + cálculo pelo motor */}
+          <ControleSalarioProporcional
+            modo={modoSalario}
+            dias={diasTexto}
+            salarioVigenteCentavos={salarioVigenteCentavos}
+            onModoChange={setModoSalario}
+            onDiasChange={setDiasTexto}
+          />
+
           {/* Vencimentos */}
           <SecaoLancamentos
             titulo="Vencimentos"
@@ -472,6 +568,7 @@ export default function ContrachequeMensal({
             linhas={linhas}
             naturezas={NATUREZAS_VENCIMENTO}
             salarioBaseCentavos={calculo.salarioBaseCentavos}
+            salarioBaseNota={notaSalarioBase}
             editandoKey={editandoKey}
             onAdicionar={() => setAdicionarTipo('vencimento')}
             onEditar={setEditandoKey}
@@ -490,6 +587,7 @@ export default function ContrachequeMensal({
             linhas={linhas}
             naturezas={NATUREZAS_DESCONTO}
             salarioBaseCentavos={null}
+            salarioBaseNota=""
             editandoKey={editandoKey}
             onAdicionar={() => setAdicionarTipo('desconto')}
             onEditar={setEditandoKey}
@@ -580,6 +678,9 @@ interface SecaoProps {
   linhas: LinhaLancamento[]
   naturezas: string[]
   salarioBaseCentavos: number | null
+  /** Nota exibida na linha do salário-base (ex.: "Automático do cadastro" ou
+   * "Proporcional (15 dias ÷ 30)") — calculada no componente. */
+  salarioBaseNota: string
   editandoKey: string | null
   adicionarAberto: boolean
   onAdicionar: () => void
@@ -597,6 +698,7 @@ function SecaoLancamentos({
   linhas,
   naturezas,
   salarioBaseCentavos,
+  salarioBaseNota,
   editandoKey,
   adicionarAberto,
   onAdicionar,
@@ -634,11 +736,12 @@ function SecaoLancamentos({
         <span className="text-right">Ações</span>
       </div>
 
-      {/* Linha do salário-base (vencimentos, apenas visual) */}
+      {/* Linha do salário-base (vencimentos, apenas visual) — no modo
+          proporcional mostra o valor proporcional calculado pelo motor. */}
       {tipo === 'vencimento' && salarioBaseCentavos !== null && (
         <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_140px_70px] gap-2 px-2 py-1.5 rounded border text-sm">
           <span className="font-medium">Salário-base</span>
-          <span className="hidden sm:block text-muted-foreground">Automático do cadastro</span>
+          <span className="hidden sm:block text-muted-foreground">{salarioBaseNota}</span>
           <span className="text-right tabular-nums">{formatarCentavos(salarioBaseCentavos)}</span>
           <span />
         </div>
