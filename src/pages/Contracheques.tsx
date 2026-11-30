@@ -28,6 +28,9 @@ import { BadgeDollarSign, CalendarDays, Loader2, Plus, ShieldAlert, UserCog, X }
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import GerenciarParticipantesDialog from '@/components/contracheques/GerenciarParticipantesDialog'
+import CadastroFuncionalDialog, {
+  type ParticipanteAlvo,
+} from '@/components/contracheques/CadastroFuncionalDialog'
 import ContrachequeMensal from '@/components/contracheques/ContrachequeMensal'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -67,6 +70,7 @@ import {
   listarParticipantesResolvidos,
   type ParticipanteResolvido,
 } from '@/services/ccParticipantes'
+import { listarCadastroFuncional, type CadastroFuncional } from '@/services/ccFuncional'
 
 const MESES_NOMES = [
   'Janeiro',
@@ -110,6 +114,14 @@ export default function Contracheques() {
   const [funcionarios, setFuncionarios] = useState<ParticipanteResolvido[]>([])
   const [salarios, setSalarios] = useState<SalarioRecord[]>([])
   const [dialogParticipantes, setDialogParticipantes] = useState(false)
+
+  // ——— Cadastro funcional (C4-A): admissão/cargo/departamento por vínculo ——
+  const [cadastros, setCadastros] = useState<CadastroFuncional[]>([])
+  const [alvoCadastro, setAlvoCadastro] = useState<ParticipanteAlvo | null>(null)
+  const cadastroDoAlvo = useMemo(
+    () => cadastros.find((c) => c.id === alvoCadastro?.vinculoId) ?? null,
+    [cadastros, alvoCadastro],
+  )
 
   // ——— Seleção do contracheque mensal (C2-A) ————————————————————————————
   const agora = new Date()
@@ -175,6 +187,16 @@ export default function Contracheques() {
     return f?.nome ?? ''
   }, [funcionarios, selColaborador])
 
+  /** Admissão do colaborador selecionado (cadastro funcional C4-A),
+   * formatada DD/MM/AAAA para a impressão; sem cadastro → null → "—". */
+  const admissaoDoColaborador = useMemo(() => {
+    const f = funcionarios.find(
+      (x) => (x.funcionarioId ?? x.colaboradorId ?? '') === selColaborador,
+    )
+    const admissao = f ? (cadastros.find((c) => c.id === f.vinculoId)?.admissao ?? null) : null
+    return admissao ? dataBR(admissao) : null
+  }, [funcionarios, cadastros, selColaborador])
+
   const anosDisponiveis = useMemo(() => {
     const atual = new Date().getFullYear()
     return [atual - 1, atual, atual + 1]
@@ -194,12 +216,17 @@ export default function Contracheques() {
     setCarregando(true)
     setErro(null)
     try {
-      const [parts, sals] = await Promise.all([listarParticipantesResolvidos(), getSalarios()])
+      const [parts, sals, cad] = await Promise.all([
+        listarParticipantesResolvidos(),
+        getSalarios(),
+        listarCadastroFuncional().catch(() => [] as CadastroFuncional[]),
+      ])
       setFuncionarios(parts)
       setSalarios(sals)
+      setCadastros(cad)
     } catch (e) {
       console.error(e)
-      setErro('Não foi possível carregar os dados salariais. Tente novamente.')
+      setErro('Não foi possível carregar os dados do módulo. Tente novamente.')
     } finally {
       setCarregando(false)
     }
@@ -381,6 +408,7 @@ export default function Contracheques() {
             const funcId = f.funcionarioId ?? f.colaboradorId ?? ''
             const lista = salariosPorFuncionario.get(funcId) ?? []
             const emVigor = vigenciaEmVigor(salarios, funcId)
+            const cad = cadastros.find((c) => c.id === f.vinculoId) ?? null
             return (
               <Card key={f.vinculoId}>
                 <CardHeader className="pb-3">
@@ -397,6 +425,13 @@ export default function Contracheques() {
                       </span>
                     )}
                   </CardTitle>
+                  {(cad?.cargo || cad?.departamento || cad?.admissao) && (
+                    <p className="text-xs text-[#78818E] dark:text-muted-foreground">
+                      {cad?.cargo || '—'}
+                      {cad?.departamento ? ` · ${cad.departamento}` : ''}
+                      {cad?.admissao ? ` · Admissão: ${dataBR(cad.admissao)}` : ''}
+                    </p>
+                  )}
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div className="space-y-1.5">
@@ -457,6 +492,14 @@ export default function Contracheques() {
                     onClick={() => iniciarCadastro({ id: funcId, nome: f.nome, ativo: true })}
                   >
                     <Plus className="h-4 w-4 mr-1" aria-hidden /> Cadastrar salário
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => setAlvoCadastro({ vinculoId: f.vinculoId, nome: f.nome })}
+                  >
+                    <UserCog className="h-4 w-4 mr-1" aria-hidden /> Cadastro funcional
                   </Button>
                 </CardContent>
               </Card>
@@ -543,6 +586,7 @@ export default function Contracheques() {
           salarioCentavosGravado={snapshotCentavos}
           lancamentosRecordKey={0}
           onLancamentosAlterados={recarregarSnapshot}
+          admissao={admissaoDoColaborador}
         />
       ) : (
         !carregando &&
@@ -558,6 +602,14 @@ export default function Contracheques() {
         open={dialogParticipantes}
         onOpenChange={setDialogParticipantes}
         onChanged={() => void carregar()}
+      />
+
+      {/* Dialog: cadastro funcional (admissão/cargo/departamento — C4-A) */}
+      <CadastroFuncionalDialog
+        alvo={alvoCadastro}
+        cadastro={cadastroDoAlvo}
+        onClose={() => setAlvoCadastro(null)}
+        onSalvo={() => void carregar()}
       />
 
       {/* Dialog: cadastro de vigência salarial */}

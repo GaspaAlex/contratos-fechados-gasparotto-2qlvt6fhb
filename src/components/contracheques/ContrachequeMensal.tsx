@@ -80,6 +80,9 @@ interface Props {
   /** Recarrega a lista de lançamentos do banco quando muda (key do pai). */
   lancamentosRecordKey: number
   onLancamentosAlterados: () => void
+  /** Admissão do colaborador no cadastro funcional (YYYY-MM-DD) — impressa
+   * como DD/MM/AAAA; sem cadastro, o PDF mantém "—". */
+  admissao?: string | null
 }
 
 const NATUREZAS_VENCIMENTO = [
@@ -131,6 +134,7 @@ export default function ContrachequeMensal({
   salarioCentavosGravado,
   lancamentosRecordKey,
   onLancamentosAlterados,
+  admissao,
 }: Props) {
   const { toast } = useToast()
   const [carregando, setCarregando] = useState(true)
@@ -361,11 +365,9 @@ export default function ContrachequeMensal({
       ano,
       dataEmissao: new Date(),
       salarioBaseCentavos: calculo.salarioBaseCentavos,
-      // Sem fonte cadastrada de admissão no banco — re-verificado por leitura
-      // direta do schema (funcionarios, cc_colaboradores, cc_salarios e
-      // cc_contracheques não têm o campo) — nada é inventado; quando um campo
-      // de admissão for criado numa rodada futura, ele passa aqui.
-      admissao: null,
+      // Admissão vem do CADASTRO FUNCIONAL (cc_participantes.admissao,
+      // migration 0118), carregado pela aba. Sem cadastro → null → "—".
+      admissao: admissao ?? null,
       demonstrativo: calculo,
     })
   }

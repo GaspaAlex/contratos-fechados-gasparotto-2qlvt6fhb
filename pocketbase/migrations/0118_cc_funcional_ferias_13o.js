@@ -1,39 +1,26 @@
-// BUILD FUNCIONAL — CADASTRO, FÉRIAS E 13º NO MÓDULO CONTRACHEQUES
+// BUILD C4-A — CADASTRO FUNCIONAL (módulo Contracheques)
 // ============================================================
-// Aditivo — NADA existente é alterado nem destruído:
-//   • cc_participantes: campos NOVOS admissao (date), cargo (text) e
-//     departamento (text) — o cadastro funcional do módulo. Nada é
-//     preenchido automaticamente (o dono informa cada data).
-//   • cc_ferias (NOVA) — períodos de férias USUFRUÍDAS (início/fim) por
-//     participante (relation→cc_participantes);
-//   • cc_13o_pagamentos (NOVA) — confirmação MANUAL de pagamento das
-//     parcelas do 13º (relation→cc_participantes, única por ano/parcela).
+// Versão CONSOLIDADA da migration da rodada anterior (que continha também
+// férias e 13º — fora do escopo autorizado e NUNCA aplicada). Restam apenas
+// os campos do cadastro funcional em cc_participantes:
+//   • admissao (date, opcional — NADA é preenchido automaticamente)
+//   • cargo (text, opcional)
+//   • departamento (text, opcional)
 //
-// ACESSO: mesmas regras das outras collections do módulo (cc_salarios 0110,
-// cc_participantes 0111, cc_colaboradores 0112) — só o usuário autorizado
-// (ID interno estável ou e-mail de fallback). Nenhuma regra pública.
+// ACESSO: cc_participantes já existe (0111) com as regras restritivas do
+// módulo (só o usuário autorizado — ID interno ou e-mail de fallback);
+// nenhuma regra pública é criada. Nenhum registro é criado ou alterado
+// (nada fictício; prévia e produção compartilham o banco). Idempotente.
 //
-// ⚠ Nenhum registro é criado aqui (nada fictício; prévia e produção
-// compartilham o banco). Reexecutar é idempotente.
-
-const REGRAS = {
-  listRule:
-    "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
-  viewRule:
-    "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
-  createRule:
-    "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
-  updateRule:
-    "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
-  deleteRule:
-    "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
-}
+// Correção da causa do erro "sql: no rows in result set" da rodada abortada:
+// os guards usavam app.findCollectionByNameOrId('cc_ferias') como teste de
+// existência — no PocketBase essa busca LANÇA quando a collection não
+// existe (não devolve null), abortando a migration inteira. Aqui só se toca
+// em cc_participantes, que comprovadamente existe (0111), e os guards de
+// campo usam fields.getByName, que devolve null com segurança.
 
 migrate(
   (app) => {
-    // --------------------------------------------------------------
-    // 1. cc_participantes: campos do CADASTRO FUNCIONAL (aditivos)
-    // --------------------------------------------------------------
     const participantes = app.findCollectionByNameOrId('cc_participantes')
     let mudou = false
     if (!participantes.fields.getByName('admissao')) {
@@ -51,75 +38,9 @@ migrate(
       mudou = true
     }
     if (mudou) app.save(participantes)
-
-    // --------------------------------------------------------------
-    // 2. cc_ferias — períodos de férias usufruídas
-    // --------------------------------------------------------------
-    if (!app.findCollectionByNameOrId('cc_ferias')) {
-      const participanteId = app.findCollectionByNameOrId('cc_participantes').id
-      app.save(
-        new Collection({
-          type: 'base',
-          name: 'cc_ferias',
-          fields: [
-            {
-              type: 'relation',
-              name: 'participante',
-              required: true,
-              collectionId: participanteId,
-              maxSelect: 1,
-              cascadeDelete: false,
-            },
-            { type: 'date', name: 'inicio', required: true },
-            { type: 'date', name: 'fim', required: true },
-            { type: 'text', name: 'observacao', max: 200 },
-            { type: 'autodate', name: 'created', onCreate: true, onUpdate: false },
-          ],
-          indexes: ['CREATE INDEX idx_cc_ferias_participante ON cc_ferias (participante)'],
-          ...REGRAS,
-        }),
-      )
-    }
-
-    // --------------------------------------------------------------
-    // 3. cc_13o_pagamentos — confirmação manual das parcelas do 13º
-    // --------------------------------------------------------------
-    if (!app.findCollectionByNameOrId('cc_13o_pagamentos')) {
-      const participanteId = app.findCollectionByNameOrId('cc_participantes').id
-      app.save(
-        new Collection({
-          type: 'base',
-          name: 'cc_13o_pagamentos',
-          fields: [
-            {
-              type: 'relation',
-              name: 'participante',
-              required: true,
-              collectionId: participanteId,
-              maxSelect: 1,
-              cascadeDelete: false,
-            },
-            { type: 'number', name: 'ano', required: true, onlyInt: true, min: 2000, max: 2100 },
-            { type: 'number', name: 'parcela', required: true, onlyInt: true, min: 1, max: 2 },
-            { type: 'date', name: 'paga_em', required: true },
-            { type: 'autodate', name: 'created', onCreate: true, onUpdate: false },
-          ],
-          indexes: [
-            'CREATE UNIQUE INDEX idx_cc_13o_part_parcela ON cc_13o_pagamentos (participante, ano, parcela)',
-          ],
-          ...REGRAS,
-        }),
-      )
-    }
   },
   (app) => {
-    // Down aditivo e idempotente.
-    try {
-      app.delete(app.findCollectionByNameOrId('cc_13o_pagamentos'))
-    } catch {}
-    try {
-      app.delete(app.findCollectionByNameOrId('cc_ferias'))
-    } catch {}
+    // Down aditivo e idempotente: remove só o que esta migration acrescenta.
     try {
       const participantes = app.findCollectionByNameOrId('cc_participantes')
       if (participantes.fields.getByName('admissao')) participantes.fields.removeByName('admissao')
