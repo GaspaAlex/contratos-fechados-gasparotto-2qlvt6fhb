@@ -10,7 +10,9 @@
  * Mecânica: os módulos puros usam o alias '@/'. Cada arquivo-fonte é
  * transpilado com o próprio `typescript` do projeto (sem hacks de regex) e as
  * importações '@/x' são reescritas para caminhos relativos '.mjs' dentro de
- * `.qa-cenarios/`, que o Node importa nativamente como ESM.
+ * `.qa-cenarios/`, que o Node importa nativamente como ESM. TODO módulo novo
+ * alcançado por alguma suíte DEVE entrar em FILES (ou seu import '@/x' sobrevive
+ * transpiled e explode em ERR_MODULE_NOT_FOUND no import do Node).
  */
 import { readFileSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -54,6 +56,7 @@ const FILES = [
   'src/lib/ccSalarioProporcionalPersistencia.ts',
   'src/lib/ccSalarioProporcionalPersistencia.cenarios.ts',
   'src/lib/ccSalarioReferenciaManual.cenarios.ts',
+  'src/lib/ccSalarioReferenciaUI.ts',
   'src/lib/ccSalarioReferenciaUI.cenarios.ts',
 ]
 

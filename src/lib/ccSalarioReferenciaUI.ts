@@ -23,10 +23,11 @@
  *   • normalizarSalarioSnapshot / prepararSnapshotSalario (C4-E1) — leitura e
  *     salvamento do campo sal_referencia_manual e do snapshot;
  *   • calcularSalarioProporcional (motor C4-D1) — valor proporcional;
- *   • mascaraCentavos (ccContracheque.ts) — máscara monetária em centavos.
+ *   • mascaraParaCentavos (ccContracheque.ts) — parse do texto mascarado.
  */
 import {
   normalizarSalarioSnapshot,
+  prepararSnapshotSalario,
   type CamposSalarioSnapshot,
   type SalarioSnapshotNormalizado,
 } from '@/lib/ccSalarioProporcionalPersistencia'

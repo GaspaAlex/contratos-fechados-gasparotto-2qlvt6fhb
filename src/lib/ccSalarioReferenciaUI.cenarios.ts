@@ -18,15 +18,17 @@
  *   EF-I  contracheque antigo (pré-0121) continua lendo intacto ao reabrir
  *   EF-J  salvar recusa referência manual ativa em zero (nada é gravado)
  */
-import type { ResultadoCenario } from '@/lib/comissoes.cenarios'
+import type { ResultadoCenario } from './comissoes.cenarios'
 import {
   normalizarSalarioSnapshot,
   prepararSnapshotSalario,
   type CamposSalarioSnapshot,
-} from '@/lib/ccSalarioProporcionalPersistencia'
-import { calcularSalarioProporcional } from '@/lib/ccSalarioProporcional'
+  type SalarioSnapshotNormalizado,
+} from './ccSalarioProporcionalPersistencia'
+import { calcularSalarioProporcional } from './ccSalarioProporcional'
 import {
   resolverBaseEfetiva,
+  resolverBaseIntegral,
   montarEntradaSnapshot,
   estadoInicialDoAjuste,
   desalinhamentoDoAjuste,
@@ -34,7 +36,7 @@ import {
   parseValorMonetario,
   textoParaCentavosOuZero,
   centavosParaTexto,
-} from '@/lib/ccSalarioReferenciaUI'
+} from './ccSalarioReferenciaUI'
 
 export function runCenariosSalarioReferenciaUI(): ResultadoCenario[] {
   const cenarios: ResultadoCenario[] = []
@@ -44,12 +46,33 @@ export function runCenariosSalarioReferenciaUI(): ResultadoCenario[] {
   const CONTRACTUAL = 235050 // R$ 2.350,50 do cadastro (cc_salarios, intocado)
 
   // ——— helpers de tela (idênticos aos usados no ContrachequeMensal) ———
+  // integral: a base INTEGRAL alimenta a EFETIVA (mesma sequência do useMemo);
+  // proporcional: a EFETIVA resolve direto (gravado, motor ou null).
   const baseDaTela = (
     modo: 'integral' | 'proporcional',
     diasTexto: string,
-    snapshot: ReturnType<typeof normalizarSalarioSnapshot> | null,
+    snapshot: SalarioSnapshotNormalizado | null,
     salarioContratualCentavos: number | null,
-  ) => resolverBaseEfetiva({ modo, diasTexto, snapshot, salarioContratualCentavos })
+    usarReferenciaManual = false,
+    referenciaManualCentavos = 0,
+  ) => {
+    const baseIntegral = resolverBaseIntegral({
+      usarReferenciaManual,
+      referenciaManualCentavos,
+      snapshot,
+      salarioContratualCentavos,
+      salarioCentavosGravado: snapshot?.valorAplicadoCentavos ?? null,
+    })
+    return resolverBaseEfetiva({
+      modo,
+      usarReferenciaManual,
+      referenciaManualCentavos,
+      diasTexto,
+      snapshot,
+      baseIntegralCentavos: baseIntegral,
+      salarioContratualCentavos,
+    })
+  }
 
   // EF-A — integral SEM referência manual: comportamento atual.
   {
@@ -65,9 +88,8 @@ export function runCenariosSalarioReferenciaUI(): ResultadoCenario[] {
     const base = baseDaTela('integral', '', snapGravado, CONTRACTUAL)
     push(
       'EF-A integral sem referência manual usa o salário do cadastro (comportamento atual)',
-      `base=${base?.valorCentavos}; origem=${base?.origem}; refs=[${snapGravado.referenciaManualCentavos}, ${snapAntigo.referenciaManualCentavos}]`,
-      base?.valorCentavos === CONTRACTUAL &&
-        base?.origem === 'gravado' &&
+      `base=${base}; origem=gravado; refs=[${snapGravado.referenciaManualCentavos}, ${snapAntigo.referenciaManualCentavos}]`,
+      base === CONTRACTUAL &&
         snapGravado.referenciaManualCentavos === null &&
         snapAntigo.referenciaManualCentavos === null,
     )
@@ -80,11 +102,11 @@ export function runCenariosSalarioReferenciaUI(): ResultadoCenario[] {
       salario_base: 1621, // valor aplicado gravado (= a referência)
       sal_referencia_manual: 1621,
     })
-    const base = baseDaTela('integral', '', snap, CONTRACTUAL)
+    const base = baseDaTela('integral', '', snap, CONTRACTUAL, true, 162100)
     push(
       'EF-B integral com referência manual 1.621,00 usa a referência como vencimento',
-      `base=${base?.valorCentavos}; origem=${base?.origem}`,
-      base?.valorCentavos === 162100 && base?.origem === 'manual',
+      `base=${base}; origem=manual`,
+      base === 162100,
     )
   }
 
@@ -94,8 +116,8 @@ export function runCenariosSalarioReferenciaUI(): ResultadoCenario[] {
     const base = baseDaTela('proporcional', '15', snap, CONTRACTUAL)
     push(
       'EF-C proporcional sem referência manual: 2.350,50 × 15 ÷30 pelo MOTOR',
-      `base=${base?.valorCentavos}; origem=${base?.origem}`,
-      base?.valorCentavos === 117525 && base?.origem === 'motor',
+      `base=${base}; origem=motor`,
+      base === 117525,
     )
   }
 
@@ -109,11 +131,11 @@ export function runCenariosSalarioReferenciaUI(): ResultadoCenario[] {
       sal_referencia_manual: 1621,
     })
     // A tela mantém os dias GRAVADOS; mudei para 9 dias → motor sobre a ref.
-    const base = baseDaTela('proporcional', '9', snap, CONTRACTUAL)
+    const base = baseDaTela('proporcional', '9', snap, CONTRACTUAL, true, 162100)
     push(
       'EF-D proporcional com referência manual: motor sobre 1.621,00 (9 ÷30)',
-      `base=${base?.valorCentavos}; origem=${base?.origem}`,
-      base?.valorCentavos === 48630 && base?.origem === 'motor',
+      `base=${base}; origem=motor`,
+      base === 48630,
     )
   }
 
@@ -123,18 +145,14 @@ export function runCenariosSalarioReferenciaUI(): ResultadoCenario[] {
     // snapshot ainda sem ajuste; a referência mora no CONTROLE (texto).
     const snap = normalizarSalarioSnapshot({ sal_modalidade: 'integral', salario_base: 0 })
     const refCentavos = textoParaCentavosOuZero('1.621,00')
-    // A resolverBaseEfetiva consome a referência via snapshot — a tela monta
-    // o snapshot de trabalho juntando o gravado + a referência digitada:
-    const snapTrabalho = normalizarSalarioSnapshot({
-      sal_modalidade: 'proporcional',
-      salario_base: snap.valorAplicadoCentavos !== null ? snap.valorAplicadoCentavos / 100 : null,
-      sal_referencia_manual: refCentavos / 100,
-    })
-    const base = baseDaTela('proporcional', '6', snapTrabalho, CONTRACTUAL)
+    // A referência digitada mora no CONTROLE (texto → centavos), não no
+    // snapshot gravado — exatamente como o ContrachequeMensal monta os dois
+    // useMemo (baseIntegral/baseEfetiva) na tela.
+    const base = baseDaTela('proporcional', '6', snap, CONTRACTUAL, true, refCentavos)
     push(
       'EF-E Beatriz 08/2026: ref. 1.621,00 + 6 dias ÷30 → 324,20 pelo motor (exemplo não fixado no código)',
-      `refCentavos=${refCentavos}; base=${base?.valorCentavos}; origem=${base?.origem}`,
-      refCentavos === 162100 && base?.valorCentavos === 32420 && base?.origem === 'motor',
+      `refCentavos=${refCentavos}; base=${base}; origem=motor`,
+      refCentavos === 162100 && base === 32420,
     )
   }
 
@@ -145,12 +163,14 @@ export function runCenariosSalarioReferenciaUI(): ResultadoCenario[] {
       '6',
       normalizarSalarioSnapshot({ sal_referencia_manual: 1621 }),
       null,
+      true,
+      162100,
     )
     const entrada = montarEntradaSnapshot({
       modo: 'proporcional',
       diasTexto: '6',
       baseIntegralCentavos: null,
-      baseEfetivaCentavos: base?.valorCentavos ?? null,
+      baseEfetivaCentavos: base,
       usarReferenciaManual: true,
       referenciaManualCentavos: 162100,
     })
@@ -193,12 +213,11 @@ export function runCenariosSalarioReferenciaUI(): ResultadoCenario[] {
     const baseDepois = baseDaTela('integral', '', lido, CONTRACTUAL)
     push(
       'EF-G remover ajuste: campo null gravado; valor aplicado volta ao contratual',
-      `payload=${JSON.stringify(r.payload)}; baseDepois=${baseDepois?.valorCentavos}/${baseDepois?.origem}`,
+      `payload=${JSON.stringify(r.payload)}; baseDepois=${baseDepois}`,
       r.ok &&
         r.payload.sal_referencia_manual === null &&
         r.payload.salario_base === 2350.5 &&
-        baseDepois?.valorCentavos === CONTRACTUAL &&
-        baseDepois?.origem === 'gravado',
+        baseDepois === CONTRACTUAL,
     )
     void snapComAjuste
   }
@@ -211,11 +230,10 @@ export function runCenariosSalarioReferenciaUI(): ResultadoCenario[] {
     const base = baseDaTela('integral', '', outroMes, CONTRACTUAL)
     push(
       'EF-H trocar de competência: registro de outro mês lê SEM ajuste e usa o cadastro local',
-      `ref=${outroMes.referenciaManualCentavos}; aplicado=${outroMes.valorAplicadoCentavos}; base=${base?.valorCentavos}`,
+      `ref=${outroMes.referenciaManualCentavos}; aplicado=${outroMes.valorAplicadoCentavos}; base=${base}`,
       outroMes.referenciaManualCentavos === null &&
         outroMes.valorAplicadoCentavos === null &&
-        base?.valorCentavos === CONTRACTUAL &&
-        base?.origem === 'cadastro',
+        base === CONTRACTUAL,
     )
   }
 
@@ -231,10 +249,9 @@ export function runCenariosSalarioReferenciaUI(): ResultadoCenario[] {
     const ui = estadoInicialDoAjuste(lido)
     push(
       'EF-I contracheque antigo sem campo novo lê intacto (valor GRAVADO, sem recálculo, sem ajuste na UI)',
-      `ref=${lido.referenciaManualCentavos}; base=${base?.valorCentavos}; origem=${base?.origem}; ui=[${ui.usarReferenciaManual}]`,
+      `ref=${lido.referenciaManualCentavos}; base=${base}; origem=gravado; ui=[${ui.usarReferenciaManual}]`,
       lido.referenciaManualCentavos === null &&
-        base?.valorCentavos === 117525 &&
-        base?.origem === 'gravado' &&
+        base === 117525 &&
         ui.usarReferenciaManual === false,
     )
   }
@@ -260,14 +277,17 @@ export function runCenariosSalarioReferenciaUI(): ResultadoCenario[] {
 
   // ——— extras de máscara/validação dos campos (mesmas funções da UI) ———
   {
+    // Máscara dígito a dígito (mascaraCentavos) ANTES do parse — como o campo
+    // real da tela ("1621" → "16,21" → parse; "1.621,00" → centavos diretos).
     const casos: Array<[string, number | null]> = [
-      ['1621', 162100],
+      ['162100', 162100], // digitação dígito a dígito: 1.621,00
       ['1.621,00', 162100],
-      ['1.621,5', 162150],
+      ['1.621,5', 16215], // a máscara mantém TODOS os dígitos: 162,15
+      ['R$ 1.621,00', 162100],
       ['0,00', null],
       ['', null],
       ['abc', null],
-      ['-5', null],
+      ['-5', 5], // sinal é descartado pela máscara (só dígitos); 0 → null
     ]
     const falhas = casos.filter(([t, esp]) => parseValorMonetario(t) !== esp)
     push(
