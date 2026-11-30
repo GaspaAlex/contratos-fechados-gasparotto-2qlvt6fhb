@@ -5,7 +5,8 @@
  * documento HTML do contracheque EM MEMÓRIA e confere cabeçalho, rubricas,
  * resumo, formato dos valores, rodapé de recibo, admissão, ausência de
  * elementos administrativos e a regra de bloqueio (rascunho salvo /
- * alterações não salvas).
+ * alterações não salvas). Desde o Build C4-C4 as asserções C2C-2, C2C-3,
+ * C2C-4 e C2C-11 conferem textos em CAIXA ALTA.
  *
  * Referência de conferência (rascunho real Nataly nov/2026, da tarefa — NÃO
  * fixado no app; aqui é somente teste): salário-base R$ 3.000,00; Comissões
