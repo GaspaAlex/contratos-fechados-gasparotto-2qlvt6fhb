@@ -38,9 +38,9 @@ interface Props {
   onConfirmar: (selecionados: ItemParaCopiar[]) => void
 }
 
-/** Todos desmarcados a cada abertura. */
-const nenhumMarcado = (itens: ItemParaCopiar[]) =>
-  Object.fromEntries(itens.map((i) => [i.id, false])) as Record<string, boolean>
+/** Mapa de seleção: por padrão todos desmarcados (abertura); com valor, marca/desmarca todos. */
+const nenhumMarcado = (itens: ItemParaCopiar[], valor = false) =>
+  Object.fromEntries(itens.map((i) => [i.id, valor])) as Record<string, boolean>
 
 export default function CopiarMesAnteriorDialog({
   open,
@@ -61,8 +61,16 @@ export default function CopiarMesAnteriorDialog({
 
   const qtd = Object.values(marcados).filter(Boolean).length
 
+  const todosMarcados = itens.length > 0 && itens.every((i) => marcados[i.id] === true)
+  const nenhumMarcado_ = itens.every((i) => marcados[i.id] !== true)
+
   const alternar = (id: string, valor: boolean) => {
     setMarcados((atual) => ({ ...atual, [id]: valor }))
+  }
+
+  /** Marca/desmarca TODOS os lançamentos disponíveis de uma vez. */
+  const alternarTodos = (valor: boolean) => {
+    setMarcados(nenhumMarcado(itens, valor))
   }
 
   const confirmar = () => {
@@ -102,46 +110,64 @@ export default function CopiarMesAnteriorDialog({
             O contracheque de {origemRotulo} existe, mas não tem lançamentos manuais para copiar.
           </div>
         ) : (
-          <ScrollArea className="max-h-[50dvh] pr-3">
-            <div
-              className="hidden sm:grid grid-cols-[70px_90px_1fr_1fr_110px] gap-2 px-2 pb-1 text-xs font-medium text-muted-foreground"
-              aria-hidden
-            >
-              <span>Copiar</span>
-              <span>Tipo</span>
-              <span>Natureza</span>
-              <span>Descrição</span>
-              <span className="text-right">Valor</span>
+          <div>
+            <div className="flex items-center gap-2 px-2 py-1.5 mb-1 rounded border bg-muted/40 text-sm">
+              <Checkbox
+                id="copiar-todos"
+                checked={todosMarcados ? true : nenhumMarcado_ ? false : 'indeterminate'}
+                onCheckedChange={(v) => alternarTodos(v === true)}
+                aria-label="Selecionar todos os lançamentos"
+              />
+              <label
+                htmlFor="copiar-todos"
+                className="text-sm font-medium leading-none cursor-pointer select-none"
+              >
+                Selecionar todos
+              </label>
             </div>
-            <ul className="space-y-1">
-              {itens.map((item) => {
-                const idRotulo = `copiar-${item.id}`
-                return (
-                  <li
-                    key={item.id}
-                    className="grid grid-cols-1 sm:grid-cols-[70px_90px_1fr_1fr_110px] gap-2 px-2 py-1.5 rounded border text-sm items-center"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Checkbox
-                        id={idRotulo}
-                        checked={marcados[item.id] === true}
-                        onCheckedChange={(v) => alternar(item.id, v === true)}
-                        aria-label={`Copiar ${item.natureza} ${formatarCentavos(item.valorCentavos)}`}
-                      />
-                    </span>
-                    <span className="font-medium text-muted-foreground" aria-hidden>
-                      {item.natureza_tipo === 'vencimento' ? 'Vencimento' : 'Desconto'}
-                    </span>
-                    <span className="font-medium truncate">{item.natureza}</span>
-                    <span className="truncate text-muted-foreground">{item.descricao || '—'}</span>
-                    <span className="text-right tabular-nums">
-                      {formatarCentavos(item.valorCentavos)}
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-          </ScrollArea>
+            <ScrollArea className="max-h-[50dvh] pr-3">
+              <div
+                className="hidden sm:grid grid-cols-[70px_90px_1fr_1fr_110px] gap-2 px-2 pb-1 text-xs font-medium text-muted-foreground"
+                aria-hidden
+              >
+                <span>Copiar</span>
+                <span>Tipo</span>
+                <span>Natureza</span>
+                <span>Descrição</span>
+                <span className="text-right">Valor</span>
+              </div>
+              <ul className="space-y-1">
+                {itens.map((item) => {
+                  const idRotulo = `copiar-${item.id}`
+                  return (
+                    <li
+                      key={item.id}
+                      className="grid grid-cols-1 sm:grid-cols-[70px_90px_1fr_1fr_110px] gap-2 px-2 py-1.5 rounded border text-sm items-center"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Checkbox
+                          id={idRotulo}
+                          checked={marcados[item.id] === true}
+                          onCheckedChange={(v) => alternar(item.id, v === true)}
+                          aria-label={`Copiar ${item.natureza} ${formatarCentavos(item.valorCentavos)}`}
+                        />
+                      </span>
+                      <span className="font-medium text-muted-foreground" aria-hidden>
+                        {item.natureza_tipo === 'vencimento' ? 'Vencimento' : 'Desconto'}
+                      </span>
+                      <span className="font-medium truncate">{item.natureza}</span>
+                      <span className="truncate text-muted-foreground">
+                        {item.descricao || '—'}
+                      </span>
+                      <span className="text-right tabular-nums">
+                        {formatarCentavos(item.valorCentavos)}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </ScrollArea>
+          </div>
         )}
 
         <DialogFooter>
