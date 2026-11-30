@@ -12,9 +12,21 @@
  * criados pela migration 0117 (comissao_* / dsr_*, em REAIS no banco) e
  * LancamentoRecord expõe a `origem` ('manual' | 'comissao' | 'dsr_comissao').
  *
+ * Build C4-D2b2: ContrachequeRecord carrega os campos do snapshot do SALÁRIO
+ * PROPORCIONAL da migration 0119 (sal_modalidade / sal_dias_remunerados /
+ * sal_divisor); a leitura normalizada usa normalizarSalarioSnapshot
+ * (src/lib/ccSalarioProporcionalPersistencia.ts) — registro antigo sem os
+ * campos lê como modalidade 'integral', SEM recalcular nada.
+ *
  * Nenhuma operação de fechamento/pagamento é implementada neste build.
  */
 import pb from '@/lib/pocketbase/client'
+import {
+  prepararSnapshotSalario,
+  normalizarSalarioSnapshot,
+  type EntradaSalvarSnapshotSalario,
+  type SalarioSnapshotNormalizado,
+} from '@/lib/ccSalarioProporcionalPersistencia'
 
 export interface ContrachequeRecord {
   id: string
@@ -29,6 +41,10 @@ export interface ContrachequeRecord {
   observacoes: string
   created: string
   updated: string
+  /** Campos do snapshot do SALÁRIO (migration 0119) — ver lib pura. */
+  sal_modalidade?: string | null
+  sal_dias_remunerados?: number | null
+  sal_divisor?: number | null
   /** Campos do snapshot de comissão/DSR (migration 0117) — reais no banco. */
   comissao_ativa?: boolean
   comissao_modalidade?: string
@@ -135,6 +151,41 @@ export async function atualizarSnapshotSalario(
   if (dados.salarioNaoCadastrado !== undefined)
     dados_.salario_nao_cadastrado = dados.salarioNaoCadastrado
   await pb.collection('cc_contracheques').update(contrachequeId, dados_)
+}
+
+/**
+ * SALÁRIO PROPORCIONAL (C4-D2b2) — LEITURA NORMALIZADA do snapshot salarial do
+ * demonstrativo. Contracheque antigo sem os campos da 0119 (ou vazios) =
+ * modalidade 'integral'; o valor aplicado é o que está gravado em
+ * `salario_base` — NUNCA é recalculado na leitura.
+ */
+export function lerSnapshotSalario(
+  registro:
+    | Pick<
+        ContrachequeRecord,
+        'sal_modalidade' | 'sal_dias_remunerados' | 'sal_divisor' | 'salario_base'
+      >
+    | null
+    | undefined,
+): SalarioSnapshotNormalizado {
+  return normalizarSalarioSnapshot(registro)
+}
+
+/**
+ * SALÁRIO PROPORCIONAL (C4-D2b2) — SALVAMENTO VALIDADO do snapshot salarial.
+ * Valida modalidade/dias/divisor (1..31, coerentes com o motor) e preserva o
+ * valor salarial APLICADO calculado pelo motor em `salario_base` (não duplica
+ * o campo; cc_salarios e o histórico salarial NUNCA são tocados). Na
+ * modalidade integral limpa resíduos do proporcional. Lança erro e não grava
+ * nada quando a validação falha.
+ */
+export async function salvarSnapshotSalario(
+  contrachequeId: string,
+  entrada: EntradaSalvarSnapshotSalario,
+): Promise<void> {
+  const { ok, payload, erro } = prepararSnapshotSalario(entrada)
+  if (!ok) throw new Error(erro || 'Snapshot salarial inválido.')
+  await pb.collection('cc_contracheques').update(contrachequeId, payload)
 }
 
 /** Lançamentos do demonstrativo (vencimentos + descontos). */

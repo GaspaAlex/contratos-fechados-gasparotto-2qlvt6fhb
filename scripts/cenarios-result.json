@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-11-30T21:29:09.662Z",
+  "executadoEm": "2026-11-30T21:41:17.757Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -1097,6 +1097,72 @@
       "suite": "CONTRACHEQUES_D1",
       "cenario": "D1-N resolverVigenciaDaCompetencia encontra vigência aberta de nov/2026",
       "detalhe": "vigência resolvida",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_D2B2",
+      "cenario": "SP-A registro antigo sem campos novos lê como integral",
+      "detalhe": "modalidade=integral; valor aplicado=235050 centavos; dias=null",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_D2B2",
+      "cenario": "SP-B campos vazios/nulos leem como integral",
+      "detalhe": "modalidade=integral; dias=null",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_D2B2",
+      "cenario": "SP-C proporcional salvo preserva dias/divisor/valor aplicado",
+      "detalhe": "dias=15; divisor=30; valor=58750 centavos",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_D2B2",
+      "cenario": "SP-D leitura não recalcula nem corrige: dias inválidos → null, valor gravado preservado",
+      "detalhe": "dias=null; valor=58750 centavos (intacto)",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_D2B2",
+      "cenario": "SP-E salvamento integral grava modalidade e limpa resíduos (dias/divisor)",
+      "detalhe": "payload={\"sal_modalidade\":\"integral\",\"sal_dias_remunerados\":null,\"sal_divisor\":null,\"salario_base\":2350.5}",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_D2B2",
+      "cenario": "SP-F salvamento proporcional válido gera payload completo",
+      "detalhe": "payload={\"sal_modalidade\":\"proporcional\",\"sal_dias_remunerados\":15,\"sal_divisor\":30,\"salario_base\":587.5}",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_D2B2",
+      "cenario": "SP-G salvamento proporcional recusa dias 0 e 32",
+      "detalhe": "dias=0 → Dias remunerados inválidos: informe um n…; dias=32 → Dias remunerados inválidos: informe um n…",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_D2B2",
+      "cenario": "SP-H salvamento proporcional recusa divisor ≠ 30",
+      "detalhe": "Divisor inválido: o único critério aceito é 30.",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_D2B2",
+      "cenario": "SP-I salvamento proporcional recusa valor aplicado ausente/zero",
+      "detalhe": "null → Valor proporcional ausente ou inválido: …; zero → Valor proporcional ausente ou inválido: …",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_D2B2",
+      "cenario": "SP-J valor do motor preservado em salario_base sem recálculo/duplicação",
+      "detalhe": "motor=58750 centavos → salario_base=587.5 reais",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_D2B2",
+      "cenario": "SP-K ida e volta (salvar→ler) preserva modalidade/dias/divisor/valor",
+      "detalhe": "motor=156700; lido=156700; dias=20",
       "ok": true
     }
   ]

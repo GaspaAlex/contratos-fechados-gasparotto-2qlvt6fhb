@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T21:24:11.756Z",
+  "generatedAt": "2026-11-30T21:40:41.114Z",
   "collections": [
     {
       "name": "users",
@@ -2678,6 +2678,24 @@
         },
         {
           "name": "dsr_total",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sal_modalidade",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sal_dias_remunerados",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sal_divisor",
           "type": "number",
           "required": false,
           "system": false
