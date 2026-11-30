@@ -156,9 +156,9 @@ export default function ControleSalarioProporcional({
 
           <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
             <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" aria-hidden />O salário-base do
-            demonstrativo é substituído pelo valor proporcional (não é soma). Enquanto o modo
-            proporcional estiver ativo, o salvamento deste contracheque fica bloqueado — será
-            habilitado na etapa seguinte. Comissões, DSR e descontos seguem calculando normalmente.
+            demonstrativo é substituído pelo valor proporcional (não é soma). Ao salvar, a
+            modalidade, os dias, o divisor e o valor ficam gravados neste contracheque e são
+            restaurados ao reabri-lo. Comissões, DSR e descontos seguem calculando normalmente.
           </p>
         </div>
       )}

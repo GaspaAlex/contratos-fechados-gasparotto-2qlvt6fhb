@@ -15,14 +15,11 @@
  *     salvar repetidamente não duplica.
  *   • Aviso de alterações não salvas ao trocar de competência/colaborador.
  *
- * C4-D2a — SALÁRIO PROPORCIONAL (interface, SEM persistência):
+ * C4-D2a — SALÁRIO PROPORCIONAL (interface):
  *   • Bloco "Tipo de salário": integral (padrão) ou proporcional; no
  *     proporcional, o valor calculado pelo MOTOR (calcularSalarioProporcional,
  *     src/lib/ccSalarioProporcional.ts) SUBSTITUI o salário-base do
  *     demonstrativo (não é soma) — totais e líquido da prévia refletem isso.
- *   • LIMITAÇÃO TEMPORÁRIA: enquanto o modo proporcional estiver ativo, o
- *     SALVAMENTO é BLOQUEADO com aviso discreto (persistência na etapa
- *     seguinte). Salvamento INTEGRAL segue exatamente como antes.
  *
  * C4-D2b1 — CORREÇÃO DE RENDERIZAÇÃO:
  *   • baseEfetiva devolve null no proporcional enquanto os dias não fecham
@@ -31,6 +28,17 @@
  *     salario.valor e derrubava a árvore React (TypeError no useMemo). A
  *     chamada agora normaliza null → undefined; dias vazios mostram apenas a
  *     orientação discreta, sem quebrar a página.
+ *
+ * C4-D2b3 — INTEGRAÇÃO INTERFACE ↔ SERVIÇO (persistência habilitada):
+ *   • SALVAR: prepararSnapshotSalario valida e grava modalidade/dias/divisor +
+ *     valor aplicado no salario_base (o proporcional SUBSTITUI, não soma),
+ *     via salvarSnapshotSalario (ccContracheques.ts). Incompleto/inválido
+ *     recusa e mostra a orientação. Bloqueio temporário removido.
+ *   • ABRIR: normalizarSalarioSnapshot restaura modalidade/dias/divisor e o
+ *     valor GRAVADO — sem recálculo na leitura; registro antigo (sem os
+ *     campos da 0119) lê como integral, intacto.
+ *   • IMPRIMIR: o PDF usa calculo.salarioBaseCentavos, que reflete o valor
+ *     efetivamente gravado (mesmo mecanismo do D2b1, layout inalterado).
  *
  * NÃO integrado (decisão): motor de Comissão/DSR (ccComissaoDsr.ts) — segue
  * disponível para o C3-B. Cálculos daqui: SOMENTE vencimentos = salário-base +
@@ -59,7 +67,15 @@ import {
   excluirLancamento,
   getLancamentos,
   obterOuCriarContracheque,
+  salvarSnapshotSalario,
 } from '@/services/ccContracheques'
+import {
+  normalizarSalarioSnapshot,
+  prepararSnapshotSalario,
+  type CamposSalarioSnapshot,
+  type EntradaSalvarSnapshotSalario,
+  type SalarioSnapshotNormalizado,
+} from '@/lib/ccSalarioProporcionalPersistencia'
 import FormLancamento, {
   type FormLancamentoValores,
 } from '@/components/contracheques/FormLancamento'
@@ -201,6 +217,13 @@ export default function ContrachequeMensal({
         })
         if (!vivo) return
         setContrachequeId(record.id)
+        // C4-D2b3: restaura o snapshot salarial GRAVADO (modalidade, dias,
+        // divisor e valor aplicado). Registro antigo sem os campos da 0119
+        // lê como integral — nada é recalculado na leitura.
+        const snap = normalizarSalarioSnapshot(record)
+        setSnapshot(snap)
+        setModoSalario(snap.modalidade)
+        setDiasTexto(snap.diasRemunerados !== null ? String(snap.diasRemunerados) : '')
         const lancs = await getLancamentos(record.id)
         if (!vivo) return
         const doBanco = lancs.map(doRecord)
@@ -225,9 +248,11 @@ export default function ContrachequeMensal({
     // Recarrega quando o pai muda de colaborador/competência ou pede reload.
   }, [colaboradorId, mes, ano, lancamentosRecordKey, toast])
 
-  // ——— Salário proporcional (C4-D2a — interface, SEM persistência) —————————
+  // ——— Salário proporcional (C4-D2a interface + C4-D2b3 persistência) ————————
   const [modoSalario, setModoSalario] = useState<ModoSalario>('integral')
   const [diasTexto, setDiasTexto] = useState('')
+  /** Snapshot salarial do REGISTRO carregado (o que está gravado no banco). */
+  const [snapshot, setSnapshot] = useState<SalarioSnapshotNormalizado | null>(null)
 
   /** Salário VIGENTE na competência (contratual) — o mesmo recebido como
    * salarioBase (resolvido pelo pai via salarioVigenteNaCompetencia);
@@ -237,13 +262,31 @@ export default function ContrachequeMensal({
     [salarioBase],
   )
 
+  /** Base INTEGRAL do demonstrativo: o valor SALVO no registro (quando o
+   * registro é integral) ou o salário contratual vigente. Um registro
+   * PROPORCIONAL salvo NUNCA usa o próprio salario_base gravado (que carrega
+   * o valor proporcional) como base integral — usa o contratual. */
+  const baseIntegral = useMemo((): { valor: number } | null => {
+    if (snapshot?.modalidade === 'proporcional') return salarioBase
+    return salarioCentavosGravado !== null ? { valor: salarioCentavosGravado / 100 } : salarioBase
+  }, [snapshot, salarioCentavosGravado, salarioBase])
+
   /** Base EFETIVA do demonstrativo: no modo proporcional, o valor calculado
-   * pelo MOTOR SUBSTITUI o salário-base (não é soma); no integral, como hoje. */
+   * pelo MOTOR SUBSTITUI o salário-base (não é soma); no integral, como hoje.
+   * C4-D2b3: enquanto os dias digitados forem os MESMOS do snapshot salvo, o
+   * valor exibido é o GRAVADO — nunca recalcula o que já foi salvo (nem
+   * substitui pelo contratual atual). Mudando os dias, recalcula pelo motor. */
   const baseEfetiva = useMemo((): { valor: number } | null => {
-    if (modoSalario !== 'proporcional') {
-      return salarioCentavosGravado !== null ? { valor: salarioCentavosGravado / 100 } : salarioBase
-    }
+    if (modoSalario !== 'proporcional') return baseIntegral
     const dias = parseDias(diasTexto)
+    if (
+      snapshot?.modalidade === 'proporcional' &&
+      snapshot.diasRemunerados !== null &&
+      snapshot.valorAplicadoCentavos !== null &&
+      dias === snapshot.diasRemunerados
+    ) {
+      return { valor: snapshot.valorAplicadoCentavos / 100 }
+    }
     if (salarioVigenteCentavos === null || dias === null) return null
     const res = calcularSalarioProporcional({
       salario: salarioVigenteCentavos / 100,
@@ -252,7 +295,7 @@ export default function ContrachequeMensal({
     })
     if (!res.ok) return null
     return { valor: res.valorCentavos / 100 }
-  }, [modoSalario, diasTexto, salarioVigenteCentavos, salarioBase, salarioCentavosGravado])
+  }, [modoSalario, diasTexto, snapshot, salarioVigenteCentavos, baseIntegral])
 
   /** Texto do motivo do bloqueio no modo proporcional (discreto: enquanto o
    * cálculo não fecha, mostra só o que falta; fechando, a orientação da
@@ -270,7 +313,7 @@ export default function ContrachequeMensal({
       divisor: DIVISOR_PROPORCIONAL,
     })
     if (!res.ok) return res.erro
-    return 'Salvamento do contracheque proporcional será habilitado na etapa seguinte — nenhum dado é gravado por enquanto.'
+    return null
   }, [modoSalario, salarioVigenteCentavos, diasTexto])
 
   /** Nota exibida na linha do salário-base dos vencimentos: identifica a
@@ -297,13 +340,26 @@ export default function ContrachequeMensal({
   }, [linhas, baseEfetiva])
 
   // ——— Aviso de alterações não salvas ————————————————————————————————————
+  /** C4-D2b3: modalidade/dias diferentes do snapshot GRAVADO também são
+   * alteração não salva (afetam totais, líquido e o PDF). */
+  const salarioDesalinhado = useMemo(() => {
+    if (!snapshot) return modoSalario !== 'integral'
+    if (snapshot.modalidade !== modoSalario) return true
+    if (modoSalario === 'proporcional') return parseDias(diasTexto) !== snapshot.diasRemunerados
+    return false
+  }, [snapshot, modoSalario, diasTexto])
+
   const haAlteracoesNaoSalvas = useMemo(() => {
     const plano = planejarSyncLancamentos(linhas.map(paraEntrada), banco.map(paraEntrada))
-    return plano.criar.length + plano.atualizar.length + plano.excluir.length > 0
-  }, [linhas, banco])
+    return (
+      plano.criar.length + plano.atualizar.length + plano.excluir.length > 0 || salarioDesalinhado
+    )
+  }, [linhas, banco, salarioDesalinhado])
 
   const descartarAlteracoes = () => {
     setLinhas(banco)
+    setModoSalario(snapshot?.modalidade ?? 'integral')
+    setDiasTexto(snapshot?.diasRemunerados != null ? String(snapshot.diasRemunerados) : '')
     setAdicionarTipo(null)
     setEditandoKey(null)
   }
@@ -347,7 +403,9 @@ export default function ContrachequeMensal({
 
   // ——— Salvamento (plano de sincronização) ————————————————————————————————
   const salvar = async () => {
-    // LIMITAÇÃO TEMPORÁRIA (C4-D2a): modo proporcional não persiste ainda.
+    // C4-D2b3: snapshot salarial validado ANTES de qualquer gravação —
+    // proporcional incompleto (dias vazios/fora de 1..31, sem valor) não salva
+    // e mostra a orientação existente.
     if (motivoBloqueioProporcional) {
       toast({
         title: 'Salvamento bloqueado',
@@ -364,8 +422,34 @@ export default function ContrachequeMensal({
       })
       return
     }
+    const entradaSalario: EntradaSalvarSnapshotSalario =
+      modoSalario === 'proporcional'
+        ? {
+            modalidade: 'proporcional',
+            diasRemunerados: parseDias(diasTexto),
+            divisor: DIVISOR_PROPORCIONAL,
+            valorAplicadoCentavos: baseEfetiva ? Math.round(baseEfetiva.valor * 100) : null,
+          }
+        : {
+            modalidade: 'integral',
+            diasRemunerados: null,
+            divisor: null,
+            valorAplicadoCentavos: baseIntegral ? Math.round(baseIntegral.valor * 100) : null,
+          }
+    const preparo = prepararSnapshotSalario(entradaSalario)
+    if (!preparo.ok) {
+      toast({
+        title: 'Não foi possível salvar',
+        description: preparo.erro ?? 'Snapshot salarial inválido.',
+        variant: 'destructive',
+      })
+      return
+    }
     setSalvando(true)
     try {
+      // Grava modalidade/dias/divisor + valor aplicado (salario_base) — o
+      // proporcional SUBSTITUI o salário-base deste contracheque, nunca soma.
+      await salvarSnapshotSalario(contrachequeId, entradaSalario)
       const plano = planejarSyncLancamentos(linhas.map(paraEntrada), banco.map(paraEntrada))
       for (const l of plano.excluir) {
         await excluirLancamento(l.id)
@@ -382,6 +466,8 @@ export default function ContrachequeMensal({
       setLinhas(doBanco)
       setAdicionarTipo(null)
       setEditandoKey(null)
+      // Reflete o gravado no estado local (sem rebuscar nem recalcular).
+      setSnapshot(normalizarSalarioSnapshot(preparo.payload as CamposSalarioSnapshot))
       toast({
         title: 'Rascunho salvo',
         description: 'Os lançamentos deste demonstrativo foram gravados.',
@@ -542,8 +628,9 @@ export default function ContrachequeMensal({
         </div>
       )}
 
-      {/* C4-D2a: aviso discreto do modo proporcional — o salvamento fica
-          bloqueado nesta rodada (persistência vem na etapa seguinte). */}
+      {/* C4-D2b3: aviso discreto do modo proporcional — só restam orientações
+          de preenchimento (sem vigência, dias vazios/inválidos); o salvamento
+          proporcional está habilitado. */}
       {motivoBloqueioProporcional && (
         <div
           className="rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-100"
