@@ -24,6 +24,14 @@
  *     SALVAMENTO é BLOQUEADO com aviso discreto (persistência na etapa
  *     seguinte). Salvamento INTEGRAL segue exatamente como antes.
  *
+ * C4-D2b1 — CORREÇÃO DE RENDERIZAÇÃO:
+ *   • baseEfetiva devolve null no proporcional enquanto os dias não fecham
+ *     (vazios/inválidos) ou não há salário vigente. calcularDemonstrativo só
+ *     trata UNDEFINED como "sem salário" — recebendo null, acessava
+ *     salario.valor e derrubava a árvore React (TypeError no useMemo). A
+ *     chamada agora normaliza null → undefined; dias vazios mostram apenas a
+ *     orientação discreta, sem quebrar a página.
+ *
  * NÃO integrado (decisão): motor de Comissão/DSR (ccComissaoDsr.ts) — segue
  * disponível para o C3-B. Cálculos daqui: SOMENTE vencimentos = salário-base +
  * manuais; descontos = manuais; líquido = vencimentos − descontos.
@@ -282,7 +290,10 @@ export default function ContrachequeMensal({
       descricao: l.descricao,
       valor: deCentavos(l.valorCentavos),
     }))
-    return calcularDemonstrativo(baseEfetiva, entradas)
+    // C4-D2b1: calcularDemonstrativo distingue apenas UNDEFINED ("sem salário")
+    // — null aqui (dias proporcional vazios/inválidos ou sem vigência) chega
+    // como objeto e explode em salario.valor. Normaliza antes de calcular.
+    return calcularDemonstrativo(baseEfetiva ?? undefined, entradas)
   }, [linhas, baseEfetiva])
 
   // ——— Aviso de alterações não salvas ————————————————————————————————————
