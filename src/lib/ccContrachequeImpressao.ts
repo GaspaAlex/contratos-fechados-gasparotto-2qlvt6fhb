@@ -126,8 +126,8 @@ export interface DadosImpressaoContracheque {
   dataEmissao: Date
   /** Salário-base em centavos (null = não cadastrado — impresso como "—"). */
   salarioBaseCentavos: number | null
-  /** Data de admissão do colaborador (null = sem fonte cadastrada; nada é
-   * inventado — quando null, o campo não é impresso no cabeçalho). */
+  /** Data de admissão do colaborador (null = sem fonte cadastrada — impressa
+   * como "—"; nada é inventado, nada é presumido). */
   admissao?: string | null
   /** Cálculo corrente do demonstrativo (MESMO objeto da tela). */
   demonstrativo: DemonstrativoCalculado
@@ -213,7 +213,25 @@ export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): 
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: #78716c;
+      margin: 0 0 2px 0;
+    }
+
+    .main-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #C9922A;
       margin: 0;
+      letter-spacing: -0.01em;
+      text-transform: uppercase;
+    }
+
+    .subtitulo {
+      font-size: 9.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #6b7280;
+      margin-top: 3px;
     }
 
     .identificacao {
@@ -360,6 +378,8 @@ export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): 
 <body>
  <div class="header-container">
  <div class="brand-title">ADVOCACIA GASPAROTTO</div>
+ <h1 class="main-title">CONTRACHEQUE</h1>
+ <div class="subtitulo">DEMONSTRATIVO INTERNO</div>
 </div>
 
   <div class="identificacao">
