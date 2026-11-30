@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-11-30T11:58:00.317Z",
+  "executadoEm": "2026-11-30T12:11:20.534Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -915,9 +915,9 @@
     },
     {
       "suite": "CONTRACHEQUES_C2C",
-      "cenario": "C2C-5 cabeçalho: colaborador, competência NOVEMBRO/2026 (não dezembro), admissão, emissão",
+      "cenario": "C2C-5 cabeçalho: colaborador, competência NOVEMBRO/2026 (não dezembro), admissão",
       "ok": true,
-      "detalhe": "nome + Novembro/2026 + admissão 01/03/2024 + 29/11/2026 + títulos"
+      "detalhe": "nome + Novembro/2026 + admissão 01/03/2024 + marca"
     },
     {
       "suite": "CONTRACHEQUES_C2C",
@@ -945,9 +945,9 @@
     },
     {
       "suite": "CONTRACHEQUES_C2C",
-      "cenario": "C2C-8 rodapé: declaração de recebimento + assinatura com data automática + linha",
+      "cenario": "C2C-8 rodapé: declaração + linha centralizada + nome do colaborador + data automática",
       "ok": true,
-      "detalhe": "bloco do recibo com data da emissão (29/11/2026) e traço de assinatura"
+      "detalhe": "bloco do recibo: frase, traço, nome (Nataly) e data da emissão (29/11/2026), centralizado"
     },
     {
       "suite": "CONTRACHEQUES_C2C",
@@ -960,6 +960,12 @@
       "cenario": "C2C-9 nenhum elemento administrativo no documento",
       "ok": true,
       "detalhe": "nenhum termo administrativo"
+    },
+    {
+      "suite": "CONTRACHEQUES_C2C",
+      "cenario": "C2C-10b sem data/hora no topo do corpo; \"Contracheque\" só no <title>",
+      "ok": true,
+      "detalhe": "corpo sem \"Emissão:\" e sem \"Contracheque\"; data só no rodapé do recibo"
     },
     {
       "suite": "CONTRACHEQUES_C2C",
@@ -999,9 +1005,9 @@
     },
     {
       "suite": "CONTRACHEQUES_C2C",
-      "cenario": "C2C-16 título do documento limpo: apenas \"Contracheque\"",
+      "cenario": "C2C-16 \"Contracheque\" e \"Emissão:\" removidos do corpo (título só no <title>)",
       "ok": true,
-      "detalhe": "<title>Contracheque</title>"
+      "detalhe": "<title>Contracheque - Novembro/2026</title>; corpo sem título/data"
     }
   ]
 }

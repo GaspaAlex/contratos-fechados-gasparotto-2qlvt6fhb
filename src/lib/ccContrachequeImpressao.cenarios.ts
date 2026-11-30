@@ -203,19 +203,19 @@ export function runCenariosImpressaoContracheque(): ResultadoCenario[] {
     ),
   )
 
-  // C2C-5 — cabeçalho: nome, competência (mês CERTO — era off-by-one),
-  // admissão e data de emissão.
+  // C2C-5 — cabeçalho: nome, competência (mês CERTO — era off-by-one) e
+  // admissão. SEM data/hora no topo, SEM "Emissão:" e SEM o texto
+  // "Contracheque" no corpo (só no <title>, para o navegador).
   const doc5 = montarDoc(dados(NATALY_LANCAMENTOS, 300000, '01/03/2024'))
   out.push(
     check(
-      'C2C-5 cabeçalho: colaborador, competência NOVEMBRO/2026 (não dezembro), admissão, emissão',
+      'C2C-5 cabeçalho: colaborador, competência NOVEMBRO/2026 (não dezembro), admissão',
       doc5.includes('Nataly') &&
         doc5.includes('Novembro/2026') &&
         !doc5.includes('Dezembro/2026') &&
-        doc5.includes('29/11/2026') &&
-        doc5.includes('CONTRACHEQUE') &&
+        doc5.includes('01/03/2024') &&
         doc5.includes('ADVOCACIA GASPAROTTO'),
-      'nome + Novembro/2026 + admissão 01/03/2024 + 29/11/2026 + títulos',
+      'nome + Novembro/2026 + admissão 01/03/2024 + marca',
     ),
   )
 
@@ -262,18 +262,23 @@ export function runCenariosImpressaoContracheque(): ResultadoCenario[] {
     ),
   )
 
-  // C2C-8 — rodapé: bloco de recibo exatamente como pedido, com data
-  // automática de emissão (DD/MM/AAAA) e linha horizontal de assinatura.
+  // C2C-8 — rodapé: bloco de recibo centralizado, exatamente como o modelo da
+  // planilha: frase do recibo, linha horizontal, NOME do colaborador sob a
+  // linha e a data automática de emissão (DD/MM/AAAA).
   const doc8 = montarDoc(dados(NATALY_LANCAMENTOS, 300000))
   const temBloco =
-    doc8.includes('Declaro ter recebido a importancia liquida discriminada neste recibo.') &&
+    doc8.includes('Declaro ter recebido a importância líquida discriminada neste recibo.') &&
     doc8.includes('Assinatura do Funcionário - data 29/11/2026')
-  const temLinha = doc8.includes('class="linha-assinatura"') && doc8.includes('class="traco"')
+  const temLinha =
+    doc8.includes('class="linha-assinatura"') &&
+    doc8.includes('class="traco"') &&
+    doc8.includes('class="nome-linha">Nataly</div>') &&
+    doc8.includes('text-align: center')
   out.push(
     check(
-      'C2C-8 rodapé: declaração de recebimento + assinatura com data automática + linha',
+      'C2C-8 rodapé: declaração + linha centralizada + nome do colaborador + data automática',
       temBloco && temLinha,
-      'bloco do recibo com data da emissão (29/11/2026) e traço de assinatura',
+      'bloco do recibo: frase, traço, nome (Nataly) e data da emissão (29/11/2026), centralizado',
     ),
   )
 
@@ -318,6 +323,20 @@ export function runCenariosImpressaoContracheque(): ResultadoCenario[] {
       'C2C-9 nenhum elemento administrativo no documento',
       achados9.length === 0,
       achados9.length === 0 ? 'nenhum termo administrativo' : 'encontrado: ' + achados9.join('; '),
+    ),
+  )
+
+  // C2C-10b — sem data/hora no topo (a data de emissão só aparece no rodapé,
+  // no bloco de recibo) e sem o texto "Contracheque" no corpo do documento.
+  const doc10b = montarDoc(dados(NATALY_LANCAMENTOS, 300000))
+  const corpo10b = doc10b.slice(doc10b.indexOf('<body>'))
+  out.push(
+    check(
+      'C2C-10b sem data/hora no topo do corpo; "Contracheque" só no <title>',
+      !corpo10b.includes('Emissão:') &&
+        !corpo10b.includes('Contracheque') &&
+        doc10b.includes('Assinatura do Funcionário - data 29/11/2026'),
+      'corpo sem "Emissão:" e sem "Contracheque"; data só no rodapé do recibo',
     ),
   )
 
@@ -402,13 +421,18 @@ export function runCenariosImpressaoContracheque(): ResultadoCenario[] {
     ),
   )
 
-  // C2C-16 — título limpo da janela/aba (sem nome, competência ou URL).
+  // C2C-16 — o texto "Contracheque" SAIU do corpo: só resta no <title>, com a
+  // competência (comportamento de cabeçalho/rodapé do navegador preservado).
   const doc16 = montarDoc(dados(NATALY_LANCAMENTOS, 300000))
+  const corpo16 = doc16.slice(doc16.indexOf('<body>'))
   out.push(
     check(
-      'C2C-16 título do documento limpo: apenas "Contracheque"',
-      doc16.includes('<title>Contracheque</title>'),
-      '<title>Contracheque</title>',
+      'C2C-16 "Contracheque" e "Emissão:" removidos do corpo (título só no <title>)',
+      doc16.includes('<title>Contracheque - Novembro/2026</title>') &&
+        !corpo16.includes('Contracheque') &&
+        !doc16.includes('Emissão:') &&
+        !doc16.includes('main-title'),
+      '<title>Contracheque - Novembro/2026</title>; corpo sem título/data',
     ),
   )
 

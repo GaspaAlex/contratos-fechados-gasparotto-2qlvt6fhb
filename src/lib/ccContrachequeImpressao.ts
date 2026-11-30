@@ -167,10 +167,11 @@ export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): 
     linhaLancamento(c.natureza, c.descricao, c.valorCentavos),
   )
 
-  // Título da janela/aba de impressão: limpo, SEM nome, competência ou URL
-  // (o navegador acrescenta título/URL próprios no cabeçalho da impressão —
-  // mantê-lo curto evita qualquer texto excedente na folha).
-  const TITULO_DOCUMENTO = 'Contracheque'
+  // Título da janela/aba de impressão: "Contracheque — COMPETÊNCIA", só no
+  // <title> (o texto NÃO aparece no corpo da folha). O cabeçalho/rodapé
+  // automáticos do navegador (data/hora e título/URL no papel) são próprios
+  // do navegador e não são reconstruídos nem driblados.
+  const TITULO_DOCUMENTO = `Contracheque - ${competencia}`
 
   const html = `<!DOCTYPE html>
  <html lang="pt-BR">
@@ -204,9 +205,6 @@ export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): 
       border-bottom: 2px solid #C9922A;
       padding-bottom: 12px;
       margin-bottom: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
     }
 
     .brand-title {
@@ -215,31 +213,7 @@ export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): 
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: #78716c;
-      margin: 0 0 2px 0;
-    }
-
-    .main-title {
-      font-size: 19px;
-      font-weight: 800;
-      color: #C9922A;
       margin: 0;
-      letter-spacing: -0.01em;
-      text-transform: uppercase;
-    }
-
-    .main-subtitle {
-      font-size: 10px;
-      font-weight: 600;
-      color: #6b7280;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      margin: 2px 0 0 0;
-    }
-
-    .header-right {
-      text-align: right;
-      font-size: 10px;
-      color: #6b7280;
     }
 
     .identificacao {
@@ -348,21 +322,31 @@ export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): 
       font-size: 10.5px;
       color: #1f2937;
       line-height: 1.6;
-      text-align: left;
+      text-align: center;
     }
 
     .linha-assinatura {
       margin-top: 36px;
+      text-align: center;
     }
 
     .linha-assinatura .traco {
       border-top: 1px solid #374151;
-      width: 260px;
+      width: 340px;
       margin: 0 auto;
     }
 
     .linha-assinatura .nome-linha {
-      margin-top: 4px;
+      margin-top: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #1f2937;
+      text-align: center;
+      letter-spacing: 0.02em;
+    }
+
+    .linha-assinatura .assinatura-data {
+      margin-top: 2px;
       font-size: 9.5px;
       color: #6b7280;
       text-align: center;
@@ -374,16 +358,9 @@ export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): 
   </style>
 </head>
 <body>
-  <div class="header-container">
-    <div class="header-left">
-      <div class="brand-title">ADVOCACIA GASPAROTTO</div>
-      <h1 class="main-title">CONTRACHEQUE</h1>
-      <div class="main-subtitle">Demonstrativo interno</div>
-    </div>
-    <div class="header-right">
-      <div>Emissão: ${esc(emissao)}</div>
-    </div>
-  </div>
+ <div class="header-container">
+ <div class="brand-title">ADVOCACIA GASPAROTTO</div>
+</div>
 
   <div class="identificacao">
     <div><strong>Colaborador:</strong> ${esc(d.colaboradorNome)}</div>
@@ -415,13 +392,14 @@ export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): 
   </div>
 
   <div class="declaracao-recebimento">
-    Declaro ter recebido a importancia liquida discriminada neste recibo.<br>
-    Assinatura do Funcionário - data ${esc(emissao)}
-  </div>
+   Declaro ter recebido a importância líquida discriminada neste recibo.
+ </div>
 
-  <div class="linha-assinatura">
-    <div class="traco"></div>
-  </div>
+ <div class="linha-assinatura">
+   <div class="traco"></div>
+   <div class="nome-linha">${esc(d.colaboradorNome)}</div>
+   <div class="assinatura-data">Assinatura do Funcionário - data ${esc(emissao)}</div>
+ </div>
 
   <script>
     window.onload = function() {
