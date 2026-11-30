@@ -63,6 +63,9 @@ const mascaraSemSimbolo = (texto: string): string => {
   return centavosParaTexto(parseInt(digitos, 10))
 }
 
+/** Caixa ALTA preservando acentos e caracteres especiais (pt-BR). */
+const caixaAlta = (texto: string): string => texto.toLocaleUpperCase('pt-BR')
+
 interface Props {
   tipo: 'vencimento' | 'desconto'
   naturezas: string[]
@@ -104,8 +107,8 @@ export default function FormLancamento({
       const naLista = naturezas.includes(nomeExibido)
       setNatureza(naLista ? nomeExibido : '')
       setNaturezaCustom(!naLista)
-      setNaturezaCustomTexto(!naLista ? inicial.natureza : '')
-      setDescricao(inicial.descricao || '')
+      setNaturezaCustomTexto(!naLista ? caixaAlta(inicial.natureza) : '')
+      setDescricao(caixaAlta(inicial.descricao || ''))
       setValorTexto(centavosParaTexto(inicial.valorCentavos))
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -138,7 +141,7 @@ export default function FormLancamento({
     onConfirmar({
       natureza_tipo: tipo,
       natureza: naturezaFinal,
-      descricao: descricao.trim(),
+      descricao: caixaAlta(descricao.trim()),
       valorCentavos: centavos,
     })
   }
@@ -237,7 +240,7 @@ export default function FormLancamento({
             <Input
               id="cc-form-natureza-custom"
               value={naturezaCustomTexto}
-              onChange={(e) => setNaturezaCustomTexto(e.target.value)}
+              onChange={(e) => setNaturezaCustomTexto(caixaAlta(e.target.value))}
               maxLength={120}
               placeholder="Ex.: DSR, INSS, Desconto iPhone, Empréstimo salarial…"
             />

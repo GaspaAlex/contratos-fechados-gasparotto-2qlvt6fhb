@@ -89,10 +89,16 @@ const MESES = [
   'Dezembro',
 ]
 
+/** Caixa ALTA preservando acentos e caracteres especiais (pt-BR) — apenas
+ * APRESENTACIONAL: registros antigos em minúsculas continuam como estão no
+ * banco; a conversão acontece só na montagem do documento. */
+const caixaAlta = (texto: string): string => texto.toLocaleUpperCase('pt-BR')
+
 /** Linha da tabela de vencimentos/descontos (Descrição só quando informada). */
 function linhaLancamento(natureza: string, descricao: string, valorCentavos: number): string {
-  const descCell = descricao && descricao.trim() !== '' ? `<td>${esc(descricao)}</td>` : '<td></td>'
-  return `<tr><td>${esc(rotuloNatureza(natureza))}</td>${descCell}<td class="valor">${esc(formatarCentavos(valorCentavos))}</td></tr>`
+  const descCell =
+    descricao && descricao.trim() !== '' ? `<td>${esc(caixaAlta(descricao))}</td>` : '<td></td>'
+  return `<tr><td>${esc(caixaAlta(rotuloNatureza(natureza)))}</td>${descCell}<td class="valor">${esc(formatarCentavos(valorCentavos))}</td></tr>`
 }
 
 function tabelaRubricas(titulo: string, linhas: string[]): string {

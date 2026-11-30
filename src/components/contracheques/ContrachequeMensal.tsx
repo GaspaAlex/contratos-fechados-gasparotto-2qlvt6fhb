@@ -111,6 +111,10 @@ const paraEntrada = (l: LinhaLancamento) => ({
   valor: deCentavos(l.valorCentavos),
 })
 
+/** Caixa ALTA preservando acentos e caracteres especiais (pt-BR) — apenas
+ * APRESENTACIONAL: o banco nunca é alterado por aqui. */
+const caixaAlta = (texto: string): string => texto.toLocaleUpperCase('pt-BR')
+
 /** Registro do serviço → linha da tela (valor em centavos, arredondado). */
 const doRecord = (r: {
   id: string
@@ -670,8 +674,8 @@ function SecaoLancamentos({
               l.id === null && 'border-dashed',
             )}
           >
-            <span className="font-medium truncate">{rotuloNatureza(l.natureza)}</span>
-            <span className="truncate text-muted-foreground">{l.descricao || '—'}</span>
+            <span className="font-medium truncate">{caixaAlta(rotuloNatureza(l.natureza))}</span>
+            <span className="truncate text-muted-foreground">{caixaAlta(l.descricao || '—')}</span>
             <span className="text-right tabular-nums">{formatarCentavos(l.valorCentavos)}</span>
             <span className="flex justify-end gap-1">
               <Button

@@ -173,8 +173,10 @@ export function runCenariosImpressaoContracheque(): ResultadoCenario[] {
         return d.descricao
       }),
     )
+  // A impressão agora converte naturezas/descrições para CAIXA ALTA
+  // (preservando acentos) — a conferência compara em caixa alta também.
   const faltando = descricoes.filter(function (desc) {
-    return !doc3.includes(desc)
+    return !doc3.toLocaleUpperCase('pt-BR').includes(desc.toLocaleUpperCase('pt-BR'))
   })
   out.push(
     check(
@@ -194,12 +196,13 @@ export function runCenariosImpressaoContracheque(): ResultadoCenario[] {
       300000,
     ),
   )
-  const gratSemDesc = doc4.includes('Gratificação</td><td></td>') && !doc4.includes('<td>—</td>')
+  // Textos impressos em CAIXA ALTA (Build C4-C4) — acentos preservados.
+  const gratSemDesc = doc4.includes('GRATIFICAÇÃO</td><td></td>') && !doc4.includes('<td>—</td>')
   out.push(
     check(
-      'C2C-4 descrição: presente quando informada, vazia quando não',
-      gratSemDesc && doc4.includes('Falta em 05/11'),
-      'Gratificação sem descrição; Falta com descrição',
+      'C2C-4 descrição: presente quando informada, vazia quando não (caixa alta)',
+      gratSemDesc && doc4.includes('FALTA EM 05/11') && doc4.includes('GRATIFICAÇÃO'),
+      'GRATIFICAÇÃO sem descrição; FALTA EM 05/11',
     ),
   )
 
@@ -378,7 +381,7 @@ export function runCenariosImpressaoContracheque(): ResultadoCenario[] {
   out.push(
     check(
       'C2C-11 escape de HTML (nome/natureza/descrição)',
-      doc11.includes('&lt;script&gt;') && !doc11.includes('<script>alert(1)'),
+      doc11.includes('&lt;SCRIPT&gt;') && !doc11.includes('<script>alert(1)'),
       'HTML escapado no corpo do documento',
     ),
   )
