@@ -49,6 +49,8 @@ const FILES = [
   'src/lib/ccComissaoDsr.cenarios.ts',
   'src/lib/ccContrachequeImpressao.ts',
   'src/lib/ccContrachequeImpressao.cenarios.ts',
+  'src/lib/ccSalarioProporcional.ts',
+  'src/lib/ccSalarioProporcional.cenarios.ts',
 ]
 
 // Stub do cliente PocketBase: comissoes.ts importa 2 helpers puros de
@@ -126,6 +128,7 @@ import { runCenariosContrachequeMensal } from './${OUT_NAME('src/lib/ccContrache
 import { runCenariosCopiarMesAnterior } from './${OUT_NAME('src/lib/ccCopiarMesAnterior.cenarios.ts')}'
 import { runCenariosComissaoDsr } from './${OUT_NAME('src/lib/ccComissaoDsr.cenarios.ts')}'
 import { runCenariosImpressaoContracheque } from './${OUT_NAME('src/lib/ccContrachequeImpressao.cenarios.ts')}'
+import { runCenariosSalarioProporcional } from './${OUT_NAME('src/lib/ccSalarioProporcional.cenarios.ts')}'
 
 const falhas = []
 const resultados = []
@@ -139,6 +142,7 @@ for (const [suite, run] of [
   ['CONTRACHEQUES_C2B', runCenariosCopiarMesAnterior],
   ['COMISSAO_DSR', runCenariosComissaoDsr],
   ['CONTRACHEQUES_C2C', runCenariosImpressaoContracheque],
+  ['CONTRACHEQUES_D1', runCenariosSalarioProporcional],
 ]) {
   for (const r of run()) {
     resultados.push({ suite, ...r })
