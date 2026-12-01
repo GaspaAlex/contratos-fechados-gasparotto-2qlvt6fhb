@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-12-01T12:46:45.690Z",
+  "executadoEm": "2026-12-01T12:54:59.576Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -1014,6 +1014,42 @@
       "cenario": "C2C-17 cabeçalho do documento restaurado: marca + CONTRACHEQUE âmbar + DEMONSTRATIVO INTERNO",
       "ok": true,
       "detalhe": "marca, título âmbar (.main-title #C9922A) e subtítulo menor na ordem"
+    },
+    {
+      "suite": "CONTRACHEQUES_C2C",
+      "cenario": "C2C-18 vencimentos na ordem GRAVADA (DSR antes de Comissões)",
+      "ok": true,
+      "detalhe": "índice DSR=5183 < índice Comissões=5205"
+    },
+    {
+      "suite": "CONTRACHEQUES_C2C",
+      "cenario": "C2C-19 descontos na ordem GRAVADA (parcela 08/10 antes das demais)",
+      "ok": true,
+      "detalhe": "índice Parcela 08/10=5773 < índice Empréstimo=5863"
+    },
+    {
+      "suite": "CONTRACHEQUES_C2C",
+      "cenario": "C2C-20 salário-base primeiro; seções separadas (sem mistura)",
+      "ok": true,
+      "detalhe": "SALÁRIO-BASE após o título Vencimentos e antes da seção Descontos, sem desconto intercalado"
+    },
+    {
+      "suite": "CONTRACHEQUES_C2C",
+      "cenario": "C2C-21 sem ordem gravada: sequência ORIGINAL (Comissões antes de DSR; descontos na ordem de criação)",
+      "ok": true,
+      "detalhe": "vencimentos e descontos na sequência de criação, como sempre"
+    },
+    {
+      "suite": "CONTRACHEQUES_C2C",
+      "cenario": "C2C-22 totais e valores idênticos com ordem gravada",
+      "ok": true,
+      "detalhe": "venc=R$ 4.304,35, desc=R$ 1.812,78, líquido=R$ 2.491,57"
+    },
+    {
+      "suite": "CONTRACHEQUES_C2C",
+      "cenario": "C2C-23 lançamento sem ordem no mapa fica depois do posicionado",
+      "ok": true,
+      "detalhe": "DSR (ordem 1) antes de Comissões (sem posição)"
     },
     {
       "suite": "CONTRACHEQUES_D1",

@@ -694,6 +694,15 @@ export default function ContrachequeMensal({
       // migration 0118), carregado pela aba. Sem cadastro → null → "—".
       admissao: admissao ?? null,
       demonstrativo: calculo,
+      // C4-F2c: a impressão usa a ordem GRAVADA no banco (estado `banco`,
+      // restaurado no "Descartar") — NUNCA uma reorganização em tela ainda
+      // não salva (a regra de bloqueio acima já recusa alterações pendentes).
+      // Sem ordem (registro antigo pré-0122) = sequência original, sem backfill.
+      ordensGravadas: new Map(
+        banco
+          .filter((b) => b.id && typeof b.ordem === 'number' && b.ordem > 0)
+          .map((b) => [b.id as string, b.ordem as number]),
+      ),
     })
   }
 

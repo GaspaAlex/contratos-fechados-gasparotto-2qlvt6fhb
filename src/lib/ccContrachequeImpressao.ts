@@ -20,6 +20,17 @@
  *     (padrão das demais linhas, conversão pt-BR). null/vazio = apresentação
  *     atual (integral sem ajuste manual: célula de descrição vazia).
  *
+ * C4-F2c — ORDEM GRAVADA dos lançamentos (migration 0122) no PDF:
+ *   • `ordensGravadas` (id → posição 1..N DENTRO da seção) chega da TELA
+ *     a partir do estado GRAVADO no banco (`banco`, nunca do rascunho de
+ *     tela); as duas seções são ordenadas pela MESMA função da lib
+ *     ccOrdemLancamentos (ordenarLancamentos) que a carga/ordenação da tela
+ *     usa — nenhuma lógica de ordenação independente. Vencimentos e
+ *     descontos continuam em tabelas separadas (nunca se misturam) e o
+ *     salário-base segue fixo no TOPO dos vencimentos. Sem mapa / lançamento
+ *     sem ordem gravada (registro antigo pré-0122) = sequência original,
+ *     exatamente como sempre imprimiu (sem backfill).
+ *
  * Duas funções:
  *   • podeImprimir / tipoBloqueioImpressao — regra de bloqueio (pura):
  *     só imprime com demonstrativo SALVO e sem alterações não salvas.
@@ -38,6 +49,7 @@ import {
   type LancamentoInput,
   rotuloNatureza,
 } from '@/lib/ccContracheque'
+import { ordenarLancamentos } from '@/lib/ccOrdemLancamentos'
 
 /** Motivo do bloqueio da impressão (estado da tela). */
 export type BloqueioImpressao = 'sem_demonstrativo' | 'alteracoes_nao_salvas'
@@ -150,6 +162,11 @@ export interface DadosImpressaoContracheque {
   admissao?: string | null
   /** Cálculo corrente do demonstrativo (MESMO objeto da tela). */
   demonstrativo: DemonstrativoCalculado
+  /** C4-F2c: ordem GRAVADA no banco (campo `ordem`, migration 0122) —
+   * id do lançamento → posição 1..N DENTRO da sua seção. A impressão usa
+   * SOMENTE esta ordem (nunca uma reorganização em tela não salva). Sem
+   * mapa / id fora do mapa (registro antigo pré-0122) = sequência original. */
+  ordensGravadas?: Map<string, number>
 }
 
 /**
@@ -160,6 +177,18 @@ export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): 
   const descricaoSalarioBase = (d.descricaoSalarioBase ?? '').trim()
   // Competência chega no formato 1–12 (selMes usa getMonth()+1) — por isso o
   // ajuste de índice para o array 0-based.
+  // C4-F2c: cada lançamento recebe a ordem GRAVADA do seu id (quando existir)
+  // e a seção é ordenada pela lib ccOrdemLancamentos — a MESMA função da tela.
+  // Lançamento sem ordem (registro antigo) fica na sequência original (a sort
+  // é estável); vencimentos e descontos são ordenados SEPARADAMENTE.
+  const ordemDe = (id: string | undefined): number | undefined =>
+    id && d.ordensGravadas ? d.ordensGravadas.get(id) : undefined
+  const vencimentosEmOrdem = ordenarLancamentos(
+    d.demonstrativo.vencimentos.map((v) => ({ ...v, ordem: ordemDe(v.id) })),
+  )
+  const descontosEmOrdem = ordenarLancamentos(
+    d.demonstrativo.descontos.map((c) => ({ ...c, ordem: ordemDe(c.id) })),
+  )
   const nomeMes = MESES[d.mes - 1] || String(d.mes)
   const competencia = `${nomeMes}/${d.ano}`
   // Formatação manual DD/MM/AAAA: determinística (sem depender de ICU do
@@ -181,14 +210,15 @@ export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): 
   } else {
     linhasVenc.push(linhaLancamento('Salário-base', descricaoSalarioBase, d.salarioBaseCentavos))
   }
-  for (const v of d.demonstrativo.vencimentos) {
+  // C4-F2c: vencimentos na ORDEM GRAVADA — o salário-base já foi empurrado
+  // acima (sempre o primeiro vencimento, lançamento nenhum o desloca).
+  for (const v of vencimentosEmOrdem) {
     linhasVenc.push(linhaLancamento(v.natureza, v.descricao, v.valorCentavos))
   }
 
-  const linhasDesc = d.demonstrativo.descontos.map((c) =>
+  const linhasDesc = descontosEmOrdem.map((c) =>
     linhaLancamento(c.natureza, c.descricao, c.valorCentavos),
   )
-
   // Título da janela/aba de impressão: "Contracheque — COMPETÊNCIA", só no
   // <title> (o texto NÃO aparece no corpo da folha). O cabeçalho/rodapé
   // automáticos do navegador (data/hora e título/URL no papel) são próprios

@@ -21,6 +21,7 @@ import {
   type DemonstrativoCalculado,
   type LancamentoInput,
 } from '@/lib/ccContracheque'
+import { ordenarLancamentos } from '@/lib/ccOrdemLancamentos'
 import {
   montarDocumentoContrachequeHtml,
   podeImprimir,
@@ -467,5 +468,173 @@ export function runCenariosImpressaoContracheque(): ResultadoCenario[] {
     ),
   )
 
+  // ========================================================================
+  // C4-F2c — ORDEM GRAVADA dos lançamentos no PDF (migration 0122)
+  // ========================================================================
+  // A impressão ordena as duas seções com ordenarLancamentos (lib
+  // ccOrdemLancamentos — a MESMA da tela), a partir do mapa ordensGravadas
+  // (id → posição 1..N DENTRO da seção). O salário-base segue fixo no topo
+  // dos vencimentos; registro sem ordem = sequência original.
+
+  // Lançamentos COM id (a ordem gravada casa tela↔PDF por id do registro).
+  const LANC_COM_ID: LancamentoInput[] = NATALY_LANCAMENTOS.map(function (l, i) {
+    return { ...l, id: 'lanc-' + String(i + 1) }
+  })
+
+  // C2C-18 — vencimentos REORDENADOS e salvos saem na ordem gravada.
+  // NATALY_LANCAMENTOS tem Comissões antes de DSR; a ordem gravada inverte
+  // (DSR=1, Comissões=2) — o PDF deve refletir a inversão.
+  const calc18 = calcularDemonstrativo({ valor: 3000 }, LANC_COM_ID)
+  const doc18 = montarDocComOrdem(
+    LANC_COM_ID,
+    calc18.salarioBaseCentavos,
+    new Map([
+      [calc18.vencimentos[0].id as string, 2], // Comissões
+      [calc18.vencimentos[1].id as string, 1], // DSR
+    ]),
+  )
+  const posComissao = doc18.indexOf('COMISSÕES</td>')
+  const posDsr = doc18.indexOf('DSR</td>')
+  out.push(
+    check(
+      'C2C-18 vencimentos na ordem GRAVADA (DSR antes de Comissões)',
+      posDsr >= 0 && posComissao >= 0 && posDsr < posComissao,
+      'índice DSR=' + String(posDsr) + ' < índice Comissões=' + String(posComissao),
+    ),
+  )
+
+  // C2C-19 — descontos REORDENADOS e salvos saem na ordem gravada.
+  // No rascunho a ordem é INSS, Empréstimo, Parcela, Empréstimo 08/10; a
+  // gravada põe a última parcela em primeiro.
+  const doc19 = montarDocComOrdem(
+    LANC_COM_ID,
+    calc18.salarioBaseCentavos,
+    new Map(calc18.descontos.map((d, i) => [d.id as string, calc18.descontos.length - i])),
+  )
+  const idxParcela = doc19.indexOf('PARCELA IPHONE 02/21')
+  const idxEmprestimo1 = doc19.indexOf('EMPRÉSTIMO DO TRABALHADOR')
+  out.push(
+    check(
+      'C2C-19 descontos na ordem GRAVADA (parcela 08/10 antes das demais)',
+      idxParcela >= 0 && idxEmprestimo1 >= 0 && idxParcela < idxEmprestimo1,
+      'índice Parcela 08/10=' +
+        String(idxParcela) +
+        ' < índice Empréstimo=' +
+        String(idxEmprestimo1),
+    ),
+  )
+
+  // C2C-20 — salário-base CONTINUA como primeiro vencimento, mesmo com
+  // ordens gravadas; vencimentos nunca se misturam com descontos.
+  const doc20 = montarDocComOrdem(
+    LANC_COM_ID,
+    calc18.salarioBaseCentavos,
+    new Map([
+      [calc18.vencimentos[0].id as string, 2],
+      [calc18.vencimentos[1].id as string, 1],
+    ]),
+  )
+  const posBase = doc20.indexOf('SALÁRIO-BASE')
+  const primeiroVenc = doc20.indexOf('Vencimentos')
+  const primeiroDesc = doc20.indexOf('Descontos')
+  const vencimentosEntre = doc20.slice(posBase, primeiroDesc)
+  out.push(
+    check(
+      'C2C-20 salário-base primeiro; seções separadas (sem mistura)',
+      posBase > primeiroVenc && posBase < primeiroDesc && vencimentosEntre.indexOf('INSS') === -1,
+      'SALÁRIO-BASE após o título Vencimentos e antes da seção Descontos, sem desconto intercalado',
+    ),
+  )
+
+  // C2C-21 — registro ANTIGO sem ordem definida: sequência original
+  // (sem backfill) — sem mapa, o PDF sai exatamente como sempre saiu.
+  const doc21 = montarDoc(dados(NATALY_LANCAMENTOS, calc18.salarioBaseCentavos))
+  const posComissao21 = doc21.indexOf('COMISSÕES</td>')
+  const posDsr21 = doc21.indexOf('DSR</td>')
+  const descricoes21 = [
+    'INSS</td>',
+    'EMPRÉSTIMO DO TRABALHADOR',
+    'PARCELA IPHONE 02/21',
+    'EMPRÉSTIMO PARCELA 08/10',
+  ]
+  const idx21 = descricoes21.map(function (t) {
+    return doc21.indexOf(t)
+  })
+  const crescente21 = idx21.every(function (v, i) {
+    return i === 0 || v > idx21[i - 1]
+  })
+  out.push(
+    check(
+      'C2C-21 sem ordem gravada: sequência ORIGINAL (Comissões antes de DSR; descontos na ordem de criação)',
+      posComissao21 >= 0 && posDsr21 > posComissao21 && crescente21,
+      'vencimentos e descontos na sequência de criação, como sempre',
+    ),
+  )
+
+  // C2C-22 — ordem gravada NÃO muda valores, descrições nem totalizações:
+  // totais idênticos aos do mesmo demonstrativo sem ordem.
+  const doc22 = montarDocComOrdem(
+    NATALY_LANCAMENTOS,
+    calc18.salarioBaseCentavos,
+    new Map([
+      [calc18.vencimentos[0].id as string, 2],
+      [calc18.vencimentos[1].id as string, 1],
+    ]),
+  )
+  out.push(
+    check(
+      'C2C-22 totais e valores idênticos com ordem gravada',
+      doc22.includes(formatarCentavos(calc18.totalVencimentosCentavos)) &&
+        doc22.includes(formatarCentavos(calc18.totalDescontosCentavos)) &&
+        doc22.includes(formatarCentavos(calc18.liquidoCentavos)) &&
+        doc22.split('SALÁRIO-BASE').length - 1 === 1,
+      'venc=' +
+        formatarCentavos(calc18.totalVencimentosCentavos) +
+        ', desc=' +
+        formatarCentavos(calc18.totalDescontosCentavos) +
+        ', líquido=' +
+        formatarCentavos(calc18.liquidoCentavos),
+    ),
+  )
+
+  // C2C-23 — id FORA do mapa (lançamento sem ordem gravada para ele): fica
+  // DEPOIS dos posicionados, sem quebrar a seção.
+  const calc23 = calcularDemonstrativo({ valor: 3000 }, LANC_COM_ID)
+  const doc23 = montarDocComOrdem(
+    LANC_COM_ID,
+    calc23.salarioBaseCentavos,
+    new Map([
+      [calc23.vencimentos[1].id as string, 1], // só DSR posicionado
+    ]),
+  )
+  const posDsr23 = doc23.indexOf('DSR</td>')
+  const posComissao23 = doc23.indexOf('COMISSÕES</td>')
+  out.push(
+    check(
+      'C2C-23 lançamento sem ordem no mapa fica depois do posicionado',
+      posDsr23 >= 0 && posComissao23 >= 0 && posDsr23 < posComissao23,
+      'DSR (ordem 1) antes de Comissões (sem posição)',
+    ),
+  )
+
   return out
+}
+
+/** C4-F2c: como montarDoc, acrescentando o mapa de ordens GRAVADAS. */
+function montarDocComOrdem(
+  lancamentos: LancamentoInput[],
+  salarioBaseCentavos: number | null,
+  ordens: Map<string, number>,
+): string {
+  const d = dados(lancamentos, salarioBaseCentavos)
+  return montarDocumentoContrachequeHtml({
+    colaboradorNome: d.colaboradorNome,
+    mes: d.mes,
+    ano: d.ano,
+    dataEmissao: d.dataEmissao,
+    salarioBaseCentavos: d.salarioBaseCentavos,
+    admissao: d.admissao,
+    demonstrativo: d.demonstrativo,
+    ordensGravadas: ordens,
+  })
 }
