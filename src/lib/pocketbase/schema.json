@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T10:17:27.428Z",
+  "generatedAt": "2026-12-01T11:37:38.319Z",
   "collections": [
     {
       "name": "users",
@@ -2773,6 +2773,12 @@
         {
           "name": "origem",
           "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ordem",
+          "type": "number",
           "required": false,
           "system": false
         }

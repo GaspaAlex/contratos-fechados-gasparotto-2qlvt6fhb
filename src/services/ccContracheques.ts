@@ -25,6 +25,13 @@
  * Registro antigo sem o campo = SEM ajuste manual (comportamento idêntico ao
  * atual).
  *
+ * Build C4-F2: campo `ordem` da migration 0122 — posição manual do
+ * lançamento DENTRO da sua seção (1..N). getLancamentos devolve os
+ * lançamentos ORDENADOS (vencimentos antes dos descontos; dentro da seção,
+ * ordem gravada e depois os sem-ordem na ordem de criação — registros
+ * antigos sem o campo se comportam exatamente como antes); criar/atualizar
+ * aceitam e gravam `ordem`. Nenhuma regra de API é alterada.
+ *
  * Nenhuma operação de fechamento/pagamento é implementada neste build.
  */
 import pb from '@/lib/pocketbase/client'
@@ -34,6 +41,7 @@ import {
   type EntradaSalvarSnapshotSalario,
   type SalarioSnapshotNormalizado,
 } from '@/lib/ccSalarioProporcionalPersistencia'
+import { ordenarLancamentos } from '@/lib/ccOrdemLancamentos'
 
 export interface ContrachequeRecord {
   id: string
@@ -80,6 +88,9 @@ export interface LancamentoRecord {
   valor: number
   /** 'manual' (padrão), 'comissao' ou 'dsr_comissao' (rubricas calculadas). */
   origem?: string
+  /** Posição manual dentro da seção (1..N) — migration 0122 (C4-F2). Vazio =
+   * sem posição (registro antigo) — fica no fim da seção, ordem de criação. */
+  ordem?: number
   created: string
   updated: string
 }
@@ -195,6 +206,13 @@ export function lerSnapshotSalario(
  * (0121), quando informada na entrada, é validada (positiva) e gravada no
  * campo próprio — preservada, nunca fundida ao valor aplicado. Lança erro e
  * não grava nada quando a validação falha.
+ *
+ * Build C4-F2: campo `ordem` da migration 0122 — posição manual do
+ * lançamento DENTRO da sua seção (1..N). getLancamentos devolve os
+ * lançamentos ORDENADOS (vencimentos antes dos descontos; dentro da seção,
+ * ordem gravada e depois os sem-ordem na ordem de criação — registros
+ * antigos sem o campo se comportam exatamente como antes); criar/atualizar
+ * aceitam e gravam `ordem`. Nenhuma regra de API é alterada.
  */
 export async function salvarSnapshotSalario(
   contrachequeId: string,
@@ -205,12 +223,17 @@ export async function salvarSnapshotSalario(
   await pb.collection('cc_contracheques').update(contrachequeId, payload)
 }
 
-/** Lançamentos do demonstrativo (vencimentos + descontos). */
+/** Lançamentos do demonstrativo (vencimentos + descontos), ORDENADOS na ordem
+ * de exibição (C4-F2): vencimentos primeiro, depois descontos; dentro de cada
+ * seção, `ordem` gravada e por último os sem-ordem (registros antigos) na
+ * ordem de criação.
+ */
 export async function getLancamentos(contrachequeId: string): Promise<LancamentoRecord[]> {
-  return (await pb.collection('cc_lancamentos').getFullList({
+  const lancs = (await pb.collection('cc_lancamentos').getFullList({
     filter: `contracheque = '${contrachequeId}'`,
     sort: 'created',
   })) as unknown as LancamentoRecord[]
+  return ordenarLancamentos(lancs)
 }
 
 export async function adicionarLancamento(
@@ -220,6 +243,8 @@ export async function adicionarLancamento(
     natureza: string
     descricao: string
     valor: number
+    /** Posição manual dentro da seção (1..N) — migration 0122 (C4-F2). */
+    ordem?: number
     origem?: string
   },
 ): Promise<LancamentoRecord> {
@@ -229,6 +254,7 @@ export async function adicionarLancamento(
     natureza: dados.natureza,
     descricao: dados.descricao,
     valor: dados.valor,
+    ...(dados.ordem !== undefined ? { ordem: dados.ordem } : {}),
     origem: dados.origem || 'manual',
   })) as unknown as LancamentoRecord
 }
@@ -240,6 +266,8 @@ export async function atualizarLancamento(
     natureza?: string
     descricao?: string
     valor?: number
+    /** Posição manual dentro da seção (1..N) — migration 0122 (C4-F2). */
+    ordem?: number
   },
 ): Promise<void> {
   await pb.collection('cc_lancamentos').update(lancamentoId, dados)
