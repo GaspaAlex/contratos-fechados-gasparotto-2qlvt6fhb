@@ -102,6 +102,7 @@ import ControleSalarioProporcional, {
 import ControleSalarioReferencia from '@/components/contracheques/ControleSalarioReferencia'
 import {
   desalinhamentoDoAjuste,
+  descricaoSalarioBaseImpressao,
   estadoInicialDoAjuste,
   montarEntradaSnapshot,
   parseDias,
@@ -692,6 +693,11 @@ export default function ContrachequeMensal({
       ano,
       dataEmissao: new Date(),
       salarioBaseCentavos: calculo.salarioBaseCentavos,
+      // C4-E3: descrição do salário-base gerada EXCLUSIVAMENTE dos parâmetros
+      // JÁ GRAVADOS no snapshot (a impressão só ocorre sem alterações
+      // pendentes — regra de bloqueio acima —, logo o snapshot é o gravado).
+      // Integral sem ajuste → null → PDF mantém a apresentação atual.
+      descricaoSalarioBase: descricaoSalarioBaseImpressao(snapshot),
       // Admissão vem do CADASTRO FUNCIONAL (cc_participantes.admissao,
       // migration 0118), carregado pela aba. Sem cadastro → null → "—".
       admissao: admissao ?? null,
@@ -1015,22 +1021,25 @@ function SecaoLancamentos({
         </Button>
       </div>
 
-      {/* Cabeçalho */}
-      <div className="hidden sm:grid grid-cols-[1fr_1fr_140px_70px] gap-2 px-2 text-xs font-medium text-muted-foreground">
+      {/* Cabeçalho — colunas: Natureza | Descrição | Ações | Valor. Ações com
+          150px comporta os 4 botões sem transbordar sobre o Valor. */}
+      <div className="hidden sm:grid grid-cols-[1fr_1fr_150px_140px] gap-2 px-2 text-xs font-medium text-muted-foreground">
         <span>Natureza</span>
         <span>Descrição</span>
-        <span className="text-right">Valor</span>
         <span className="text-right">Ações</span>
+        <span className="text-right">Valor</span>
       </div>
 
       {/* Linha do salário-base (vencimentos, apenas visual) — no modo
           proporcional mostra o valor proporcional calculado pelo motor. */}
       {tipo === 'vencimento' && salarioBaseCentavos !== null && (
-        <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_140px_70px] gap-2 px-2 py-1.5 rounded border text-sm">
+        <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_150px_140px] gap-2 px-2 py-1.5 rounded border text-sm">
           <span className="font-medium">Salário-base</span>
           <span className="hidden sm:block text-muted-foreground">{salarioBaseNota}</span>
-          <span className="text-right tabular-nums">{formatarCentavos(salarioBaseCentavos)}</span>
-          <span />
+          <span className="order-3 sm:order-4 text-right tabular-nums">
+            {formatarCentavos(salarioBaseCentavos)}
+          </span>
+          <span className="order-4 sm:order-3" />
         </div>
       )}
 
@@ -1060,14 +1069,16 @@ function SecaoLancamentos({
           <div
             key={key}
             className={cn(
-              'grid grid-cols-2 sm:grid-cols-[1fr_1fr_140px_70px] gap-2 px-2 py-1.5 rounded border text-sm',
+              'grid grid-cols-2 sm:grid-cols-[1fr_1fr_150px_140px] gap-2 px-2 py-1.5 rounded border text-sm',
               l.id === null && 'border-dashed',
             )}
           >
             <span className="font-medium truncate">{caixaAlta(rotuloNatureza(l.natureza))}</span>
             <span className="truncate text-muted-foreground">{caixaAlta(l.descricao || '—')}</span>
-            <span className="text-right tabular-nums">{formatarCentavos(l.valorCentavos)}</span>
-            <span className="flex justify-end gap-1">
+            {/* Ações ANTES do Valor (ordem visual desktop). No mobile
+                (grid-cols-2) o `order` devolve o Valor para antes dos botões:
+                linha 1 = Natureza/Descrição, linha 2 = Valor/Ações. */}
+            <span className="order-4 sm:order-3 flex justify-end gap-1">
               <Button
                 type="button"
                 size="sm"
@@ -1114,6 +1125,9 @@ function SecaoLancamentos({
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden />
               </Button>
+            </span>
+            <span className="order-3 sm:order-4 text-right tabular-nums">
+              {formatarCentavos(l.valorCentavos)}
             </span>
           </div>
         )

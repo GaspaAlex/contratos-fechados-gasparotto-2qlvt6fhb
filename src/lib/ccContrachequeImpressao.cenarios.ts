@@ -26,6 +26,8 @@ import {
   type LancamentoInput,
 } from '@/lib/ccContracheque'
 import { ordenarLancamentos } from '@/lib/ccOrdemLancamentos'
+import { normalizarSalarioSnapshot } from '@/lib/ccSalarioProporcionalPersistencia'
+import { descricaoSalarioBaseImpressao } from '@/lib/ccSalarioReferenciaUI'
 import {
   montarDocumentoContrachequeHtml,
   podeImprimir,
@@ -70,6 +72,7 @@ interface DadosCenario {
   salarioBaseCentavos: number | null
   admissao?: string | null
   demonstrativo: DemonstrativoCalculado
+  descricaoSalarioBase?: string | null
 }
 
 /** Dados de entrada do cenário (nome fictício de teste apenas aqui). */
@@ -77,6 +80,7 @@ function dados(
   lancamentos: LancamentoInput[],
   salarioBaseCentavos: number | null,
   admissao?: string | null,
+  descricaoSalarioBase?: string | null,
 ): DadosCenario {
   return {
     colaboradorNome: 'Nataly',
@@ -85,6 +89,7 @@ function dados(
     dataEmissao: new Date(2026, 10, 29, 10, 30),
     salarioBaseCentavos,
     admissao,
+    descricaoSalarioBase,
     demonstrativo: calcularDemonstrativo({ valor: (salarioBaseCentavos ?? 0) / 100 }, lancamentos),
   }
 }
@@ -99,6 +104,7 @@ function montarDoc(dados_: DadosCenario): string {
     salarioBaseCentavos: dados_.salarioBaseCentavos,
     admissao: dados_.admissao,
     demonstrativo: dados_.demonstrativo,
+    descricaoSalarioBase: dados_.descricaoSalarioBase,
   })
 }
 
@@ -655,6 +661,93 @@ export function runCenariosImpressaoContracheque(): ResultadoCenario[] {
           formatarCentavos(calcZero.totalDescontosCentavos) +
           '; líquido=' +
           formatarCentavos(calcZero.liquidoCentavos),
+      ),
+    )
+  }
+
+  // ========================================================================
+  // DESCRIÇÃO DO SALÁRIO-BASE NO PDF (C4-E3, build atual) — 4 casos. A
+  // cadeia é a MESMA da tela: campos brutos do banco → normalizarSalarioSnapshot
+  // → descricaoSalarioBaseImpressao → montador (que converte para CAIXA ALTA).
+  // ========================================================================
+
+  // C2C-25 — proporcional COM referência manual: descrição dos parâmetros
+  // salvos, em CAIXA ALTA, na linha do salário-base.
+  {
+    const snap25 = normalizarSalarioSnapshot({
+      sal_modalidade: 'proporcional',
+      sal_dias_remunerados: 15,
+      sal_divisor: 30,
+      salario_base: 1500,
+      sal_referencia_manual: 3000,
+    })
+    const desc25 = descricaoSalarioBaseImpressao(snap25)
+    const doc25 = montarDoc(dados(NATALY_LANCAMENTOS, calc1.salarioBaseCentavos, null, desc25))
+    out.push(
+      check(
+        'C2C-25 proporcional com referência manual: descrição dos parâmetros salvos em caixa alta',
+        doc25.includes('PROPORCIONAL SOBRE A REFERÊNCIA INFORMADA (15 DIAS ÷ 30)'),
+        desc25 === null
+          ? 'descrição nula (inesperado)'
+          : 'impresso: ' + desc25.toLocaleUpperCase('pt-BR'),
+      ),
+    )
+  }
+
+  // C2C-26 — proporcional SEM referência manual: descrição dos dias
+  // proporcionais, em CAIXA ALTA.
+  {
+    const snap26 = normalizarSalarioSnapshot({
+      sal_modalidade: 'proporcional',
+      sal_dias_remunerados: 20,
+      sal_divisor: 30,
+      salario_base: 2000,
+      sal_referencia_manual: null,
+    })
+    const desc26 = descricaoSalarioBaseImpressao(snap26)
+    const doc26 = montarDoc(dados(NATALY_LANCAMENTOS, calc1.salarioBaseCentavos, null, desc26))
+    out.push(
+      check(
+        'C2C-26 proporcional sem referência manual: descrição dos dias proporcionais em caixa alta',
+        doc26.includes('PROPORCIONAL (20 DIAS ÷ 30)'),
+        desc26 === null ? 'descrição nula (inesperado)' : 'impresso: ' + desc26,
+      ),
+    )
+  }
+
+  // C2C-27 — integral COM ajuste de referência: descrição da referência
+  // informada, em CAIXA ALTA.
+  {
+    const snap27 = normalizarSalarioSnapshot({
+      sal_modalidade: 'integral',
+      salario_base: 3000,
+      sal_referencia_manual: 1621,
+    })
+    const desc27 = descricaoSalarioBaseImpressao(snap27)
+    const doc27 = montarDoc(dados(NATALY_LANCAMENTOS, calc1.salarioBaseCentavos, null, desc27))
+    out.push(
+      check(
+        'C2C-27 integral com ajuste: descrição da referência informada em caixa alta',
+        doc27.includes('SALÁRIO DE REFERÊNCIA INFORMADO'),
+        desc27 === null ? 'descrição nula (inesperado)' : 'impresso: ' + desc27,
+      ),
+    )
+  }
+
+  // C2C-28 — integral SEM ajuste: descrição nula → linha do salário-base
+  // impressa exatamente como antes, SEM texto adicional.
+  {
+    const snap28 = normalizarSalarioSnapshot({ salario_base: 3000 })
+    const desc28 = descricaoSalarioBaseImpressao(snap28)
+    const doc28 = montarDoc(dados(NATALY_LANCAMENTOS, calc1.salarioBaseCentavos, null, desc28))
+    out.push(
+      check(
+        'C2C-28 integral sem ajuste: descrição nula mantém a apresentação atual',
+        desc28 === null &&
+          doc28.includes('<td>SALÁRIO-BASE</td><td></td>') &&
+          !doc28.includes('PROPORCIONAL') &&
+          !doc28.includes('SALÁRIO DE REFERÊNCIA'),
+        'descrição nula; linha do salário-base sem texto adicional',
       ),
     )
   }

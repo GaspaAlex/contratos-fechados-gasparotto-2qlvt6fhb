@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-12-01T15:43:09.819Z",
+  "executadoEm": "2026-12-01T16:09:22.199Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -1110,6 +1110,30 @@
       "cenario": "C2C-24 desconto R$ 0,00 impresso com natureza/descrição e sem alterar totais",
       "ok": true,
       "detalhe": "linha \"0,00\" presente (1×); desc=R$ 1.812,78; líquido=R$ 2.491,57"
+    },
+    {
+      "suite": "CONTRACHEQUES_C2C",
+      "cenario": "C2C-25 proporcional com referência manual: descrição dos parâmetros salvos em caixa alta",
+      "ok": true,
+      "detalhe": "impresso: PROPORCIONAL SOBRE A REFERÊNCIA INFORMADA (15 DIAS ÷ 30)"
+    },
+    {
+      "suite": "CONTRACHEQUES_C2C",
+      "cenario": "C2C-26 proporcional sem referência manual: descrição dos dias proporcionais em caixa alta",
+      "ok": true,
+      "detalhe": "impresso: Proporcional (20 dias ÷ 30)"
+    },
+    {
+      "suite": "CONTRACHEQUES_C2C",
+      "cenario": "C2C-27 integral com ajuste: descrição da referência informada em caixa alta",
+      "ok": true,
+      "detalhe": "impresso: Salário de referência informado"
+    },
+    {
+      "suite": "CONTRACHEQUES_C2C",
+      "cenario": "C2C-28 integral sem ajuste: descrição nula mantém a apresentação atual",
+      "ok": true,
+      "detalhe": "descrição nula; linha do salário-base sem texto adicional"
     },
     {
       "suite": "CONTRACHEQUES_D1",
