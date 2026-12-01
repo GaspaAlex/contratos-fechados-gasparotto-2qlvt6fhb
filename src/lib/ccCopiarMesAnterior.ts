@@ -22,6 +22,7 @@
  *
  * NÃO calcula comissões, DSR, INSS, IRRF nem parcelas — só copia linhas.
  */
+import { ordenarLancamentos } from './ccOrdemLancamentos'
 
 /** Lançamento lido do banco (subconjunto de LancamentoRecord do serviço). */
 export interface LancamentoOrigem {
@@ -33,6 +34,9 @@ export interface LancamentoOrigem {
   valor: number
   /** 'manual' (padrão quando ausente), 'comissao' ou 'dsr_comissao'. */
   origem?: string
+  /** C4-F2d: posição gravada dentro da seção (migration 0122). Vazio/0 =
+   * registro antigo sem ordem — a sequência de criação é preservada. */
+  ordem?: number
 }
 
 /** Item do diálogo de seleção (valor já em centavos para a tela). */
@@ -44,6 +48,9 @@ export interface ItemParaCopiar {
   natureza: string
   descricao: string
   valorCentavos: number
+  /** C4-F2d: posição gravada na seção da ORIGEM (1..N), ou null quando o
+   * registro é antigo (pré-0122) — preserva a sequência relativa de sempre. */
+  ordem: number | null
 }
 
 /** Resultado de aplicar os itens selecionados ao destino. */
@@ -60,32 +67,31 @@ export function competenciaAnterior(mes: number, ano: number): { mes: number; an
 }
 
 /**
- * Lançamentos MANUAIS da origem, em ordem de exibição (vencimentos antes dos
- * descontos). Exclui salário-base (não é lançamento) e rubricas automáticas
- * do C3-B (origem 'comissao'/'dsr_comissao').
+ * Lançamentos MANUAIS da origem, NA ORDEM GRAVADA (C4-F2d): vencimentos antes
+ * dos descontos e, dentro de cada seção, a posição manual da migration 0122 —
+ * os sem-ordem (registros antigos) por último, na ordem de criação (sort
+ * estável). A ordenação é a MESMA lib da tela/impressão (ordenarLancamentos,
+ * em ccOrdemLancamentos.ts) — nenhuma lógica de ordem própria aqui.
+ * Exclui salário-base (não é lançamento) e rubricas automáticas do C3-B
+ * (origem 'comissao'/'dsr_comissao').
  */
 export function lancamentosManuaisOrigem(lancamentos: LancamentoOrigem[]): ItemParaCopiar[] {
-  return lancamentos
-    .filter(
+  return ordenarLancamentos(
+    lancamentos.filter(
       (l) =>
         (l.origem === undefined || l.origem === null || l.origem === '' || l.origem === 'manual') &&
         (l.natureza_tipo === 'vencimento' || l.natureza_tipo === 'desconto') &&
         !isSalarioBase(l.natureza) &&
         !isSalarioBase(l.descricao),
-    )
-    .map((l) => ({
-      id: l.id,
-      natureza_tipo: l.natureza_tipo,
-      natureza: l.natureza || l.descricao,
-      descricao: l.descricao,
-      valorCentavos: Math.round((Number(l.valor) || 0) * 100),
-    }))
-    .sort((a, b) => {
-      if (a.natureza_tipo !== b.natureza_tipo) {
-        return a.natureza_tipo === 'vencimento' ? -1 : 1
-      }
-      return 0
-    })
+    ),
+  ).map((l) => ({
+    id: l.id,
+    natureza_tipo: l.natureza_tipo,
+    natureza: l.natureza || l.descricao,
+    descricao: l.descricao,
+    valorCentavos: Math.round((Number(l.valor) || 0) * 100),
+    ordem: typeof l.ordem === 'number' && l.ordem > 0 ? l.ordem : null,
+  }))
 }
 
 /** Salário-base nunca é listado — é preenchido pelo cadastro salarial. */

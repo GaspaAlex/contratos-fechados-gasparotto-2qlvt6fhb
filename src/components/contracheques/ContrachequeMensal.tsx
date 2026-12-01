@@ -118,11 +118,13 @@ import {
   type ItemParaCopiar,
 } from '@/lib/ccCopiarMesAnterior'
 import {
+  copiadosEmOrdem,
   moverParaBaixo,
   moverParaCima,
   normalizarOrdens,
   ordemDiferente,
   planejarOrdens,
+  planejarOrdensGravacao,
 } from '@/lib/ccOrdemLancamentos'
 
 // ——— Tipos ———————————————————————————————————————————————————————————————
@@ -720,19 +722,23 @@ export default function ContrachequeMensal({
       })),
     )
     if (res.copiados.length > 0) {
-      setLinhas((atual) => [
-        ...atual,
-        ...res.copiados.map((c) => ({
-          id: null, // linha NOVA — nunca reaproveita o id da origem
-          natureza_tipo: c.natureza_tipo,
-          natureza: c.natureza,
-          // Descrição só o texto informado: o salvamento grava a natureza no
-          // campo descrição quando ele está vazio — não exibir isso como texto.
-          descricao: c.descricao === c.natureza ? '' : c.descricao,
-          valorCentavos: c.valorCentavos,
-          ordem: null,
-        })),
-      ])
+      // C4-F2d: entra APÓS as linhas existentes da própria seção (append ao
+      // fim) na MESMA ORDEM RELATIVA do mês de origem (copiadosEmOrdem — a
+      // mesma lib da tela/impressão); a ordem dos existentes não muda. A
+      // numeração 1..N por seção acontece no "Salvar rascunho"
+      // (planejarOrdensGravacao da lib — sem posições duplicadas: cada linha
+      // da seção recebe uma posição única, novas incluídas).
+      const copiados = copiadosEmOrdem(res.copiados).map((c) => ({
+        id: null, // linha NOVA — nunca reaproveita o id da origem
+        natureza_tipo: c.natureza_tipo,
+        natureza: c.natureza,
+        // Descrição só o texto informado: o salvamento grava a natureza no
+        // campo descrição quando ele está vazio — não exibir isso como texto.
+        descricao: c.descricao === c.natureza ? '' : c.descricao,
+        valorCentavos: c.valorCentavos,
+        ordem: null,
+      }))
+      setLinhas((atual) => normalizarOrdens([...atual, ...copiados]))
     }
     setDialogCopiarAberto(false)
     if (res.copiados.length === 0 && res.pulados.length === 0) {
@@ -944,29 +950,6 @@ export default function ContrachequeMensal({
 // ——— Helpers de chave de linha ————————————————————————————————————————————
 function linhaKey(l: LinhaLancamento, indice: number): string {
   return l.id ?? `novo-${indice}`
-}
-
-/**
- * C4-F2b: posição 1..N DENTRO da seção de cada linha da tela, na ordem ATUAL
- * da lista — a que será gravada no "Salvar rascunho". Linhas com id voltam em
- * `porId` (update); as novas (id null) em `novos`, ALINHADAS com plano.criar
- * (que segue a mesma ordem da tela). Conta TODAS as linhas da seção, inclusive
- * as novas — mover uma linha nova entre gravadas reposiciona as gravadas.
- */
-function planejarOrdensGravacao(linhas: LinhaLancamento[]): {
-  porId: Map<string, number>
-  novos: number[]
-} {
-  const porId = new Map<string, number>()
-  const novos: number[] = []
-  const contagem: Record<'vencimento' | 'desconto', number> = { vencimento: 0, desconto: 0 }
-  for (const l of linhas) {
-    const chave = l.natureza_tipo === 'vencimento' ? 'vencimento' : 'desconto'
-    contagem[chave] += 1
-    if (l.id) porId.set(l.id, contagem[chave])
-    else novos.push(contagem[chave])
-  }
-  return { porId, novos }
 }
 
 // ——— Seção de lançamentos (vencimentos ou descontos) ———————————————————————

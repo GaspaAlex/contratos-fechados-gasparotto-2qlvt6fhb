@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-12-01T12:56:34.078Z",
+  "executadoEm": "2026-12-01T13:08:25.777Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -767,6 +767,48 @@
       "suite": "CONTRACHEQUES_C2B",
       "cenario": "C2B-14 item repetido na mesma seleção: entra uma vez, a segunda via é pulada",
       "detalhe": "1 copiado(s), 1 pulado(s)",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-15 diálogo na ordem GRAVADA da origem (venc. e desc. separados); copiar todos mantém a sequência",
+      "detalhe": "l2, l1, l4, l3 → copiados: l2, l1, l4, l3",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-16 seleção parcial: subconjunto chega ao destino na MESMA ordem relativa da origem",
+      "detalhe": "l1, l4, l3",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-17 destino ocupado: cópias após os existentes da seção, posições únicas 1..N sem duplicar",
+      "detalhe": "venc gravados: e1=1, e2=2, e3=1; novos: 3, 2, 3",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-18 ordem prévia do destino preservada: cópia só acrescenta ao fim, sem sobrescrever",
+      "detalhe": "tela ordenada: e2, e1, e3 · gravados: e2=1, e1=2, e3=1 · novos: 3,2",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-19 registros antigos sem ordem: sequência de criação preservada (sem atualização em massa)",
+      "detalhe": "a2, a1, a3 → copiados: a2, a1, a3",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-20 salvar+reabrir: ordem idêntica (venc 2 gravados + cópia; desc existente + 2 cópias)",
+      "detalhe": "e1, e2, novo-2, d1, novo-4, novo-5, novo-6",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-21 cópia em memória: nada gravado antes do salvar; após salvar+reabrir, a ordem do diálogo é reproduzida",
+      "detalhe": "pré-salvar: 5 criar (plano, não banco); reaberto: Comissão, DSR, INSS, Empréstimo, Parcela",
       "ok": true
     },
     {

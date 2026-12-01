@@ -1,11 +1,13 @@
 /**
  * DIALOG — SELEÇÃO DOS LANÇAMENTOS DO MÊS ANTERIOR (Build C2-B)
  * ========================================================================
- * Lista os lançamentos MANUAIS do contracheque salvo do mês anterior com
- * checkbox de seleção (TODOS iniciam DESMARCADOS). Nada é gravado aqui:
- * confirmar apenas devolve os itens escolhidos ao componente pai, que os
- * acrescenta ao ESTADO da tela — o salvamento segue o fluxo normal do
- * rascunho ("Salvar rascunho" → planejarSyncLancamentos).
+ * Lista os lançamentos MANUAIS do contracheque salvo do mês anterior, NA
+ * ORDEM GRAVADA na competência de origem (vencimentos e descontos separados —
+ * a mesma ordenarLancamentos da tela/impressão), com checkbox de seleção
+ * (TODOS iniciam DESMARCADOS). Nada é gravado aqui: confirmar apenas devolve
+ * os itens escolhidos ao componente pai, que os acrescenta ao ESTADO da tela
+ * preservando a ordem relativa da origem — o salvamento segue o fluxo normal
+ * do rascunho ("Salvar rascunho" → planejarSyncLancamentos).
  *
  * Não lista salário-base (preenchido pelo cadastro) nem rubricas automáticas
  * do C3-B (comissao/dsr_comissao) — o filtro já acontece na lib pura
@@ -84,8 +86,9 @@ export default function CopiarMesAnteriorDialog({
         <DialogHeader>
           <DialogTitle>Copiar lançamentos de {origemRotulo}</DialogTitle>
           <DialogDescription>
-            Marque os lançamentos manuais que devem entrar neste contracheque. Eles são
-            acrescentados apenas na tela — só são gravados quando você clicar em "Salvar rascunho".
+            Marque os lançamentos manuais que devem entrar neste contracheque. Eles aparecem na
+            sequência salva em {origemRotulo} e entram após os lançamentos existentes da mesma seção
+            — só são gravados quando você clicar em "Salvar rascunho".
           </DialogDescription>
         </DialogHeader>
 

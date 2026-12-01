@@ -167,6 +167,30 @@ export function copiadosEmOrdem<T>(selecionados: T[]): T[] {
   return [...selecionados]
 }
 
+/**
+ * C4-F2d: ORDENS A GRAVAR do estado da tela — posição 1..N DENTRO da seção de
+ * cada linha, na ordem ATUAL da lista (a que o "Salvar rascunho" grava). Linhas
+ * com id voltam em `porId` (update); as novas (id null) em `novos`, ALINHADAS
+ * com plano.criar (que segue a mesma ordem da tela — a cópia do mês anterior
+ * entra por aqui, após os existentes da seção). Conta TODAS as linhas da
+ * seção, inclusive as novas — mover uma linha nova entre gravadas posiciona
+ * as gravadas também.
+ */
+export function planejarOrdensGravacao<T extends { id: string | null; natureza_tipo: string }>(
+  linhas: T[],
+): { porId: Map<string, number>; novos: number[] } {
+  const porId = new Map<string, number>()
+  const novos: number[] = []
+  const contagem: Record<string, number> = { vencimento: 0, desconto: 0 }
+  for (const l of linhas) {
+    const chave = l.natureza_tipo === 'vencimento' ? 'vencimento' : 'desconto'
+    contagem[chave] += 1
+    if (l.id) porId.set(l.id, contagem[chave])
+    else novos.push(contagem[chave])
+  }
+  return { porId, novos }
+}
+
 /** true quando a ordem gravada difere da ordem atual da tela (usado no aviso
  * de alterações não salvas e na suíte). */
 export function ordemDiferente(
