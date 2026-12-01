@@ -607,6 +607,54 @@ export function runCenariosCopiarMesAnterior(): ResultadoCenario[] {
     )
   }
 
+  // C2B-22 — DESCONTO INFORMATIVO R$ 0,00 percorre o fluxo de cópia: aparece
+  // na lista da origem, é copiado literalmente (natureza + descrição +
+  // 0,00), entra como linha nova no estado da tela e o plano de gravação
+  // o cria com o valor zero preservado.
+  {
+    const itens = lancamentosManuaisOrigem([
+      {
+        id: 'z1',
+        natureza_tipo: 'desconto',
+        natureza: 'Desconto informativo',
+        descricao: 'Linha apenas informativa',
+        valor: 0,
+      },
+      {
+        id: 'z2',
+        natureza_tipo: 'desconto',
+        natureza: 'INSS',
+        descricao: 'INSS',
+        valor: 374.49,
+      },
+    ])
+    const alvo = planejarCopia(itens, []).copiados.find((c) => c.id === 'z1')
+    const tela = copiadosEmOrdem(itens).map((c) => ({ ...c, id: null as string | null }))
+    const plano = planejarSyncLancamentos(
+      tela.map((l) => ({
+        id: l.id ?? undefined,
+        natureza_tipo: l.natureza_tipo,
+        natureza: l.natureza,
+        descricao: l.descricao,
+        valor: l.valorCentavos / 100,
+      })),
+      [],
+    )
+    const criadoZerado = plano.criar.find((c) => c.natureza === 'Desconto informativo')
+    push(
+      'C2B-22 desconto R$ 0,00 copiado literalmente e planejado para gravação com valor 0',
+      `cópia: ${alvo ? alvo.valorCentavos + ' centavos' : 'AUSENTE'}; criar: ${
+        criadoZerado ? 'valor ' + criadoZerado.valor : 'AUSENTE'
+      }`,
+      !!alvo &&
+        alvo.valorCentavos === 0 &&
+        alvo.natureza === 'Desconto informativo' &&
+        alvo.descricao === 'Linha apenas informativa' &&
+        !!criadoZerado &&
+        criadoZerado.valor === 0,
+    )
+  }
+
   return cenarios
 }
 

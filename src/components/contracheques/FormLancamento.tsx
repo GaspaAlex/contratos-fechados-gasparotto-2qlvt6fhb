@@ -130,10 +130,15 @@ export default function FormLancamento({
       })
       return
     }
-    if (centavos === null || centavos <= 0) {
+    // DESCONTO INFORMATIVO: desconto aceita R$ 0,00 (linha informativa).
+    // Vencimento (e campo vazio/inválido em qualquer tipo) exige > 0.
+    if (centavos === null || (centavos <= 0 && tipo !== 'desconto')) {
       toast({
         title: 'Lançamento inválido',
-        description: 'Informe o valor do lançamento (maior que zero).',
+        description:
+          tipo === 'desconto'
+            ? 'Informe o valor do lançamento (não pode ser negativo).'
+            : 'Informe o valor do lançamento (maior que zero).',
         variant: 'destructive',
       })
       return

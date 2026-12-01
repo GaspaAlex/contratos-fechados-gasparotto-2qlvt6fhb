@@ -15,6 +15,9 @@
  *  - Lançamentos manuais têm NATUREZA (texto, ex.: "Gratificação") +
  *    descrição opcional; dedupe exato (mesma natureza+descrição canônica
  *    + tipo + valor) marca duplicidade acidental.
+ *  - DESCONTO INFORMATIVO: desconto pode ser gravado com R$ 0,00 (linha
+ *    apenas informativa — não altera totais nem líquido). Vencimento exige
+ *    valor maior que zero.
  *  - O salário-base NUNCA entra como lançamento manual.
  *  - Anti-duplicidade de demonstrativo: no máximo um do tipo 'folha' por
  *    colaborador por competência (índice único no banco + busca antes de salvar).
@@ -235,7 +238,15 @@ export function planejarSyncLancamentos(
   return plano
 }
 
-/** Valida um lançamento manual (mensagem de erro ou null). */
+/**
+ * Valida um lançamento manual (mensagem de erro ou null).
+ *
+ * DESCONTO INFORMATIVO (build atual): um DESCONTO pode ser gravado com
+ * R$ 0,00 (linha apenas informativa — não altera o total de descontos nem
+ * o líquido, pois soma zero). VENCIMENTO continua exigindo valor maior que
+ * zero, e valor ausente (null), inválido (NaN) e negativo seguem recusados
+ * para ambos os tipos.
+ */
 export function validarLancamento(l: LancamentoInput): string | null {
   if (!l.natureza || !l.natureza.trim()) {
     return 'Informe a natureza do lançamento.'
@@ -247,7 +258,7 @@ export function validarLancamento(l: LancamentoInput): string | null {
   if (centavos === null) {
     return 'Valor inválido: informe um número maior ou igual a zero.'
   }
-  if (centavos === 0) {
+  if (centavos === 0 && l.natureza_tipo !== 'desconto') {
     return 'O valor deve ser maior que zero.'
   }
   if (centavos > 9999999999) {

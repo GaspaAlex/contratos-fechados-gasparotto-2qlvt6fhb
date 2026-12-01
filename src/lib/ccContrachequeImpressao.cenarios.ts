@@ -8,6 +8,10 @@
  * alterações não salvas). Desde o Build C4-C4 as asserções C2C-2, C2C-3,
  * C2C-4 e C2C-11 conferem textos em CAIXA ALTA.
  *
+ * DESCONTO INFORMATIVO (build atual): C2C-24 confere que um desconto de
+ * R$ 0,00 é impresso como linha "0,00" com natureza/descrição, sem alterar
+ * os totais nem o líquido do resumo.
+ *
  * Referência de conferência (rascunho real Nataly nov/2026, da tarefa — NÃO
  * fixado no app; aqui é somente teste): salário-base R$ 3.000,00; Comissões
  * R$ 1.000,00; DSR R$ 304,35; INSS R$ 405,11; Empréstimo R$ 788,02; Parcela
@@ -616,6 +620,44 @@ export function runCenariosImpressaoContracheque(): ResultadoCenario[] {
       'DSR (ordem 1) antes de Comissões (sem posição)',
     ),
   )
+
+  // ========================================================================
+  // DESCONTO INFORMATIVO R$ 0,00 no PDF (build atual)
+  // ========================================================================
+
+  // C2C-24 — desconto zerado é impresso como linha "0,00" com natureza e
+  // descrição, e NÃO altera os totais nem o líquido do resumo.
+  {
+    const LANC_COM_ZERO: LancamentoInput[] = [
+      ...NATALY_LANCAMENTOS,
+      {
+        natureza_tipo: 'desconto',
+        natureza: 'Desconto informativo',
+        descricao: 'Linha apenas informativa',
+        valor: 0,
+      },
+    ]
+    const calcZero = calcularDemonstrativo({ valor: 3000 }, LANC_COM_ZERO)
+    const doc24 = montarDoc(dados(LANC_COM_ZERO, calcZero.salarioBaseCentavos))
+    const fmtZero = formatarCentavos(0)
+    const linhasZero = doc24.split(fmtZero).length - 1
+    out.push(
+      check(
+        'C2C-24 desconto R$ 0,00 impresso com natureza/descrição e sem alterar totais',
+        doc24.includes('DESCONTO INFORMATIVO') &&
+          doc24.includes('LINHA APENAS INFORMATIVA') &&
+          linhasZero === 1 &&
+          calcZero.totalDescontosCentavos === 181278 &&
+          calcZero.liquidoCentavos === 249157,
+        'linha "0,00" presente (' +
+          linhasZero +
+          '×); desc=' +
+          formatarCentavos(calcZero.totalDescontosCentavos) +
+          '; líquido=' +
+          formatarCentavos(calcZero.liquidoCentavos),
+      ),
+    )
+  }
 
   return out
 }

@@ -15,8 +15,9 @@
  *   C2-7  edição e remoção de lançamentos recalculam os totais
  *   C2-8  salário não cadastrado → rascunho incompleto identificável
  *   C2-9  precisão monetária (0.1+0.2 não vaza ponto flutuante)
- *   C2-10 dedupe de lançamentos duplicados acidentais (aviso)
+ * C2-10 dedupe de lançamentos duplicados acidentais (aviso)
  *   C2-11 lançamento inválido (NaN/zero/sem natureza) é recusado
+ *         + contrato do DESCONTO INFORMATIVO (zero aceito só em desconto)
  *   C2-12 anti-duplicidade de demonstrativo por colaborador/competência
  *   C2-13 preservação do snapshot salarial do rascunho salvo
  *
@@ -32,6 +33,7 @@ import {
   planejarSalvoDemonstrativo,
   salarioVigenteNaCompetencia,
   validarLancamento,
+  type LancamentoInput,
   type SalarioVigencia,
 } from '@/lib/ccContracheque'
 
@@ -220,7 +222,9 @@ export function runCenariosContrachequeMensal(): ResultadoCenario[] {
     )
   }
 
-  // C2-11 — lançamento inválido é recusado (NaN, zero, sem natureza).
+  // C2-11 — lançamento inválido é recusado (NaN, zero, sem natureza) +
+  // DESCONTO INFORMATIVO: desconto aceita R$ 0,00; vencimento zero continua
+  // recusado; negativo e inválido recusados em ambos os tipos.
   {
     const erroNaN = validarLancamento({
       natureza_tipo: 'vencimento',
@@ -247,9 +251,49 @@ export function runCenariosContrachequeMensal(): ResultadoCenario[] {
       valor: -5,
     })
     push(
-      'C2-11 lançamentos inválidos recusados: NaN, zero, sem natureza e negativo',
+      'C2-11 lançamentos inválidos recusados: NaN, zero (vencimento), sem natureza e negativo',
       `NaN: ${erroNaN ? 'recusado' : 'ACEITO!'}; zero: ${erroZero ? 'recusado' : 'ACEITO!'}; sem natureza: ${erroSemNat ? 'recusado' : 'ACEITO!'}; negativo: ${erroNeg ? 'recusado' : 'ACEITO!'}`,
       !!erroNaN && !!erroZero && !!erroSemNat && !!erroNeg,
+    )
+
+    // C2-11b — DESCONTO INFORMATIVO R$ 0,00 (com natureza e descrição):
+    // aceito pela validação e, no demonstrativo, NÃO altera o total de
+    // descontos nem o líquido (soma zero). Vencimento com zero, valor
+    // negativo e valor inválido continuam recusados.
+    const descZerado: LancamentoInput = {
+      natureza_tipo: 'desconto',
+      natureza: 'Desconto informativo',
+      descricao: 'Linha apenas informativa',
+      valor: 0,
+    }
+    const okDescZero = validarLancamento(descZerado)
+    const erroZeroVenc = validarLancamento({ ...descZerado, natureza_tipo: 'vencimento' })
+    const erroNegVenc = validarLancamento({
+      ...descZerado,
+      natureza_tipo: 'vencimento',
+      valor: -1,
+    })
+    const erroNegDesc = validarLancamento({ ...descZerado, valor: -0.01 })
+    const erroNaNDesc = validarLancamento({ ...descZerado, valor: NaN })
+    const calcSem = calcularDemonstrativo({ valor: 3000 }, [])
+    const calcCom = calcularDemonstrativo({ valor: 3000 }, [descZerado])
+    push(
+      'C2-11b desconto R$ 0,00 aceito e não altera totais/líquido; vencimento zero e negativos/NaN recusados',
+      `desconto zero: ${okDescZero === null ? 'aceito' : 'RECUSADO (' + okDescZero + ')'}; ` +
+        `desc. com/sem: ${calcCom.totalDescontosCentavos}/${calcSem.totalDescontosCentavos}; ` +
+        `líquido com/sem: ${calcCom.liquidoCentavos}/${calcSem.liquidoCentavos}`,
+      okDescZero === null &&
+        !!erroZeroVenc &&
+        !!erroNegVenc &&
+        !!erroNegDesc &&
+        !!erroNaNDesc &&
+        calcCom.totalDescontosCentavos === calcSem.totalDescontosCentavos &&
+        calcCom.totalVencimentosCentavos === calcSem.totalVencimentosCentavos &&
+        calcCom.liquidoCentavos === calcSem.liquidoCentavos &&
+        calcCom.descontos.length === 1 &&
+        calcCom.descontos[0].valorCentavos === 0 &&
+        calcCom.descontos[0].natureza === 'Desconto informativo' &&
+        calcCom.descontos[0].descricao === 'Linha apenas informativa',
     )
   }
 

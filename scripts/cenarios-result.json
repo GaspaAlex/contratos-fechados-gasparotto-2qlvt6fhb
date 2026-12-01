@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-12-01T13:11:23.820Z",
+  "executadoEm": "2026-12-01T15:36:52.065Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -663,8 +663,14 @@
     },
     {
       "suite": "CONTRACHEQUES_C2",
-      "cenario": "C2-11 lançamentos inválidos recusados: NaN, zero, sem natureza e negativo",
+      "cenario": "C2-11 lançamentos inválidos recusados: NaN, zero (vencimento), sem natureza e negativo",
       "detalhe": "NaN: recusado; zero: recusado; sem natureza: recusado; negativo: recusado",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2",
+      "cenario": "C2-11b desconto R$ 0,00 aceito e não altera totais/líquido; vencimento zero e negativos/NaN recusados",
+      "detalhe": "desconto zero: aceito; desc. com/sem: 0/0; líquido com/sem: 300000/300000",
       "ok": true
     },
     {
@@ -809,6 +815,12 @@
       "suite": "CONTRACHEQUES_C2B",
       "cenario": "C2B-21 cópia em memória: nada gravado antes do salvar; após salvar+reabrir, a ordem do diálogo é reproduzida",
       "detalhe": "pré-salvar: 5 criar (plano, não banco); reaberto: Comissão, DSR, INSS, Empréstimo, Parcela",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_C2B",
+      "cenario": "C2B-22 desconto R$ 0,00 copiado literalmente e planejado para gravação com valor 0",
+      "detalhe": "cópia: 0 centavos; criar: valor 0",
       "ok": true
     },
     {
@@ -1092,6 +1104,12 @@
       "cenario": "C2C-23 lançamento sem ordem no mapa fica depois do posicionado",
       "ok": true,
       "detalhe": "DSR (ordem 1) antes de Comissões (sem posição)"
+    },
+    {
+      "suite": "CONTRACHEQUES_C2C",
+      "cenario": "C2C-24 desconto R$ 0,00 impresso com natureza/descrição e sem alterar totais",
+      "ok": true,
+      "detalhe": "linha \"0,00\" presente (1×); desc=R$ 1.812,78; líquido=R$ 2.491,57"
     },
     {
       "suite": "CONTRACHEQUES_D1",
