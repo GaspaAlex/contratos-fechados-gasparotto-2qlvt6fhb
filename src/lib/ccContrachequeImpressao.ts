@@ -12,6 +12,14 @@
  * NENHUM valor é recalculado aqui e NADA é gravado no banco: imprimir não
  * altera o status do contracheque nem toca em qualquer coleção.
  *
+ * C4-E3 — descrição do SALÁRIO-BASE proporcional/referência no PDF:
+ *   • a descrição vem pronta em `descricaoSalarioBase` — gerada APENAS dos
+ *     parâmetros GRAVADOS no snapshot (descricaoSalarioBaseImpressao,
+ *     ccSalarioReferenciaUI.ts) —
+ *     impressa na coluna Descrição da linha SALÁRIO-BASE em CAIXA ALTA
+ *     (padrão das demais linhas, conversão pt-BR). null/vazio = apresentação
+ *     atual (integral sem ajuste manual: célula de descrição vazia).
+ *
  * Duas funções:
  *   • podeImprimir / tipoBloqueioImpressao — regra de bloqueio (pura):
  *     só imprime com demonstrativo SALVO e sem alterações não salvas.
@@ -133,6 +141,10 @@ export interface DadosImpressaoContracheque {
   dataEmissao: Date
   /** Salário-base em centavos (null = não cadastrado — impresso como "—"). */
   salarioBaseCentavos: number | null
+  /** C4-E3: descrição do SALÁRIO-BASE (gerada dos parâmetros GRAVADOS do
+   * snapshot — descricaoSalarioBaseImpressao). null/vazio = sem descrição
+   * (apresentação atual do salário integral sem ajuste manual). */
+  descricaoSalarioBase?: string | null
   /** Data de admissão do colaborador (null = sem fonte cadastrada — impressa
    * como "—"; nada é inventado, nada é presumido). */
   admissao?: string | null
@@ -145,6 +157,7 @@ export interface DadosImpressaoContracheque {
  * Usado por imprimirContracheque e pelos cenários do prebuild.
  */
 export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): string {
+  const descricaoSalarioBase = (d.descricaoSalarioBase ?? '').trim()
   // Competência chega no formato 1–12 (selMes usa getMonth()+1) — por isso o
   // ajuste de índice para o array 0-based.
   const nomeMes = MESES[d.mes - 1] || String(d.mes)
@@ -158,13 +171,15 @@ export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): 
   ].join('/')
 
   // Vencimentos: salário-base PRIMEIRO, UMA única vez, depois os lançamentos.
+  // C4-E3: a descrição do SALÁRIO-BASE vem pronta (parâmetros gravados) e a
+  // impressão apenas a converte para CAIXA ALTA, como nas demais linhas.
   const linhasVenc: string[] = []
   if (d.salarioBaseCentavos === null) {
     linhasVenc.push(
       '<tr><td>Salário-base</td><td>Não cadastrado nesta competência</td><td class="valor">—</td></tr>',
     )
   } else {
-    linhasVenc.push(linhaLancamento('Salário-base', '', d.salarioBaseCentavos))
+    linhasVenc.push(linhaLancamento('Salário-base', descricaoSalarioBase, d.salarioBaseCentavos))
   }
   for (const v of d.demonstrativo.vencimentos) {
     linhasVenc.push(linhaLancamento(v.natureza, v.descricao, v.valorCentavos))

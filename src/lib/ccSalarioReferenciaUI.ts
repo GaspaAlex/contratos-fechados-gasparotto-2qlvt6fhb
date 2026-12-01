@@ -143,38 +143,74 @@ export interface EntradaBaseEfetiva {
 /**
  * BASE EFETIVA do demonstrativo — a MESMA regra do useMemo baseEfetiva:
  *   • integral: a base integral (a referência manual entra por lá);
- *   • proporcional: o valor GRAVADO enquanto os dias digitados forem os
- *     mesmos do snapshot salvo; mudando os dias (ou sem gravado), o MOTOR
- *     recalcula sobre a referência manual (se ativa) ou sobre o salário
- *     contratual. Sem dias válidos ou sem base → null (orientação na tela).
+ *   • proporcional: o MOTOR calcula sobre a base CORRENTE da tela (referência
+ *     manual quando ativa; salário contratual caso contrário) com os dias
+ *     digitados. O valor GRAVADO no snapshot só prevalece quando CONFERE com
+ *     esse cálculo (mesmos dias/divisor) — reabrir um registro consistente
+ *     devolve exatamente o gravado (nenhuma mudança visível); um gravado
+ *     DIVERGENTE (salvo por versão anterior sobre outra base, ex. o salário
+ *     do cadastro) NUNCA prevalece sobre a referência/dias correntes.
+ *     Sem dias válidos, ou sem base calculável e sem gravado → null
+ *     (orientação na tela). Sem base calculável COM gravado e dias que
+ *     conferem, o GRAVADO é preservado (reabrir nunca apaga o salvo).
  */
 export function resolverBaseEfetiva(entrada: EntradaBaseEfetiva): number | null {
   if (entrada.modo !== 'proporcional') return entrada.baseIntegralCentavos
   const dias = parseDias(entrada.diasTexto)
-  const snap = entrada.snapshot
-  if (
-    snap?.modalidade === 'proporcional' &&
-    snap.diasRemunerados !== null &&
-    snap.valorAplicadoCentavos !== null &&
-    dias === snap.diasRemunerados
-  ) {
-    return snap.valorAplicadoCentavos // o GRAVADO — nunca recalcula o salvo
-  }
   if (dias === null) return null
-  const baseCentavos =
+  const snap = entrada.snapshot
+  const baseCorrenteCentavos =
     entrada.usarReferenciaManual && entrada.referenciaManualCentavos > 0
       ? entrada.referenciaManualCentavos
       : entrada.salarioContratualCentavos
-  if (baseCentavos === null) return null
-  const res = calcularSalarioProporcional({
-    salario: baseCentavos / 100,
-    dias,
-    divisor: DIVISOR_PROPORCIONAL,
-  })
-  if (!res.ok) return null
-  return res.valorCentavos
+  if (baseCorrenteCentavos !== null) {
+    const res = calcularSalarioProporcional({
+      salario: baseCorrenteCentavos / 100,
+      dias,
+      divisor: DIVISOR_PROPORCIONAL,
+    })
+    if (res.ok) {
+      const gravadoConfere =
+        snap?.modalidade === 'proporcional' &&
+        snap.diasRemunerados === dias &&
+        snap.valorAplicadoCentavos === res.valorCentavos
+      // gravado confere → o GRAVADO (reabrir não altera nada); divergente →
+      // o MOTOR sobre a base corrente (a referência/dias informados mandam).
+      return gravadoConfere ? snap.valorAplicadoCentavos : res.valorCentavos
+    }
+  }
+  // Motor não fecha (sem vigência e sem referência): preserva o GRAVADO
+  // quando os dias conferem com o salvo — reabrir nunca apaga nem inventa.
+  if (
+    snap?.modalidade === 'proporcional' &&
+    snap.diasRemunerados === dias &&
+    snap.valorAplicadoCentavos !== null
+  ) {
+    return snap.valorAplicadoCentavos
+  }
+  return null
 }
 
+/**
+ * DESCRIÇÃO do salário-base para o PDF (C4-E3) — gerada SOMENTE dos
+ * parâmetros GRAVADOS no snapshot (modalidade, dias, divisor, referência),
+ * nunca de estado digitado não salvo. A imprensa converte para CAIXA ALTA
+ * (caixaAlta do módulo de impressão). null = sem descrição nova (salário
+ * integral sem ajuste manual mantém a apresentação atual).
+ */
+export function descricaoSalarioBaseImpressao(
+  snapshot: SalarioSnapshotNormalizado | null,
+): string | null {
+  if (!snapshot) return null
+  if (snapshot.modalidade === 'proporcional') {
+    if (snapshot.diasRemunerados === null) return null
+    const divisor = snapshot.divisor ?? DIVISOR_PROPORCIONAL
+    return snapshot.referenciaManualCentavos !== null
+      ? `Proporcional sobre a referência informada (${snapshot.diasRemunerados} dias ÷ ${divisor})`
+      : `Proporcional (${snapshot.diasRemunerados} dias ÷ ${divisor})`
+  }
+  return snapshot.referenciaManualCentavos !== null ? 'Salário de referência informado' : null
+}
 /**
  * Monta a entrada de salvamento do snapshot (chamada no botão Salvar):
  * modalidade/dias/divisor + valor aplicado + referência manual (C4-E1).
