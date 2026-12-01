@@ -1,6 +1,7 @@
 /**
  * RUNNER DOS CENÁRIOS — executa de verdade as funções puras dos cenários de
- * comissões e dos indicadores financeiros e imprime o resultado de cada um,
+ * comissões, dos indicadores financeiros e do 13º salário e imprime o
+ * resultado de cada um,
  * gravando também `scripts/cenarios-result.json` como evidência.
  *
  * Executado no início do build deste projeto (`npm run build` / `build:dev`),
@@ -60,6 +61,8 @@ const FILES = [
   'src/lib/ccSalarioReferenciaUI.cenarios.ts',
   'src/lib/ccOrdemLancamentos.ts',
   'src/lib/ccOrdemLancamentos.cenarios.ts',
+  'src/lib/ccDecimoTerceiro.ts',
+  'src/lib/ccDecimoTerceiro.cenarios.ts',
 ]
 
 // Stub do cliente PocketBase: comissoes.ts importa 2 helpers puros de
@@ -142,6 +145,7 @@ import { runCenariosPersistenciaProporcional } from './${OUT_NAME('src/lib/ccSal
 import { runCenariosSalarioReferenciaManual } from './${OUT_NAME('src/lib/ccSalarioReferenciaManual.cenarios.ts')}'
 import { runCenariosSalarioReferenciaUI } from './${OUT_NAME('src/lib/ccSalarioReferenciaUI.cenarios.ts')}'
 import { runCenariosOrdemLancamentos } from './${OUT_NAME('src/lib/ccOrdemLancamentos.cenarios.ts')}'
+import { runCenariosDecimoTerceiro } from './${OUT_NAME('src/lib/ccDecimoTerceiro.cenarios.ts')}'
 
 const falhas = []
 const resultados = []
@@ -160,6 +164,7 @@ for (const [suite, run] of [
   ['CONTRACHEQUES_E1', runCenariosSalarioReferenciaManual],
   ['CONTRACHEQUES_E2', runCenariosSalarioReferenciaUI],
   ['CONTRACHEQUES_F2', runCenariosOrdemLancamentos],
+  ['CONTRACHEQUES_B1', runCenariosDecimoTerceiro],
   ]) {
   for (const r of run()) {
     resultados.push({ suite, ...r })
