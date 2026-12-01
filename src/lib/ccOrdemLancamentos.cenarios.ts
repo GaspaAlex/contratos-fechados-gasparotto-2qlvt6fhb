@@ -210,14 +210,12 @@ export function runCenariosOrdemLancamentos(): ResultadoCenario[] {
         ordens.get(IDS.adiant) === 2,
     )
     // Linha NOVA (id null) recebe a ordem no create: 4º vencimento.
-    const comNova: LinhaComOrdem<LinhaTela>[] = [
-      ...movida,
-      linha(null, 'vencimento', 'Gratificação', 100),
-    ]
+    // Contrato da lib: ordemParaNovo recebe a lista ATUAL (sem a nova linha) e
+    // devolve a posição que a nova ocupará — nº de itens da seção + 1.
     push(
       'F2-D lançamento novo recebe a próxima ordem da seção',
-      `proxima=${ordemParaNovo(comNova, 'vencimento')} (esperado 4)`,
-      ordemParaNovo(comNova, 'vencimento') === 4,
+      `proxima=${ordemParaNovo(movida, 'vencimento')} (esperado 4)`,
+      ordemParaNovo(movida, 'vencimento') === 4,
     )
   }
 

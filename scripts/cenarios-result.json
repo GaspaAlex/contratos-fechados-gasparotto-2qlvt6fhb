@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-12-01T11:55:06.097Z",
+  "executadoEm": "2026-12-01T12:24:39.265Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -1313,6 +1313,72 @@
       "suite": "CONTRACHEQUES_E2",
       "cenario": "EF-N desalinhamento: referência digitada ≠ gravada marca alteração não salva",
       "detalhe": "texto=1.621,00; desalinhadoMudou=true; desalinhadoIgual=false; removendo=true",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_F2",
+      "cenario": "F2-A mover vencimento para cima/baixo reordena somente vencimentos",
+      "detalhe": "cima=[Horas extras > Gratificação > Comissão > INSS > Adiantamento salarial]; baixo=[Gratificação > Comissão > Horas extras > INSS > Adiantamento salarial]",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_F2",
+      "cenario": "F2-B mover desconto para cima/baixo reordena somente descontos",
+      "detalhe": "baixo=[Adiantamento salarial > INSS]; cima=[Adiantamento salarial > INSS]",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_F2",
+      "cenario": "F2-C mover 1º desconto para cima não o sobe para os vencimentos",
+      "detalhe": "vencimentos=[Gratificação > Horas extras > Comissão]",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_F2",
+      "cenario": "F2-C salário-base fixo: totais idênticos após reordenar (ordem não altera valor)",
+      "detalhe": "total=400050 (235050+500+250+900=400050)",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_F2",
+      "cenario": "F2-D numeração 1..N por seção após mover",
+      "detalhe": "venc=[Horas extras:1,Gratificação:2,Comissão:3]; gravar=[[\"lanc-extra\",1],[\"lanc-grat\",2],[\"lanc-comissao\",3],[\"lanc-inss\",1],[\"lanc-adiant\",2]]",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_F2",
+      "cenario": "F2-D lançamento novo recebe a próxima ordem da seção",
+      "detalhe": "proxima=4 (esperado 4)",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_F2",
+      "cenario": "F2-E salvar e reabrir restaura exatamente a ordem escolhida",
+      "detalhe": "salvo=[Horas extras > Gratificação > Comissão > INSS > Adiantamento salarial]; reaberto=[Horas extras > Gratificação > Comissão > INSS > Adiantamento salarial]",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_F2",
+      "cenario": "F2-F contracheque antigo sem ordem abre na ordem de criação (venc., desc.)",
+      "detalhe": "[Gratificação > Horas extras > Comissão > INSS > Adiantamento salarial]",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_F2",
+      "cenario": "F2-G cópia do mês anterior preserva a ordem original dos itens",
+      "detalhe": "copiados=[Comissão > Gratificação > INSS]",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_F2",
+      "cenario": "F2-H PDF na ordem salva (salário fixo no topo + vencimentos + descontos)",
+      "detalhe": "venc=[Horas extras > Gratificação > Comissão]; desc=[INSS > Adiantamento salarial]",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_F2",
+      "cenario": "F2-I mover o primeiro para cima / último para baixo não muda nada",
+      "detalhe": "listas idênticas às de entrada",
       "ok": true
     }
   ]

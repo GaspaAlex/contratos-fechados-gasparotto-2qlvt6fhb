@@ -45,7 +45,18 @@
  * manuais; descontos = manuais; líquido = vencimentos − descontos.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Copy, Info, Loader2, Pencil, Plus, Printer, Trash2, TriangleAlert } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  Copy,
+  Info,
+  Loader2,
+  Pencil,
+  Plus,
+  Printer,
+  Trash2,
+  TriangleAlert,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -106,6 +117,13 @@ import {
   planejarCopia,
   type ItemParaCopiar,
 } from '@/lib/ccCopiarMesAnterior'
+import {
+  moverParaBaixo,
+  moverParaCima,
+  normalizarOrdens,
+  ordemDiferente,
+  planejarOrdens,
+} from '@/lib/ccOrdemLancamentos'
 
 // ——— Tipos ———————————————————————————————————————————————————————————————
 export interface LinhaLancamento {
@@ -116,6 +134,10 @@ export interface LinhaLancamento {
   descricao: string
   /** SEMPRE em centavos inteiros na tela. */
   valorCentavos: number
+  /** C4-F2b: posição manual DENTRO da seção (1..N). null = registro antigo
+   * (pré-0122, sem ordem gravada) ou linha nova ainda não salva — exibido na
+   * sequência atual até o usuário reorganizar e salvar. */
+  ordem: number | null
 }
 
 interface Props {
@@ -169,6 +191,8 @@ const doRecord = (r: {
   natureza?: string
   descricao: string
   valor?: number
+  /** Posição dentro da seção (migration 0122) — vazio/0 = sem posição. */
+  ordem?: number
 }): LinhaLancamento => ({
   id: r.id,
   natureza_tipo: r.natureza_tipo,
@@ -177,6 +201,7 @@ const doRecord = (r: {
   // salvamento por ser obrigatória no banco), a tela mostra vazio.
   descricao: r.descricao === (r.natureza || r.descricao) ? '' : r.descricao,
   valorCentavos: Math.round((r.valor ?? 0) * 100),
+  ordem: typeof r.ordem === 'number' && r.ordem > 0 ? r.ordem : null,
 })
 
 export default function ContrachequeMensal({
@@ -240,6 +265,10 @@ export default function ContrachequeMensal({
         setReferenciaManualTexto(ajuste.referenciaManualTexto)
         const lancs = await getLancamentos(record.id)
         if (!vivo) return
+        // C4-F2b: o serviço já devolve na ordem de exibição (ordem gravada da
+        // 0122 e, sem ela, a ordem de criação — contracheques antigos abrem
+        // exatamente como hoje). A ordem CRUA fica no `banco`: é o ponto de
+        // restauração do "Descartar" e a referência do "não salvo".
         const doBanco = lancs.map(doRecord)
         setBanco(doBanco)
         setLinhas(doBanco)
@@ -431,8 +460,14 @@ export default function ContrachequeMensal({
 
   const haAlteracoesNaoSalvas = useMemo(() => {
     const plano = planejarSyncLancamentos(linhas.map(paraEntrada), banco.map(paraEntrada))
+    // C4-F2b: a REORDENAÇÃO (setas) também é alteração não salva — compara a
+    // posição 1..N por seção da tela com a da ordem carregada. Registro antigo
+    // sem ordem abre SEM aviso (a sequência inicial é idêntica à de sempre).
+    const ordemMudou = ordemDiferente(planejarOrdensGravacao(linhas).porId, planejarOrdens(banco))
     return (
-      plano.criar.length + plano.atualizar.length + plano.excluir.length > 0 || salarioDesalinhado
+      plano.criar.length + plano.atualizar.length + plano.excluir.length > 0 ||
+      ordemMudou ||
+      salarioDesalinhado
     )
   }, [linhas, banco, salarioDesalinhado])
 
@@ -457,6 +492,7 @@ export default function ContrachequeMensal({
         natureza: valores.natureza,
         descricao: valores.descricao,
         valorCentavos: valores.valorCentavos,
+        ordem: null,
       },
     ])
     setAdicionarTipo(null)
@@ -482,6 +518,20 @@ export default function ContrachequeMensal({
   /** Exclui EXATAMENTE a linha escolhida (identidade por id/índice). */
   const excluir = (key: string) => {
     setLinhas((atual) => atual.filter((l, i) => linhaKey(l, i) !== key))
+  }
+
+  /** C4-F2b: move o lançamento UMA posição dentro da PRÓPRIA seção (setas
+   * subir/descer). Regras inteiras na lib ccOrdemLancamentos — nunca mistura
+   * vencimentos com descontos; o salário-base não é lançamento e segue fixo
+   * no topo. Muda SOMENTE o estado da tela (nada vai ao banco aqui): a ordem
+   * é persistida no "Salvar rascunho" e o "Descartar" restaura a gravada. */
+  const mover = (key: string, direcao: -1 | 1) => {
+    setLinhas((atual) => {
+      const indice = atual.findIndex((l, i) => linhaKey(l, i) === key)
+      if (indice === -1) return atual
+      const movida = direcao === -1 ? moverParaCima(atual, indice) : moverParaBaixo(atual, indice)
+      return movida === atual ? atual : normalizarOrdens(movida)
+    })
   }
 
   // ——— Salvamento (plano de sincronização) ————————————————————————————————
@@ -531,11 +581,32 @@ export default function ContrachequeMensal({
       for (const l of plano.excluir) {
         await excluirLancamento(l.id)
       }
-      for (const l of plano.criar) {
-        await adicionarLancamento(contrachequeId, l)
+      // C4-F2b: posição 1..N por seção de CADA linha da tela — existentes vão
+      // no update, novas no create. Apenas ESTE demonstrativo é tocado (nenhuma
+      // atualização em massa) e somente quando a posição mudou de verdade.
+      const gravacao = planejarOrdensGravacao(linhas)
+      const bancoOrdem = new Map(banco.map((b) => [b.id, b.ordem]))
+      const idsEmAtualizacao = new Set(plano.atualizar.map((a) => a.id))
+      for (let i = 0; i < plano.criar.length; i++) {
+        const ordemNova = gravacao.novos[i]
+        await adicionarLancamento(contrachequeId, {
+          ...plano.criar[i],
+          ...(ordemNova !== undefined ? { ordem: ordemNova } : {}),
+        })
       }
       for (const l of plano.atualizar) {
-        await atualizarLancamento(l.id, l.dados)
+        await atualizarLancamento(l.id, {
+          ...l.dados,
+          ...(gravacao.porId.has(l.id) ? { ordem: gravacao.porId.get(l.id) } : {}),
+        })
+      }
+      // Ordem alterada SEM mudança de conteúdo (só setas): update apenas do
+      // campo `ordem`, somente nas linhas cuja posição difere da gravada.
+      for (const [id, alvo] of gravacao.porId) {
+        if (idsEmAtualizacao.has(id)) continue
+        if (bancoOrdem.get(id) !== alvo) {
+          await atualizarLancamento(id, { ordem: alvo })
+        }
       }
       const lancs = await getLancamentos(contrachequeId)
       const doBanco = lancs.map(doRecord)
@@ -650,6 +721,7 @@ export default function ContrachequeMensal({
           // campo descrição quando ele está vazio — não exibir isso como texto.
           descricao: c.descricao === c.natureza ? '' : c.descricao,
           valorCentavos: c.valorCentavos,
+          ordem: null,
         })),
       ])
     }
@@ -765,6 +837,7 @@ export default function ContrachequeMensal({
             onAdicionar={() => setAdicionarTipo('vencimento')}
             onEditar={setEditandoKey}
             onExcluir={excluir}
+            onMover={mover}
             onSalvarEdicao={salvarEdicao}
             onCancelarEdicao={() => setEditandoKey(null)}
             adicionarAberto={adicionarTipo === 'vencimento'}
@@ -784,6 +857,7 @@ export default function ContrachequeMensal({
             onAdicionar={() => setAdicionarTipo('desconto')}
             onEditar={setEditandoKey}
             onExcluir={excluir}
+            onMover={mover}
             onSalvarEdicao={salvarEdicao}
             onCancelarEdicao={() => setEditandoKey(null)}
             adicionarAberto={adicionarTipo === 'desconto'}
@@ -863,6 +937,29 @@ function linhaKey(l: LinhaLancamento, indice: number): string {
   return l.id ?? `novo-${indice}`
 }
 
+/**
+ * C4-F2b: posição 1..N DENTRO da seção de cada linha da tela, na ordem ATUAL
+ * da lista — a que será gravada no "Salvar rascunho". Linhas com id voltam em
+ * `porId` (update); as novas (id null) em `novos`, ALINHADAS com plano.criar
+ * (que segue a mesma ordem da tela). Conta TODAS as linhas da seção, inclusive
+ * as novas — mover uma linha nova entre gravadas reposiciona as gravadas.
+ */
+function planejarOrdensGravacao(linhas: LinhaLancamento[]): {
+  porId: Map<string, number>
+  novos: number[]
+} {
+  const porId = new Map<string, number>()
+  const novos: number[] = []
+  const contagem: Record<'vencimento' | 'desconto', number> = { vencimento: 0, desconto: 0 }
+  for (const l of linhas) {
+    const chave = l.natureza_tipo === 'vencimento' ? 'vencimento' : 'desconto'
+    contagem[chave] += 1
+    if (l.id) porId.set(l.id, contagem[chave])
+    else novos.push(contagem[chave])
+  }
+  return { porId, novos }
+}
+
 // ——— Seção de lançamentos (vencimentos ou descontos) ———————————————————————
 interface SecaoProps {
   titulo: string
@@ -880,6 +977,8 @@ interface SecaoProps {
   onAdicionarConfirmado: (tipo: 'vencimento' | 'desconto', v: FormLancamentoValores) => void
   onEditar: (key: string) => void
   onExcluir: (key: string) => void
+  /** C4-F2b: sobe/desce o lançamento UMA posição dentro da seção. */
+  onMover: (key: string, direcao: -1 | 1) => void
   onSalvarEdicao: (key: string, v: FormLancamentoValores) => void
   onCancelarEdicao: () => void
 }
@@ -898,11 +997,15 @@ function SecaoLancamentos({
   onAdicionarConfirmado,
   onEditar,
   onExcluir,
+  onMover,
   onSalvarEdicao,
   onCancelarEdicao,
 }: SecaoProps) {
   const rotuloTipo = tipo === 'vencimento' ? 'Vencimento' : 'Desconto'
   const doTipo = linhas.map((l, i) => ({ l, i })).filter(({ l }) => l.natureza_tipo === tipo)
+  // C4-F2b: bordas da SEÇÃO — sem seta acima no 1º nem abaixo no último.
+  const primeiroIndice = doTipo.length > 0 ? doTipo[0].i : -1
+  const ultimoIndice = doTipo.length > 0 ? doTipo[doTipo.length - 1].i : -1
 
   return (
     <section aria-label={titulo} className="space-y-2">
@@ -973,6 +1076,30 @@ function SecaoLancamentos({
             <span className="truncate text-muted-foreground">{caixaAlta(l.descricao || '—')}</span>
             <span className="text-right tabular-nums">{formatarCentavos(l.valorCentavos)}</span>
             <span className="flex justify-end gap-1">
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-7 px-1.5"
+                onClick={() => onMover(key, -1)}
+                aria-label={`Mover ${rotuloNatureza(l.natureza)} para cima`}
+                title="Mover para cima"
+                disabled={editandoKey !== null || adicionarAberto || i === primeiroIndice}
+              >
+                <ArrowUp className="h-3.5 w-3.5" aria-hidden />
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-7 px-1.5"
+                onClick={() => onMover(key, 1)}
+                aria-label={`Mover ${rotuloNatureza(l.natureza)} para baixo`}
+                title="Mover para baixo"
+                disabled={editandoKey !== null || adicionarAberto || i === ultimoIndice}
+              >
+                <ArrowDown className="h-3.5 w-3.5" aria-hidden />
+              </Button>
               <Button
                 type="button"
                 size="sm"
