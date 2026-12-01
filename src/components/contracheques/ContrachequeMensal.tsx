@@ -88,6 +88,7 @@ import {
 import ControleSalarioProporcional, {
   type ModoSalario,
 } from '@/components/contracheques/ControleSalarioProporcional'
+import ControleSalarioReferencia from '@/components/contracheques/ControleSalarioReferencia'
 import {
   desalinhamentoDoAjuste,
   estadoInicialDoAjuste,
@@ -349,11 +350,11 @@ export default function ContrachequeMensal({
     [baseEfetivaCentavos],
   )
 
-  /** C4-E2: BASE do bloco proporcional na UI — a referência manual quando
-   * ativa; o salário contratual caso contrário (a prévia do controle usa
-   * ESTA base). */
+  /** C4-E2b: BASE do bloco proporcional na UI — a referência manual quando
+   * ativa com valor > 0; o salário contratual caso contrário (checkbox ligado
+   * com campo vazio/zero NÃO é ajuste efetivo — cai no salário do cadastro). */
   const baseProporcionalCentavos = useMemo((): number | null => {
-    if (usarReferenciaManual && referenciaManualCentavosTela !== null)
+    if (usarReferenciaManual && referenciaManualCentavosTela > 0)
       return referenciaManualCentavosTela
     return salarioVigenteCentavos
   }, [usarReferenciaManual, referenciaManualCentavosTela, salarioVigenteCentavos])
@@ -381,9 +382,9 @@ export default function ContrachequeMensal({
 
   /** Nota exibida na linha do salário-base dos vencimentos: identifica a
    * origem do valor (cadastro no integral; dias/divisor no proporcional;
-   * referência manual quando ativa). */
+   * referência manual quando ativa com valor > 0). */
   const notaSalarioBase = useMemo(() => {
-    if (usarReferenciaManual && referenciaManualCentavosTela !== null)
+    if (usarReferenciaManual && referenciaManualCentavosTela > 0)
       return modoSalario === 'proporcional'
         ? `Proporcional sobre a referência informada (${parseDias(diasTexto) !== null ? `${parseDias(diasTexto)} dias` : 'dias não informados'} ÷ ${DIVISOR_PROPORCIONAL})`
         : 'Salário de referência informado'
@@ -412,10 +413,20 @@ export default function ContrachequeMensal({
    * alteração não salva (afetam totais, líquido e o PDF). C4-E2: o ajuste
    * manual da referência (checkbox/valor) também conta como não salvo. */
   const salarioDesalinhado = useMemo(() => {
-    if (!snapshot) return modoSalario !== 'integral'
+    if (!snapshot)
+      return (
+        modoSalario !== 'integral' ||
+        desalinhamentoDoAjuste(null, usarReferenciaManual, referenciaManualTexto)
+      )
     if (snapshot.modalidade !== modoSalario) return true
-    if (modoSalario === 'proporcional') return parseDias(diasTexto) !== snapshot.diasRemunerados
-    return desalinhamentoDoAjuste(snapshot, usarReferenciaManual, referenciaManualTexto)
+    const diasDiferentes =
+      modoSalario === 'proporcional' && parseDias(diasTexto) !== snapshot.diasRemunerados
+    // C4-E2b: a edição da referência manual conta como alteração não salva
+    // TAMBÉM no modo proporcional (antes só era avaliada na integral).
+    return (
+      diasDiferentes ||
+      desalinhamentoDoAjuste(snapshot, usarReferenciaManual, referenciaManualTexto)
+    )
   }, [snapshot, modoSalario, diasTexto, usarReferenciaManual, referenciaManualTexto])
 
   const haAlteracoesNaoSalvas = useMemo(() => {
@@ -716,18 +727,30 @@ export default function ContrachequeMensal({
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
+          {/* C4-E2b: ajuste manual do salário de referência (checkbox "Utilizar
+              salário diferente" + campo mascarado + voltar ao cadastro) —
+              componente dedicado, persistido pelo fluxo existente. */}
+          <ControleSalarioReferencia
+            usarDiferente={usarReferenciaManual}
+            textoReferencia={referenciaManualTexto}
+            salarioVigenteCentavos={salarioVigenteCentavos}
+            referenciaGravadaCentavos={snapshot?.referenciaManualCentavos ?? null}
+            onUsarDiferenteChange={setUsarReferenciaManual}
+            onTextoChange={setReferenciaManualTexto}
+            onVoltarAoCadastro={() => {
+              setUsarReferenciaManual(false)
+              setReferenciaManualTexto('')
+            }}
+          />
+
           {/* C4-D2a: escolha integral × proporcional + cálculo pelo motor */}
           <ControleSalarioProporcional
             modo={modoSalario}
             dias={diasTexto}
-            salarioVigenteCentavos={salarioVigenteCentavos}
             usarReferenciaManual={usarReferenciaManual}
-            referenciaManualTexto={referenciaManualTexto}
             baseProporcionalCentavos={baseProporcionalCentavos}
             onModoChange={setModoSalario}
             onDiasChange={setDiasTexto}
-            onUsarReferenciaManualChange={setUsarReferenciaManual}
-            onReferenciaManualTextoChange={setReferenciaManualTexto}
           />
 
           {/* Vencimentos */}

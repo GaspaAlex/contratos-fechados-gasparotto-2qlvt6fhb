@@ -1,5 +1,5 @@
 /**
- * CONTROLE SALÁRIO DE REFERÊNCIA — Build C4-E2 (interface, SEM persistência)
+ * CONTROLE SALÁRIO DE REFERÊNCIA — Build C4-E2/C4-E2b (interface)
  * ========================================================================
  * Bloco da seção do salário-base do ContrachequeMensal: opção "Utilizar
  * salário diferente nesta competência" (checkbox, por padrão DESLIGADA) e,
@@ -9,40 +9,21 @@
  *
  * Este componente é PURAMENTE apresentacional: nenhum acesso a banco, nenhuma
  * gravação — quem persiste é o ContrachequeMensal via salvarSnapshotSalario
- * (C4-E1). O checkbox desligado = comportamento atual intacto (salário do
- * cadastro). Nenhum valor é fixado no código.
+ * (C4-E1). O checkbox desligado = comportamento atual (salário do cadastro).
+ * Nenhum valor é fixado no código.
+ *
+ * C4-E2b (INTEGRAÇÃO): o pai controla o checkbox e o campo pelo ESTADO da
+ * tela (usarDiferente + textoReferencia, inicializados de
+ * estadoInicialDoAjuste ao abrir o registro — inclusive preenchendo a máscara
+ * com o valor gravado) e a máscara do campo é a MESMA de toda a tela
+ * (mascaraCentavos — ccContracheque.ts): nenhuma máscara local duplicada.
  */
 import { RotateCcw } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { formatarCentavos } from '@/lib/ccContracheque'
-
-/** Máscara dígito a dígito em CENTAVOS ("162100" → "1.621,00") — sem o "R$"
- * dentro do campo, mesmo padrão do formulário de lançamentos (C2-A). */
-const centavosParaTextoMascara = (centavos: number): string =>
-  (centavos / 100).toLocaleString('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
-
-export const mascaraReferencia = (texto: string): string => {
-  const digitos = (texto || '')
-    .replace(/\D/g, '')
-    .replace(/^0+(?=\d)/, '')
-    .slice(0, 11)
-  if (!digitos) return ''
-  return centavosParaTextoMascara(parseInt(digitos, 10))
-}
-
-/** Texto mascarado ("1.621,00") → centavos inteiros (null se vazio). */
-export const referenciaTextoParaCentavos = (texto: string): number | null => {
-  const digitos = (texto || '').replace(/\D/g, '')
-  if (!digitos) return null
-  const centavos = parseInt(digitos, 10)
-  return Number.isFinite(centavos) && centavos >= 0 ? centavos : null
-}
+import { formatarCentavos, mascaraCentavos } from '@/lib/ccContracheque'
 
 export interface PropsControleSalarioReferencia {
   /** Ajuste manual ATIVO nesta tela (checkbox marcado). */
@@ -53,9 +34,6 @@ export interface PropsControleSalarioReferencia {
   salarioVigenteCentavos: number | null
   /** Ajuste manual GRAVADO no registro aberto (centavos; null = sem ajuste). */
   referenciaGravadaCentavos: number | null
-  /** Verdadeiro enquanto o usuário ainda não tocou no campo nesta sessão —
-   * usado para preencher a máscara com o valor gravado só uma vez. */
-  campoIntocado: boolean
   onUsarDiferenteChange: (ativo: boolean) => void
   onTextoChange: (texto: string) => void
   /** Pediu voltar ao salário do cadastro (limpa o ajuste; grava ao salvar). */
@@ -67,20 +45,20 @@ export default function ControleSalarioReferencia({
   textoReferencia,
   salarioVigenteCentavos,
   referenciaGravadaCentavos,
-  campoIntocado,
   onUsarDiferenteChange,
   onTextoChange,
   onVoltarAoCadastro,
 }: PropsControleSalarioReferencia) {
   const ajusteGravado = referenciaGravadaCentavos !== null
-  // O checkbox segue o ajuste GRAVADO enquanto o usuário não decide na tela:
-  // um registro salvo com ajuste reabre com a opção ativa.
-  const marcado = usarDiferente || ajusteGravado
-  const textoExibido = campoIntocado
-    ? ajusteGravado
-      ? centavosParaTextoMascara(referenciaGravadaCentavos)
-      : textoReferencia
-    : textoReferencia
+  // C4-E2b: o PAI inicializa usarDiferente a partir do AJUSTE GRAVADO ao abrir
+  // (estadoInicialDoAjuste) — um registro salvo com ajuste reabre com a opção
+  // ativa. Aqui o checkbox é o ESTADO DA TELA: desmarcar volta ao salário do
+  // cadastro (a remoção do gravado é efetiva apenas no salvamento explícito).
+  const marcado = usarDiferente
+  // O TEXTO exibido é sempre o estado do pai — que o preenche com o valor
+  // GRAVADO ao abrir (estadoInicialDoAjuste). Nenhuma lógica local de
+  // preenchimento: o mesmo valor restaurado é o mesmo editado depois.
+  const textoExibido = textoReferencia
 
   return (
     <div className="space-y-2 rounded-lg border p-3">
@@ -103,7 +81,8 @@ export default function ControleSalarioReferencia({
             {salarioVigenteCentavos !== null
               ? ` (${formatarCentavos(salarioVigenteCentavos)})`
               : ' — sem vigência salarial cadastrada nesta competência'}
-            . Marcando a opção, informe abaixo o salário de referência desta competência.
+            . Marcando a opção, informe abaixo o salário de referência desta competência; a remoção
+            do ajuste só é efetivada ao salvar.
           </p>
         </div>
       </div>
@@ -118,7 +97,7 @@ export default function ControleSalarioReferencia({
               autoComplete="off"
               placeholder="0,00"
               value={textoExibido}
-              onChange={(e) => onTextoChange(mascaraReferencia(e.target.value))}
+              onChange={(e) => onTextoChange(mascaraCentavos(e.target.value))}
             />
           </div>
           {ajusteGravado && (
