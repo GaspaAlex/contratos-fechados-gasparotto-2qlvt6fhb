@@ -1,0 +1,254 @@
+/**
+ * 13º SALÁRIO — COMPOSIÇÃO DA PRIMEIRA PARCELA (Build B2a.2A)
+ * ========================================================================
+ * Função PURA (sem banco, sem interface, sem persistência): recebe por
+ * PARÂMETRO admissão, ano de referência, data de referência (now
+ * parametrizado), o histórico de salários com vigências, os contracheques do
+ * ano com suas grades, o mês de pagamento da primeira parcela (fev–nov, default
+ * novembro) e o critério dos avos — e compõe o resultado reutilizando:
+ *
+ *   - classificarCompetencias (Build B2a.1, ccDecimoTerceiroIntegracao.ts) para
+ *     classificar as 12 competências e extrair comissão/DSR da grade;
+ *   - salarioVigenteNaCompetencia (ccContracheque.ts) para o salário
+ *     contratual de referência na competência de CORTE (mês ANTERIOR ao
+ *     pagamento) — NUNCA o salário de dezembro;
+ *   - calcularPrimeiraParcela13o (ccDecimoTerceiro.ts) para TODA a
+ *     matemática (avos, médias, rubricas) — nada é recalculado aqui. A entrada
+ *     vai em REAIS (os valores da grade já vêm em reais; sem conversão
+ *     duplicada) e a saída, em CENTAVOS, é propagada como o motor devolve.
+ *
+ * Pendências propagadas (distinguindo zero real de contracheque vazio e de
+ * competência ausente):
+ *   - 'preenchida_sem_variaveis' → zero REAL (integra o divisor do motor);
+ *   - 'vazia' / 'ausente' exigíveis (<= mês de referência) → PENDÊNCIA
+ *     (insuficiente no motor; não integra o divisor; pendenciaExigivel);
+ *   - 'futura' (> mês de referência) NUNCA vira remuneração zero confirmada:
+ *     não vai ao motor e fica listada como pendência futura;
+ *   - salário de referência ausente na competência de corte → pendência,
+ *     erroCalculo e total null (nunca um valor errado).
+ *
+ * Recusas do motor e ausência de salário NÃO derrubam a resposta: a resposta
+ * sai ok=true com erroCalculo, total null e naoDefinitivo=true.
+ *
+ * FORA DO ESCOPO (próximas builds): segunda parcela, tributação, ajuste
+ * posterior, carregarBase13o (leitura do banco), interface e persistência.
+ */
+import { calcularPrimeiraParcela13o } from './src__lib__ccDecimoTerceiro.mjs';
+import { classificarCompetencias, } from './src__lib__ccDecimoTerceiroIntegracao.mjs';
+import { salarioVigenteNaCompetencia } from './src__lib__ccContracheque.mjs';
+/** Mês de pagamento da 1ª parcela: padrão novembro; permitido fev–nov. */
+export const MES_PAGAMENTO_PADRAO = 11;
+export const MES_PAGAMENTO_MIN = 2;
+export const MES_PAGAMENTO_MAX = 11;
+const pad2 = (n) => String(n).padStart(2, '0');
+const comp = (mes, ano) => `${ano}-${pad2(mes)}`;
+function hojeYMD() {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+/** Fonte declarada de uma competência utilizada. */
+function fonteDa(c) {
+    if (c.classificacao === 'preenchida_com_variaveis')
+        return 'grade_lancamentos';
+    if (c.classificacao === 'preenchida_sem_variaveis')
+        return 'zero_real';
+    if (c.classificacao === 'futura' || c.classificacao === 'anterior_admissao')
+        return 'nao_utilizada';
+    return 'sem_dados'; // vazia | ausente
+}
+const isFutura = (c) => c.classificacao === 'futura';
+const isPreAdmissao = (c) => c.classificacao === 'anterior_admissao';
+/** Zero real confirmado (grade com variáveis, ou outras rubricas sem comissão). */
+const isZeroReal = (c) => c.classificacao === 'preenchida_com_variaveis' || c.classificacao === 'preenchida_sem_variaveis';
+/**
+ * Compõe a PRIMEIRA PARCELA do 13º: classificação (B2a.1) + salário vigente na
+ * competência de corte (ccContracheque) + motor (ccDecimoTerceiro). Pura:
+ * recebe tudo por parâmetro, não consulta o banco, não muta os parâmetros.
+ */
+export function comporPrimeiraParcela13o(entrada) {
+    if (entrada === null || typeof entrada !== 'object') {
+        return { ok: false, erro: 'Entrada ausente ou inválida.', composicao: null };
+    }
+    const { ano, admissaoYmd, criterioAvos } = entrada;
+    if (criterioAvos !== 'projetados' && criterioAvos !== 'adquiridos') {
+        return {
+            ok: false,
+            erro: "Critério dos avos inválido: use 'projetados' ou 'adquiridos'.",
+            composicao: null,
+        };
+    }
+    if (typeof entrada.funcionarioId !== 'string' || !entrada.funcionarioId.trim()) {
+        return {
+            ok: false,
+            erro: 'Identificador do colaborador ausente (necessário para resolver as vigências de salário).',
+            composicao: null,
+        };
+    }
+    // Mês de pagamento: fev–nov (default novembro).
+    const mesPagamento = entrada.mesPagamento == null || entrada.mesPagamento === 0
+        ? MES_PAGAMENTO_PADRAO
+        : entrada.mesPagamento;
+    if (typeof mesPagamento !== 'number' ||
+        !Number.isInteger(mesPagamento) ||
+        mesPagamento < MES_PAGAMENTO_MIN ||
+        mesPagamento > MES_PAGAMENTO_MAX) {
+        return {
+            ok: false,
+            erro: `Mês de pagamento da primeira parcela inválido: use ${MES_PAGAMENTO_MIN} (fevereiro) a ${MES_PAGAMENTO_MAX} (novembro).`,
+            composicao: null,
+        };
+    }
+    // Competência de corte: mês ANTERIOR ao pagamento (médias + salário ref).
+    const corte = mesPagamento === 1 ? { mes: 12, ano: ano - 1 } : { mes: mesPagamento - 1, ano };
+    const competenciaCorte = comp(corte.mes, corte.ano);
+    // ---- CLASSIFICAÇÃO (B2a.1) — a única fonte das variáveis ----------------
+    const classif = classificarCompetencias({
+        ano,
+        admissaoYmd,
+        dataReferenciaYmd: entrada.dataReferenciaYmd,
+        contracheques: Array.isArray(entrada.contracheques) ? entrada.contracheques : [],
+        salarios: [],
+    });
+    if (!classif.ok) {
+        return { ok: false, erro: classif.erro, composicao: null };
+    }
+    const classificacao = classif.classificacao;
+    // ---- SALÁRIO DE REFERÊNCIA (vigência na competência de corte) -----------
+    // Serviço existente salarioVigenteNaCompetencia; NUNCA o salário de dez.
+    const vigencia = salarioVigenteNaCompetencia(Array.isArray(entrada.salarios) ? entrada.salarios : [], entrada.funcionarioId, corte.mes, corte.ano);
+    const salarioReferencia = vigencia ? vigencia.valor : null;
+    // ---- COMPETÊNCIAS UTILIZADAS --------------------------------------------
+    const competenciasUtilizadas = classificacao.competencias.map((c) => ({
+        competencia: c.competencia,
+        mes: c.mes,
+        ano: c.ano,
+        classificacao: c.classificacao,
+        fonte: fonteDa(c),
+        comissao: c.comissao,
+        dsr: c.dsr,
+        usadaNoCalculo: !isFutura(c) && !isPreAdmissao(c) && isZeroReal(c),
+    }));
+    // ---- PENDÊNCIAS PROPAGADAS ----------------------------------------------
+    const pendencias = [];
+    for (const c of classificacao.competencias) {
+        if (isFutura(c)) {
+            pendencias.push({
+                competencia: c.competencia,
+                motivo: 'Competência futura — aguardando fechamento; NÃO tratada como remuneração zero confirmada.',
+                exigivel: false,
+                futura: true,
+            });
+            continue;
+        }
+        if (c.pendenciaExigivel) {
+            pendencias.push({
+                competencia: c.competencia,
+                motivo: c.classificacao === 'ausente'
+                    ? 'Competência ausente (sem registro em cc_contracheques) — não tratada como zero.'
+                    : 'Competência com registro sem lançamentos (vazia) — não tratada como zero.',
+                exigivel: true,
+                futura: false,
+            });
+        }
+    }
+    const pendenciaCompetencias = pendencias.some((p) => p.exigivel);
+    const competenciaCorteClass = classificacao.competencias.find((c) => c.mes === corte.mes && c.ano === corte.ano);
+    const corteFuturo = !!competenciaCorteClass && isFutura(competenciaCorteClass);
+    // ---- MOTOR (toda a matemática vem dele) ---------------------------------
+    let erroCalculo = null;
+    let memoria = null;
+    if (salarioReferencia == null) {
+        erroCalculo =
+            'Salário de referência ausente: nenhuma vigência de salário cobre a competência de corte (' +
+                competenciaCorte +
+                ').';
+    }
+    else {
+        // Variáveis efetivas (REAIS, como vêm da grade): competências dentro do
+        // vínculo e não futuras; vazia/ausente exigível = insuficiente (pendência
+        // do motor); zero real é zero real e integra o divisor.
+        const variaveis = classificacao.competencias
+            .filter((c) => !isFutura(c) && !isPreAdmissao(c))
+            .map((c) => ({
+            mes: c.mes,
+            ano: c.ano,
+            comissao: c.comissao, // reais — o motor converte para centavos
+            dsr: c.dsr,
+            insuficiente: c.pendenciaExigivel,
+        }));
+        // Limite dos avos adquiridos: a competência de REFERÊNCIA (mês da data de
+        // referência; referência em ano posterior ao calculado → dez/ano).
+        const refAno = classificacao.dataReferenciaYmd.slice(0, 4);
+        const avosAte = criterioAvos === 'adquiridos'
+            ? refAno > String(ano)
+                ? { mes: 12, ano }
+                : { mes: classificacao.mesReferencia, ano }
+            : null;
+        const motor = calcularPrimeiraParcela13o({
+            admissaoYmd,
+            anoReferencia: ano,
+            salarioContratual: salarioReferencia, // reais — o motor converte
+            criterioAvos,
+            avosAteCompetencia: avosAte,
+            corteMedias: corte,
+            competenciaPagamento: { mes: mesPagamento, ano },
+            variaveis,
+        });
+        if (motor.ok) {
+            memoria = motor.memoria;
+        }
+        else {
+            erroCalculo = motor.erro;
+        }
+    }
+    const salarioPendencia = salarioReferencia == null && !corteFuturo
+        ? [
+            {
+                competencia: competenciaCorte,
+                motivo: erroCalculo ?? 'Salário de referência ausente.',
+                exigivel: true,
+                futura: false,
+            },
+        ]
+        : erroCalculo
+            ? [
+                {
+                    competencia: competenciaCorte,
+                    motivo: erroCalculo,
+                    exigivel: false,
+                    futura: corteFuturo,
+                },
+            ]
+            : [];
+    const pendenciaExigivel = pendenciaCompetencias || salarioPendencia.some((p) => p.exigivel);
+    const totalPrimeiraParcelaCentavos = memoria ? memoria.totalPrimeiraParcelaCentavos : null;
+    return {
+        ok: true,
+        erro: null,
+        composicao: {
+            ano,
+            dataReferenciaYmd: classificacao.dataReferenciaYmd,
+            mesPagamento,
+            corteMedias: corte,
+            salarioReferencia,
+            competenciaSalarioReferencia: competenciaCorte,
+            criterioAvos,
+            competenciaAvos: {
+                criterio: criterioAvos,
+                competencia: criterioAvos === 'adquiridos'
+                    ? classificacao.dataReferenciaYmd.slice(0, 4) > String(ano)
+                        ? comp(12, ano)
+                        : comp(classificacao.mesReferencia, ano)
+                    : comp(12, ano),
+            },
+            classificacao,
+            competenciasUtilizadas,
+            memoria,
+            pendencias: [...salarioPendencia, ...pendencias],
+            pendenciaExigivel,
+            naoDefinitivo: pendenciaExigivel || totalPrimeiraParcelaCentavos == null,
+            erroCalculo,
+            totalPrimeiraParcelaCentavos,
+        },
+    };
+}

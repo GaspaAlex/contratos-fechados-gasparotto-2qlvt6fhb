@@ -11,8 +11,8 @@
  *   KAIQUE  (adm. 15/06/2026, salário 2.350): jun 120/0 · jul 300/28,83 ·
  *           ago 150/14,42 · set registro SEM lançamentos (vazia) ·
  *           out 400/0 · nov 550/167,39 → comissão 1.520,00 · DSR 210,64
- *   BEATRIZ (adm. 10/08/2026): ago 45/4,32 · set 360/36 · out 860/169,23 ·
- *           nov 1.100/334,78 → comissão 2.365,00 · DSR 544,33 (soma exata
+ *   BEATRIZ (adm. 10/08/2026): ago 45/4,32 · set 360/36 · out 880/169,23 ·
+ *           nov 1.100/334,78 → comissão 2.385,00 · DSR 544,33 (soma exata
  *           das fixtures — o esperado é a soma, provando a extração)
  *   NAYARA  (adm. 25/09/2026): nov 1.100/334,78 → comissão 1.100,00 ·
  *           DSR 334,78 (jan–ago anteriores à admissão; set/out ausentes)
@@ -21,7 +21,7 @@
  *   B2A1-A   Kaique: classificação ano inteiro + extração dos totais exatos
  *   B2A1-B   Kaique set: registro sem lançamentos → vazia, sem valor, sem
  *            alerta de snapshot (registro nem tem snapshot ativo)
- *   B2A1-C   Beatriz: extração dos totais + jun/jul = anterior_admissao
+ *   B2A1-C   Beatriz: extração dos totais (2.385,00/544,33) + jun/jul = anterior_admissao
  *   B2A1-D   Nayara: nov preenchida; jan–ago anterior_admissao; set/out ausente
  *   B2A1-E   lançamentos de outras naturezas, sem comissão/DSR →
  *            preenchida_sem_variaveis (não soma)
@@ -95,7 +95,7 @@ const kaiqueSalarios = (): SalarioVigenciaEntrada[] => [
 const beatrizCCs = (): ContrachequeEntrada[] => [
   cc(8, [lanc('Comissão', 45), lanc('DSR sobre comissões', 4.32)]),
   cc(9, [lanc('Comissão', 360), lanc('DSR sobre comissões', 36)]),
-  cc(10, [lanc('Comissão', 860), lanc('DSR sobre comissões', 169.23)]),
+  cc(10, [lanc('Comissão', 880), lanc('DSR sobre comissões', 169.23)]),
   cc(11, [lanc('Comissão', 1100), lanc('DSR sobre comissões', 334.78)]),
 ]
 
@@ -180,10 +180,10 @@ export function runCenariosDecimoTerceiroIntegracao(): ResultadoCenario[] {
       salarios: [{ valor: 950, vigencia_inicio: '2026-08-01' }],
     })
     push(
-      'B2A1-C Beatriz: comissão 2.365,00 e DSR 544,33 (soma exata das fixtures); jun/jul anterior_admissao',
+      'B2A1-C Beatriz: comissão 2.385,00 e DSR 544,33 (soma exata das fixtures); jun/jul anterior_admissao',
       `comissao=${c.totais.comissao} dsr=${c.totais.dsr} jun=${porMes(c, 6).classificacao} ` +
         `jul=${porMes(c, 7).classificacao} ago=${porMes(c, 8).classificacao}`,
-      c.totais.comissaoCentavos === cent(2365) &&
+      c.totais.comissaoCentavos === cent(2385) &&
         c.totais.dsrCentavos === cent(544.33) &&
         porMes(c, 6).classificacao === 'anterior_admissao' &&
         porMes(c, 7).classificacao === 'anterior_admissao' &&

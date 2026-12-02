@@ -68,6 +68,8 @@ const FILES = [
   'src/lib/ccTributosDecimo.cenarios.ts',
   'src/lib/ccDecimoTerceiroIntegracao.ts',
   'src/lib/ccDecimoTerceiroIntegracao.cenarios.ts',
+  'src/lib/ccDecimoTerceiroComposicao.ts',
+  'src/lib/ccDecimoTerceiroComposicao.cenarios.ts',
 ]
 
 // Stub do cliente PocketBase: comissoes.ts importa 2 helpers puros de
@@ -153,6 +155,7 @@ import { runCenariosOrdemLancamentos } from './${OUT_NAME('src/lib/ccOrdemLancam
 import { runCenariosDecimoTerceiro } from './${OUT_NAME('src/lib/ccDecimoTerceiro.cenarios.ts')}'
 import { runCenariosTributosDecimo } from './${OUT_NAME('src/lib/ccTributosDecimo.cenarios.ts')}'
 import { runCenariosDecimoTerceiroIntegracao } from './${OUT_NAME('src/lib/ccDecimoTerceiroIntegracao.cenarios.ts')}'
+import { runCenariosDecimoTerceiroComposicao } from './${OUT_NAME('src/lib/ccDecimoTerceiroComposicao.cenarios.ts')}'
  
 const falhas = []
 const resultados = []
@@ -173,7 +176,8 @@ for (const [suite, run] of [
   ['CONTRACHEQUES_F2', runCenariosOrdemLancamentos],
   ['CONTRACHEQUES_B1', runCenariosDecimoTerceiro],
  ['CONTRACHEQUES_B1C', runCenariosTributosDecimo],
- ['CONTRACHEQUES_B2A1', runCenariosDecimoTerceiroIntegracao],
+['CONTRACHEQUES_B2A1', runCenariosDecimoTerceiroIntegracao],
+ ['CONTRACHEQUES_B2A2A', runCenariosDecimoTerceiroComposicao],
   ]) {
   let lista = []
   try {
