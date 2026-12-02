@@ -1501,8 +1501,98 @@
   },
   {
     "suite": "CONTRACHEQUES_B1",
-    "cenario": "EXCEÇÃO NA SUÍTE",
-    "ok": false,
-    "detalhe": "Error: Cenário recusado inesperadamente: Nenhum avo computado para 2026 com o critério informado — a primeira parcela não é devida."
+    "cenario": "B1-A Kaique 7/12 avos (projetados): fixa 685,42 + comissões 56,58 + DSR 2,52 → 744,52",
+    "detalhe": "fixa=685.42 comissões=56.58 DSR=2.52 total=744.52",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B1",
+    "cenario": "B1-B Kaique 6/12 avos (adquiridos até nov/2026): TOTAL 638,16",
+    "detalhe": "avos=6 total=638.16",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B1",
+    "cenario": "B1-C Beatriz 4/12 avos: ago parcial (6 dias) na média, sem avo → 474,70",
+    "detalhe": "avos=4 ago.dias=6 ago.computado=false total=474.7",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B1",
+    "cenario": "B1-D Beatriz 3/12 avos (adquiridos até nov/2026): TOTAL 356,02",
+    "detalhe": "avos=3 total=356.02",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B1",
+    "cenario": "B1-E Nayara 3/12 avos: set parcial (6 dias) com ZERO REAL na média → 256,88",
+    "detalhe": "avos=3 total=256.88",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B1",
+    "cenario": "B1-F Nayara 2/12 avos (adquiridos até nov/2026): TOTAL 171,24",
+    "detalhe": "avos=2 total=171.24",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B1",
+    "cenario": "B1-G mês parcial de admissão (20/05, 12 dias) entra na média mas não gera avo",
+    "detalhe": "mai.dias=12 mai.computado=false avosUtilizados=7",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B1",
+    "cenario": "B1-H competência válida com zero real (jan e mar) integra o divisor",
+    "detalhe": "divisor=4 totalComissao=600",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B1",
+    "cenario": "B1-I competência ausente (mar) marcada como PENDÊNCIA, não zero",
+    "detalhe": "mar.status=pendente pendências=1 divisor=3",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B1",
+    "cenario": "B1-J competência marcada insuficiente (fev) → pendência, fora do divisor",
+    "detalhe": "fev.status=pendente divisor=2",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B1",
+    "cenario": "B1-K fronteira de meio centavo: 12ct × 1/24 = 0,5ct → 0,01 (sobe); DSR ,005004 → 0,01",
+    "detalhe": "fixa=6 mediaDsr=1201 dsr=601 total=607",
+    "ok": false
+  },
+  {
+    "suite": "CONTRACHEQUES_B1",
+    "cenario": "B1-L ajuste manual de 5 avos com justificativa substitui base e fica na memória",
+    "detalhe": "criterio=ajuste_manual avos=5 just=\"Reconhecimento de vínculo anterior não anotado.\" total=531.8",
+    "ok": false
+  },
+  {
+    "suite": "CONTRACHEQUES_B1",
+    "cenario": "B1-M admissão fev/2027 (novo colaborador) — motor genérico, sem ano fixo",
+    "detalhe": "avos=11 fixa=1145.83 total=1347.49",
+    "ok": false
+  },
+  {
+    "suite": "CONTRACHEQUES_B1",
+    "cenario": "B1-N motor independente de nome/identificador (API sem parâmetro de identidade)",
+    "detalhe": "sem campo de nome/id na entrada=true; determinístico=true",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B1",
+    "cenario": "B1-O memória completa: admissão, critério, competências com valores, divisor, médias, rubricas",
+    "detalhe": "admissao=2026-06-15 criterio=\"Avos projetados até dez/2026 — meses com pelo menos 15 dias de vínculo (7 avo(s)).\" competencias=5 divisor=5 mediaCom=194 mediaDsr=8.65 pendencias=0",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B1",
+    "cenario": "B1-P recusas: admissão posterior, salário zero, ajuste sem justificativa, adquiridos sem competência",
+    "detalhe": "todas recusadas com erro explícito",
+    "ok": true
   }
 ]

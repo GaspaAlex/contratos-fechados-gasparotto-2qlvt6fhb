@@ -15,6 +15,10 @@
  *   B1-A/B  Kaique: 7/12 → 744,52 | 6/12 → 638,16
  *   B1-C/D  Beatriz: 4/12 → 474,70 | 3/12 → 356,02 (ago parcial na média, sem avo)
  *   B1-E/F  Nayara: 3/12 → 256,88 | 2/12 → 171,24 (set parcial com zero real)
+ *
+ * Critério "adquiridos": avos adquiridos ATÉ NOVEMBRO/2026 (competência de
+ * referência da contagem = nov/2026); as MÉDIAS mantêm corte out/2026 — janelas
+ * distintas por desenho.
  *   B1-G    mês parcial de admissão entra na média mas não gera avo
  *   B1-H    competência válida com variável zero real → integra o divisor
  *   B1-I    competência ausente → PENDÊNCIA (não zero, não entra no divisor)
@@ -90,15 +94,15 @@ export function runCenariosDecimoTerceiro(): ResultadoCenario[] {
     )
   }
 
-  // B1-B — Kaique 6/12 avos (adquiridos até set/2026): TOTAL 638,16.
+  // B1-B — Kaique 6/12 avos (adquiridos até nov/2026): TOTAL 638,16.
   {
     const m = calc({
       ...kaique,
       criterioAvos: 'adquiridos',
-      avosAteCompetencia: { mes: 9, ano: 2026 },
+      avosAteCompetencia: { mes: 11, ano: 2026 },
     })
     push(
-      'B1-B Kaique 6/12 avos (adquiridos até set/2026): TOTAL 638,16',
+      'B1-B Kaique 6/12 avos (adquiridos até nov/2026): TOTAL 638,16',
       `avos=${m.avosUtilizados} total=${m.totalPrimeiraParcelaCentavos / 100}`,
       m.avosUtilizados === 6 && m.totalPrimeiraParcelaCentavos === cent(638.16),
     )
@@ -133,15 +137,15 @@ export function runCenariosDecimoTerceiro(): ResultadoCenario[] {
     )
   }
 
-  // B1-D — Beatriz 3/12 avos (adquiridos até set/2026): TOTAL 356,02.
+  // B1-D — Beatriz 3/12 avos (adquiridos até nov/2026): TOTAL 356,02.
   {
     const m = calc({
       ...beatriz,
       criterioAvos: 'adquiridos',
-      avosAteCompetencia: { mes: 9, ano: 2026 },
+      avosAteCompetencia: { mes: 11, ano: 2026 },
     })
     push(
-      'B1-D Beatriz 3/12 avos (adquiridos até set/2026): TOTAL 356,02',
+      'B1-D Beatriz 3/12 avos (adquiridos até nov/2026): TOTAL 356,02',
       `avos=${m.avosUtilizados} total=${m.totalPrimeiraParcelaCentavos / 100}`,
       m.avosUtilizados === 3 && m.totalPrimeiraParcelaCentavos === cent(356.02),
     )
@@ -172,15 +176,15 @@ export function runCenariosDecimoTerceiro(): ResultadoCenario[] {
     )
   }
 
-  // B1-F — Nayara 2/12 avos (adquiridos até set/2026): TOTAL 171,24.
+  // B1-F — Nayara 2/12 avos (adquiridos até nov/2026): TOTAL 171,24.
   {
     const m = calc({
       ...nayara,
       criterioAvos: 'adquiridos',
-      avosAteCompetencia: { mes: 9, ano: 2026 },
+      avosAteCompetencia: { mes: 11, ano: 2026 },
     })
     push(
-      'B1-F Nayara 2/12 avos (adquiridos até set/2026): TOTAL 171,24',
+      'B1-F Nayara 2/12 avos (adquiridos até nov/2026): TOTAL 171,24',
       `avos=${m.avosUtilizados} total=${m.totalPrimeiraParcelaCentavos / 100}`,
       m.avosUtilizados === 2 && m.totalPrimeiraParcelaCentavos === cent(171.24),
     )

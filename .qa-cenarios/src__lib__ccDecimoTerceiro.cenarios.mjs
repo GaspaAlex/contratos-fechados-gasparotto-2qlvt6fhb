@@ -38,14 +38,14 @@ export function runCenariosDecimoTerceiro() {
             m.rubricas.dsrCentavos === cent(2.52) &&
             m.totalPrimeiraParcelaCentavos === cent(744.52));
     }
-    // B1-B — Kaique 6/12 avos (adquiridos até set/2026): TOTAL 638,16.
+    // B1-B — Kaique 6/12 avos (adquiridos até nov/2026): TOTAL 638,16.
     {
         const m = calc({
             ...kaique,
             criterioAvos: 'adquiridos',
-            avosAteCompetencia: { mes: 9, ano: 2026 },
+            avosAteCompetencia: { mes: 11, ano: 2026 },
         });
-        push('B1-B Kaique 6/12 avos (adquiridos até set/2026): TOTAL 638,16', `avos=${m.avosUtilizados} total=${m.totalPrimeiraParcelaCentavos / 100}`, m.avosUtilizados === 6 && m.totalPrimeiraParcelaCentavos === cent(638.16));
+        push('B1-B Kaique 6/12 avos (adquiridos até nov/2026): TOTAL 638,16', `avos=${m.avosUtilizados} total=${m.totalPrimeiraParcelaCentavos / 100}`, m.avosUtilizados === 6 && m.totalPrimeiraParcelaCentavos === cent(638.16));
     }
     // ---- BEATRIZ — admissão 26/08/2026, salário 2.350,00 --------------------
     // ago (mês parcial, 6 dias de vínculo) ENTRA NA MÉDIA mas NÃO gera avo.
@@ -70,14 +70,14 @@ export function runCenariosDecimoTerceiro() {
             m.rubricas.dsrCentavos === cent(11.64) &&
             m.totalPrimeiraParcelaCentavos === cent(474.7));
     }
-    // B1-D — Beatriz 3/12 avos (adquiridos até set/2026): TOTAL 356,02.
+    // B1-D — Beatriz 3/12 avos (adquiridos até nov/2026): TOTAL 356,02.
     {
         const m = calc({
             ...beatriz,
             criterioAvos: 'adquiridos',
-            avosAteCompetencia: { mes: 9, ano: 2026 },
+            avosAteCompetencia: { mes: 11, ano: 2026 },
         });
-        push('B1-D Beatriz 3/12 avos (adquiridos até set/2026): TOTAL 356,02', `avos=${m.avosUtilizados} total=${m.totalPrimeiraParcelaCentavos / 100}`, m.avosUtilizados === 3 && m.totalPrimeiraParcelaCentavos === cent(356.02));
+        push('B1-D Beatriz 3/12 avos (adquiridos até nov/2026): TOTAL 356,02', `avos=${m.avosUtilizados} total=${m.totalPrimeiraParcelaCentavos / 100}`, m.avosUtilizados === 3 && m.totalPrimeiraParcelaCentavos === cent(356.02));
     }
     // ---- NAYARA — admissão 25/09/2026, salário 1.900,00 ---------------------
     // set (mês parcial, 6 dias) com comissão 0 REAL e DSR 0 — entra na média,
@@ -98,14 +98,14 @@ export function runCenariosDecimoTerceiro() {
             m.rubricas.dsrCentavos === cent(3.13) &&
             m.totalPrimeiraParcelaCentavos === cent(256.88));
     }
-    // B1-F — Nayara 2/12 avos (adquiridos até set/2026): TOTAL 171,24.
+    // B1-F — Nayara 2/12 avos (adquiridos até nov/2026): TOTAL 171,24.
     {
         const m = calc({
             ...nayara,
             criterioAvos: 'adquiridos',
-            avosAteCompetencia: { mes: 9, ano: 2026 },
+            avosAteCompetencia: { mes: 11, ano: 2026 },
         });
-        push('B1-F Nayara 2/12 avos (adquiridos até set/2026): TOTAL 171,24', `avos=${m.avosUtilizados} total=${m.totalPrimeiraParcelaCentavos / 100}`, m.avosUtilizados === 2 && m.totalPrimeiraParcelaCentavos === cent(171.24));
+        push('B1-F Nayara 2/12 avos (adquiridos até nov/2026): TOTAL 171,24', `avos=${m.avosUtilizados} total=${m.totalPrimeiraParcelaCentavos / 100}`, m.avosUtilizados === 2 && m.totalPrimeiraParcelaCentavos === cent(171.24));
     }
     // ---- CENÁRIOS DE BORDA ---------------------------------------------------
     // B1-G — mês parcial de admissão entra na média mas não gera avo.
