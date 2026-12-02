@@ -23,9 +23,11 @@
  *   B1-H    competência válida com variável zero real → integra o divisor
  *   B1-I    competência ausente → PENDÊNCIA (não zero, não entra no divisor)
  *   B1-J    competência marcada insuficiente → pendência idem
- *   B1-K    arredondamento na fronteira de meio centavo (,005 → para cima)
+ *   B1-K    arredondamento na fronteira de meio centavo (,005 → para cima;
+ *           avos projetados jan–dez = 12: fixa 6ct + DSR 601ct = 607ct)
  *   B1-L    ajuste manual de avos com justificativa refletido na memória
- *   B1-M    genericidade: admissão fev/2027, referência 2027
+ *   B1-M    genericidade: admissão fev/2027, referência 2027 (11 avos,
+ *           fixa 1.145,83 + comissões 183,33 + DSR 18,33 = 1.347,49)
  *   B1-N    independência de nome/identificador (nenhum parâmetro existe)
  *   B1-O    memória de cálculo completa (admissão, competências, divisor,
  *           médias, avos, critério, rubricas)
@@ -268,9 +270,12 @@ export function runCenariosDecimoTerceiro(): ResultadoCenario[] {
   }
 
   // B1-K — arredondamento na fronteira de meio centavo (estilo ARRED/Excel).
-  // fixa: 12 centavos × 1 avo ÷ 24 = 0,5 centavo exato → SOBE para 0,01.
-  // DSR: 1.201 centavos ÷ 1 competência = 12,01; × 1/24 = 0,5004 centavo → 0,01
-  // (fronteira ,005 em reais: 0,005004 ≥ 0,005 → para cima).
+  // Avos "projetados" = projetados até DEZEMBRO do ano de referência:
+  // admissão 01/01/2026 → jan–dez/2026 completos = 12 avos.
+  // fixa: 12 centavos × 12/24 = 6 centavos exatos (sem arredondamento).
+  // DSR: 1.201 centavos de média × 12/24 = 600,5 centavos — MEIA-CENTENA
+  // na fronteira → ARRED para cima → 601 centavos (o ponto do teste).
+  // total: 6 + 0 + 601 = 607 centavos.
   {
     const m = calc({
       admissaoYmd: '2026-01-01',
@@ -282,12 +287,13 @@ export function runCenariosDecimoTerceiro(): ResultadoCenario[] {
     })
     const mediaDsr = m.medias.dsr.mediaCentavos // 1201 (12,01)
     push(
-      'B1-K fronteira de meio centavo: 12ct × 1/24 = 0,5ct → 0,01 (sobe); DSR ,005004 → 0,01',
-      `fixa=${m.rubricas.fixaCentavos} mediaDsr=${mediaDsr} dsr=${m.rubricas.dsrCentavos} total=${m.totalPrimeiraParcelaCentavos}`,
-      m.rubricas.fixaCentavos === 1 &&
+      'B1-K fronteira de meio centavo: fixa 6ct; DSR 600,5ct → 601 (sobe); total 607ct',
+      `avos=${m.avosUtilizados} fixa=${m.rubricas.fixaCentavos} mediaDsr=${mediaDsr} dsr=${m.rubricas.dsrCentavos} total=${m.totalPrimeiraParcelaCentavos}`,
+      m.avosUtilizados === 12 &&
+        m.rubricas.fixaCentavos === 6 &&
         mediaDsr === 1201 &&
-        m.rubricas.dsrCentavos === 1 &&
-        m.totalPrimeiraParcelaCentavos === 2,
+        m.rubricas.dsrCentavos === 601 &&
+        m.totalPrimeiraParcelaCentavos === 607,
     )
   }
 
@@ -301,13 +307,15 @@ export function runCenariosDecimoTerceiro(): ResultadoCenario[] {
     })
     push(
       'B1-L ajuste manual de 5 avos com justificativa substitui base e fica na memória',
-      `criterio=${m.criterioAvos} avos=${m.avosUtilizados} just="${m.ajusteManual?.justificativa}" total=${m.totalPrimeiraParcelaCentavos / 100}`,
+      `criterio=${m.criterioAvos} avos=${m.avosUtilizados} just="${m.ajusteManual?.justificativa}" fixa=${m.rubricas.fixaCentavos / 100} comissoes=${m.rubricas.comissaoCentavos / 100} DSR=${m.rubricas.dsrCentavos / 100} total=${m.totalPrimeiraParcelaCentavos / 100}`,
       m.criterioAvos === 'ajuste_manual' &&
         m.avosUtilizados === 5 &&
         m.ajusteManual !== null &&
         m.ajusteManual.justificativa.includes('não anotado') &&
         m.rubricas.fixaCentavos === cent(489.58) &&
-        m.totalPrimeiraParcelaCentavos === cent(532.51),
+        m.rubricas.comissaoCentavos === cent(40.42) &&
+        m.rubricas.dsrCentavos === cent(1.8) &&
+        m.totalPrimeiraParcelaCentavos === cent(531.8),
     )
   }
 
@@ -333,11 +341,17 @@ export function runCenariosDecimoTerceiro(): ResultadoCenario[] {
     })
     push(
       'B1-M admissão fev/2027 (novo colaborador) — motor genérico, sem ano fixo',
-      `avos=${m.avosUtilizados} fixa=${m.rubricas.fixaCentavos / 100} total=${m.totalPrimeiraParcelaCentavos / 100}`,
-      m.avosUtilizados === 9 &&
-        m.rubricas.fixaCentavos === cent(937.5) &&
+      `avos=${m.avosUtilizados} fixa=${m.rubricas.fixaCentavos / 100} comissoes=${m.rubricas.comissaoCentavos / 100} DSR=${m.rubricas.dsrCentavos / 100} total=${m.totalPrimeiraParcelaCentavos / 100}`,
+      m.avosUtilizados === 11 &&
+        m.avosProjetados === 11 &&
+        m.competenciasMedias.length === 9 &&
+        m.medias.comissao.divisor === 9 &&
         m.medias.comissao.mediaCentavos === cent(400) &&
-        m.totalPrimeiraParcelaCentavos === cent(1337.5),
+        m.medias.dsr.mediaCentavos === cent(40) &&
+        m.rubricas.fixaCentavos === cent(1145.83) &&
+        m.rubricas.comissaoCentavos === cent(183.33) &&
+        m.rubricas.dsrCentavos === cent(18.33) &&
+        m.totalPrimeiraParcelaCentavos === cent(1347.49),
     )
   }
 
