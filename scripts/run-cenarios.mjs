@@ -61,6 +61,7 @@ const FILES = [
   'src/lib/ccSalarioReferenciaUI.cenarios.ts',
   'src/lib/ccOrdemLancamentos.ts',
   'src/lib/ccOrdemLancamentos.cenarios.ts',
+  'src/lib/ccFerias.ts',
   'src/lib/ccDecimoTerceiro.ts',
   'src/lib/ccDecimoTerceiro.cenarios.ts',
 ]
@@ -149,7 +150,7 @@ import { runCenariosDecimoTerceiro } from './${OUT_NAME('src/lib/ccDecimoTerceir
 
 const falhas = []
 const resultados = []
-for (const [suite, run] of [
+for (const [suite, run] of [ 
   ['COMISSOES', runCenariosComissoes],
   ['INDICADORES', runCenariosIndicadores],
   ['COMISSOES_F', runCenariosColaboradores],
@@ -166,7 +167,24 @@ for (const [suite, run] of [
   ['CONTRACHEQUES_F2', runCenariosOrdemLancamentos],
   ['CONTRACHEQUES_B1', runCenariosDecimoTerceiro],
   ]) {
-  for (const r of run()) {
+  let lista = []
+  try {
+    lista = run()
+  } catch (erro) {
+    // A exceção NÃO mata a execução: vira evidência ([EXCECAO]) e a suíte
+    // seguinte roda normalmente; o build continua falhando no final se a
+    // exceção marcou falha.
+    resultados.push({
+      suite,
+      cenario: 'EXCEÇÃO NA SUÍTE',
+      ok: false,
+      detalhe: (erro && erro.stack ? String(erro.stack).split('\\n')[0] : String(erro)),
+    })
+    falhas.push(suite + ': EXCEÇÃO — ' + (erro && erro.message ? erro.message : String(erro)))
+    console.log('[FALHOU] ' + suite + ' :: EXCEÇÃO NA SUÍTE :: ' + (erro && erro.message ? erro.message : String(erro)))
+    continue
+  }
+  for (const r of lista) {
     resultados.push({ suite, ...r })
     const ok = r.ok === null ? 'MANUAL' : r.ok ? 'OK' : 'FALHOU'
     if (r.ok === false) falhas.push(suite + ': ' + r.cenario)
