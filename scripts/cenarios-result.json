@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-12-02T13:09:15.906Z",
+  "executadoEm": "2026-12-02T17:30:35.541Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -1823,6 +1823,96 @@
       "suite": "CONTRACHEQUES_B1C",
       "cenario": "B1C-W fração de centavo truncada na entrada (1.528,161 → base 152.816ct): mesmo INSS/saldo",
       "detalhe": "base=1528.16 INSS=114.61 saldo=669.03",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-A Kaique jun–nov: totais comissão 1.520,00 e DSR 210,64 (só grade)",
+      "detalhe": "comissao=1520 dsr=210.64 jun=preenchida_com_variaveis set=vazia resumo={\"preenchida_com_variaveis\":5,\"preenchida_sem_variaveis\":0,\"vazia\":1,\"ausente\":1,\"anterior_admissao\":5,\"futura\":0}",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-B Kaique set: registro existente, zero lançamentos → vazia (pendente exigível, sem valor, sem alerta de snapshot)",
+      "detalhe": "classificacao=vazia comissao=0 dsr=0 pendenciaExigivel=true avisos=[] notas=1",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-C Beatriz: comissão 2.365,00 e DSR 544,33 (soma exata das fixtures); jun/jul anterior_admissao",
+      "detalhe": "comissao=2365 dsr=544.33 jun=anterior_admissao jul=anterior_admissao ago=preenchida_com_variaveis",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-D Nayara: nov 1.100,00/334,78; jan–ago anterior_admissao; set/out ausentes (exigíveis)",
+      "detalhe": "comissao=1100 dsr=334.78 nov=preenchida_com_variaveis set=ausente",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-E lançamentos de outras naturezas sem comissão/DSR → preenchida_sem_variaveis (não soma)",
+      "detalhe": "mar=preenchida_sem_variaveis abr=preenchida_sem_variaveis totais=0/0",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-F registro sem NENHUM lançamento → vazia, com ou sem salário definido",
+      "detalhe": "fev=vazia mar=vazia abr=vazia",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-G ref. out/2026: nov e dez futuras (com lançamentos!) e NÃO somam; ref. dez/2026: exigíveis e somam",
+      "detalhe": "antes nov=futura dez=futura total=0 | depois nov=preenchida_com_variaveis total=1400",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-H comissao_ativa=false (snapshot zerado) → valores da grade intactos e só nota \"fonte: grade\", sem aviso",
+      "detalhe": "comissao=200 dsr=20 notas=[\"Snapshot de comissão inativo na competência 2026-05 — fonte: grade.\"] avisos=[]",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-I snapshot ativo divergente → aviso informativo; comissão/DSR extraídos da grade SEM alteração",
+      "detalhe": "comissao=250 dsr=25 avisos=[\"Snapshot divergente na competência 2026-06: comissao_total (999,00) difere da grade (250,00) — prevalece a grade.\"]",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-J snapshot ativo conforme a grade → nenhum aviso, valores da grade",
+      "detalhe": "comissao=300 dsr=28.83 avisos=[]",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-K status rascunho/fechado/pago NÃO classifica e NÃO exclui registro",
+      "detalhe": "fev=preenchida_com_variaveis mar=preenchida_com_variaveis abr=preenchida_com_variaveis mai=vazia total=300",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-L variações de caixa/acento/espaço: comissão 180,00 (3 lançamentos) e DSR 20,00",
+      "detalhe": "comissao=180 dsr=20",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-M origem diversa (dsr-automatico/manual/grade-manual) NÃO filtra: comissão 200,00 e DSR 20,00",
+      "detalhe": "comissao=200 dsr=20",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-N data de referência omitida → aceita (default: agora), formato AAAA-MM-DD",
+      "detalhe": "ok dataReferenciaYmd=2026-12-02",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-O recusas: ano inválido, competência 13 e data de referência fora do formato",
+      "detalhe": "r1=Ano de referência inválido. r2=Contracheque com competência inválida (2026-13). r3=Data de referência inválida: informe uma data AAAA-MM-DD.",
       "ok": true
     }
   ]
