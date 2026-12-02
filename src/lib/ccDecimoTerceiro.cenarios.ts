@@ -1,5 +1,5 @@
 /**
- * CENÁRIOS — BUILD B1a: PRIMEIRA PARCELA DO 13º SALÁRIO
+ * CENÁRIOS — BUILD B1a: PRIMEIRA PARCELA | B1b: SEGUNDA PARCELA E AJUSTE
  * ========================================================================
  * Funções PURAS executadas de verdade no prebuild (scripts/run-cenarios.mjs,
  * suíte CONTRACHEQUES_B1). Nada toca o banco: admissão, salário, variáveis
@@ -33,11 +33,34 @@
  *           médias, avos, critério, rubricas)
  *   B1-P    recusas: admissão posterior ao ano, salário ausente, ajuste sem
  *           justificativa, critério inválido (nunca um valor errado)
+ *
+ * BUILD B1b (segunda parcela — Método B, arts. 76/77 do Decreto 10.854/2021 —
+ * e ajuste posterior das variáveis de dezembro):
+ *   B1-Q    Kaique 2ª parcela: fixa 1.370,83 + comissões 138,18 + DSR 19,15
+ *           → bruto 1.528,16; adiantamento 744,52 → saldo 783,64
+ *   B1-R    Beatriz 2ª parcela: fixa 783,33 + comissões 216,82 + DSR 49,48
+ *           → bruto 1.049,63; adiantamento 474,70 → saldo 574,93
+ *   B1-S    Nayara 2ª parcela: fixa 475,00 + comissões 123,64 + DSR 34,98
+ *           → bruto 633,62; adiantamento 256,88 → saldo 376,74
+ *   B1-T    Kaique ajuste posterior (dez 550,00/167,39): reflexos definitivos
+ *           172,50 e 31,50; diferenças 34,32 e 12,35; ajuste bruto 46,67
+ *   B1-U    saldo ZERO e saldo NEGATIVO (reportado, sem compensação)
+ *   B1-V    ausência de adiantamentos e MÚLTIPLOS adiantamentos somados
+ *   B1-W    ano completo (12 avos): fixa = salário integral; divisor 11 fixo
+ *   B1-X    admissão após 2026 (motor genérico, sem ano fixo no código)
+ *   B1-Y    reajuste salarial no ano: a fixa usa o salário de DEZEMBRO
+ *   B1-Z    competência ausente → não definitivo; variável zero → definitivo
+ *   B1-AA   ajuste posterior negativo (diferença devolvida, sem compensação)
+ *   B1-AB   dezembro SEM informações vs dezembro com variável ZERO
  */
 import type { ResultadoCenario } from './comissoes.cenarios'
 import {
   calcularPrimeiraParcela13o,
+  calcularSegundaParcela13o,
+  calcularAjustePosterior13o,
+  type EntradaAjustePosterior,
   type EntradaPrimeiraParcela,
+  type EntradaSegundaParcela,
   type VariavelCompetencia,
 } from './ccDecimoTerceiro'
 
@@ -441,6 +464,356 @@ export function runCenariosDecimoTerceiro(): ResultadoCenario[] {
       'B1-P recusas: admissão posterior, salário zero, ajuste sem justificativa, adquiridos sem competência',
       okRecusas ? 'todas recusadas com erro explícito' : 'ALGUMA ACEITA (não deveria!)',
       okRecusas,
+    )
+  }
+
+  // ========================================================================
+  // BUILD B1b — SEGUNDA PARCELA (Método B, arts. 76/77 do Decreto
+  // 10.854/2021) E AJUSTE POSTERIOR DAS VARIÁVEIS DE DEZEMBRO
+  // ========================================================================
+
+  /** Helper da 2ª parcela (mesmo contrato do calc da 1ª). */
+  const calc2 = (entrada: EntradaSegundaParcela) => {
+    const r = calcularSegundaParcela13o(entrada)
+    if (!r.ok) throw new Error('Cenário 2ª parcela recusado inesperadamente: ' + r.erro)
+    return r.memoria
+  }
+  /** Helper do ajuste posterior. */
+  const calcAj = (entrada: EntradaAjustePosterior) => {
+    const r = calcularAjustePosterior13o(entrada)
+    if (!r.ok) throw new Error('Cenário de ajuste recusado inesperadamente: ' + r.erro)
+    return r.memoria
+  }
+  /** Valor em reais (para o detalhe). */
+  const fmt = (centavos: number) => (centavos / 100).toFixed(2)
+
+  // Fixtures de variáveis da 2ª parcela (jan–nov/2026; somas conferidas):
+  // Kaique: comissões 1.520,00; DSR 210,64. Beatriz: 2.385,00; 544,33.
+  // Nayara: 1.360,00; 384,78. As três somam 6/4/3 competências válidas —
+  // irrelevante para o reflexo (divisor FIXO = 11, arts. 76/77).
+  const kaique2 = {
+    admissaoYmd: '2026-06-15',
+    anoReferencia: 2026,
+    salarioDezembro: 2350,
+    avos: 7,
+    corteVariaveis: { mes: 11, ano: 2026 },
+    variaveis: [
+      vcomp(6, 120, 0),
+      vcomp(7, 300, 28.83),
+      vcomp(8, 150, 14.42),
+      vcomp(9, 0, 0), // zero real
+      vcomp(10, 400, 0),
+      vcomp(11, 550, 167.39),
+    ],
+  }
+  const beatriz2 = {
+    admissaoYmd: '2026-08-26',
+    anoReferencia: 2026,
+    salarioDezembro: 2350,
+    avos: 4,
+    corteVariaveis: { mes: 11, ano: 2026 },
+    variaveis: [
+      vcomp(8, 45, 4.32),
+      vcomp(9, 360, 36),
+      vcomp(10, 880, 169.23),
+      vcomp(11, 1100, 334.78),
+    ],
+  }
+  const nayara2 = {
+    admissaoYmd: '2026-09-25',
+    anoReferencia: 2026,
+    salarioDezembro: 1900,
+    avos: 3,
+    corteVariaveis: { mes: 11, ano: 2026 },
+    variaveis: [
+      vcomp(9, 0, 0), // zero real
+      vcomp(10, 260, 50),
+      vcomp(11, 1100, 334.78),
+    ],
+  }
+
+  // B1-Q — Kaique 2ª parcela: 1.370,83 + 138,18 + 19,15 → 1.528,16; saldo 783,64.
+  {
+    const m = calc2({
+      ...kaique2,
+      adiantamentos: [{ descricao: 'Adiantamento 1ª parcela', valor: 744.52 }],
+    })
+    push(
+      'B1-Q Kaique 2ª parcela: fixa 1.370,83 + comissões 138,18 + DSR 19,15 → bruto 1.528,16; adiant. 744,52 → saldo 783,64',
+      `fixa=${fmt(m.rubricas.fixaCentavos)} comissões=${fmt(m.rubricas.comissaoCentavos)} DSR=${fmt(m.rubricas.dsrCentavos)} ` +
+        `bruto=${fmt(m.decimoTerceiroBrutoCentavos)} adiantamentos=${fmt(m.totalAdiantamentosCentavos)} saldo=${fmt(m.saldoBrutoCentavos)} definitivo=${m.definitivo}`,
+      m.rubricas.fixaCentavos === cent(1370.83) &&
+        m.rubricas.comissaoCentavos === cent(138.18) &&
+        m.rubricas.dsrCentavos === cent(19.15) &&
+        m.decimoTerceiroBrutoCentavos === cent(1528.16) &&
+        m.totalAdiantamentosCentavos === cent(744.52) &&
+        m.saldoBrutoCentavos === cent(783.64) &&
+        m.definitivo === true &&
+        m.divisores.fixa === 12 &&
+        m.divisores.reflexoVariaveis === 11,
+    )
+  }
+
+  // B1-R — Beatriz 2ª parcela: 783,33 + 216,82 + 49,48 → 1.049,63; saldo 574,93.
+  {
+    const m = calc2({
+      ...beatriz2,
+      adiantamentos: [{ descricao: 'Adiantamento 1ª parcela', valor: 474.7 }],
+    })
+    push(
+      'B1-R Beatriz 2ª parcela: fixa 783,33 + comissões 216,82 + DSR 49,48 → bruto 1.049,63; adiant. 474,70 → saldo 574,93',
+      `fixa=${fmt(m.rubricas.fixaCentavos)} comissões=${fmt(m.rubricas.comissaoCentavos)} DSR=${fmt(m.rubricas.dsrCentavos)} ` +
+        `bruto=${fmt(m.decimoTerceiroBrutoCentavos)} saldo=${fmt(m.saldoBrutoCentavos)}`,
+      m.rubricas.fixaCentavos === cent(783.33) &&
+        m.rubricas.comissaoCentavos === cent(216.82) &&
+        m.rubricas.dsrCentavos === cent(49.48) &&
+        m.decimoTerceiroBrutoCentavos === cent(1049.63) &&
+        m.saldoBrutoCentavos === cent(574.93) &&
+        m.definitivo === true,
+    )
+  }
+
+  // B1-S — Nayara 2ª parcela: 475,00 + 123,64 + 34,98 → 633,62; saldo 376,74.
+  {
+    const m = calc2({
+      ...nayara2,
+      adiantamentos: [{ descricao: 'Adiantamento 1ª parcela', valor: 256.88 }],
+    })
+    push(
+      'B1-S Nayara 2ª parcela: fixa 475,00 + comissões 123,64 + DSR 34,98 → bruto 633,62; adiant. 256,88 → saldo 376,74',
+      `fixa=${fmt(m.rubricas.fixaCentavos)} comissões=${fmt(m.rubricas.comissaoCentavos)} DSR=${fmt(m.rubricas.dsrCentavos)} ` +
+        `bruto=${fmt(m.decimoTerceiroBrutoCentavos)} saldo=${fmt(m.saldoBrutoCentavos)}`,
+      m.rubricas.fixaCentavos === cent(475) &&
+        m.rubricas.comissaoCentavos === cent(123.64) &&
+        m.rubricas.dsrCentavos === cent(34.98) &&
+        m.decimoTerceiroBrutoCentavos === cent(633.62) &&
+        m.saldoBrutoCentavos === cent(376.74) &&
+        m.definitivo === true,
+    )
+  }
+
+  // B1-T — Kaique ajuste posterior (dezembro 550,00/167,39 incluído):
+  // reflexos definitivos 1.720,00/12 = 172,50 e 378,03/12 = 31,5025 → 31,50.
+  // Diferenças: 172,50 − 138,18 = +34,32 e 31,50 − 19,15 = +12,35.
+  // Ajuste bruto = +46,67. Valores ANTERIORES por parâmetro (nada é
+  // reconstruído de dados que possam ter mudado); parte fixa preservada.
+  {
+    const m = calcAj({
+      anoReferencia: 2026,
+      admissaoYmd: '2026-06-15', // jan–mai/2026 fora do vínculo — excluídos
+      variaveis: [...kaique2.variaveis, vcomp(12, 550, 167.39)],
+      comissoesAnteriores: { somaAteNovembro: 1520, divisor: 11, reflexoApurado: 138.18 },
+      dsrAnteriores: { somaAteNovembro: 210.64, divisor: 11, reflexoApurado: 19.15 },
+    })
+    push(
+      'B1-T Kaique ajuste posterior: definitivos 172,50 e 31,50; diferenças +34,32 e +12,35; ajuste bruto 46,67',
+      `revisados=${fmt(m.reflexosRevisados.comissao.reflexoCentavos)} e ${fmt(m.reflexosRevisados.dsr.reflexoCentavos)} ` +
+        `diferenças=${m.diferencas.comissaoCentavos}ct e ${m.diferencas.dsrCentavos}ct ajuste=${m.ajusteBrutoCentavos}ct definitivo=${m.definitivo}`,
+      m.reflexosRevisados.comissao.reflexoCentavos === cent(172.5) &&
+        m.reflexosRevisados.dsr.reflexoCentavos === cent(31.5) &&
+        m.diferencas.comissaoCentavos === 3432 &&
+        m.diferencas.dsrCentavos === 1235 &&
+        m.ajusteBrutoCentavos === 4667 &&
+        m.definitivo === true && // jun–dez/2026 completos (admissão filtra jan–mai)
+        m.competenciasConsideradas === 7 &&
+        m.dezembroInformado === true &&
+        m.dezembroComVariavelZero === false &&
+        m.reflexosAnteriores.comissao.reflexoCentavos === cent(138.18) &&
+        m.reflexosAnteriores.dsr.reflexoCentavos === cent(19.15),
+    )
+  }
+
+  // B1-U — saldo ZERO (adiantamento exatamente igual ao bruto) e saldo
+  // NEGATIVO (adiantamento maior que o bruto) — apenas REPORTADOS, sem
+  // gerar pagamento, cobrança ou compensação automática.
+  {
+    const zero = calc2({
+      ...nayara2,
+      adiantamentos: [{ descricao: 'Adiantamento total', valor: 633.62 }],
+    })
+    const neg = calc2({
+      ...nayara2,
+      adiantamentos: [{ descricao: 'Adiantamento maior', valor: 700 }],
+    })
+    push(
+      'B1-U saldo zero (633,62 pago) e saldo negativo (−66,38) reportados sem compensação',
+      `saldoZero=${fmt(zero.saldoBrutoCentavos)} saldoNegativo=${fmt(neg.saldoBrutoCentavos)}`,
+      zero.saldoBrutoCentavos === 0 &&
+        zero.decimoTerceiroBrutoCentavos === cent(633.62) &&
+        neg.saldoBrutoCentavos === cent(633.62) - cent(700) &&
+        neg.saldoBrutoCentavos < 0,
+    )
+  }
+
+  // B1-V — ausência de adiantamentos (saldo = bruto) e MÚLTIPLOS adiantamentos
+  // somados (sem duplicidade: cada um entra uma única vez, como informado).
+  {
+    const sem = calc2({ ...beatriz2, adiantamentos: [] })
+    const multi = calc2({
+      ...beatriz2,
+      adiantamentos: [
+        { descricao: '1ª parcela', valor: 400 },
+        { descricao: 'Vale 13º', valor: 74.7 },
+      ],
+    })
+    push(
+      'B1-V sem adiantamentos (saldo = bruto 1.049,63) e múltiplos somados (474,70 → saldo 574,93)',
+      `sem.adiantamentos=${fmt(sem.totalAdiantamentosCentavos)} sem.saldo=${fmt(sem.saldoBrutoCentavos)} multi=${fmt(multi.totalAdiantamentosCentavos)} saldo=${fmt(multi.saldoBrutoCentavos)}`,
+      sem.totalAdiantamentosCentavos === 0 &&
+        sem.saldoBrutoCentavos === cent(1049.63) &&
+        multi.totalAdiantamentosCentavos === cent(474.7) &&
+        multi.adiantamentosDeduzidos.length === 2 &&
+        multi.saldoBrutoCentavos === cent(574.93),
+    )
+  }
+
+  // B1-W — ano completo, 12 avos: fixa = salário integral de dezembro;
+  // reflexos com divisor 11 FIXO (independe da quantidade de competências
+  // trabalhadas — aqui só 2 competências informadas).
+  {
+    const m = calc2({
+      admissaoYmd: '2026-01-01',
+      anoReferencia: 2026,
+      salarioDezembro: 2000,
+      avos: 12,
+      corteVariaveis: { mes: 11, ano: 2026 },
+      variaveis: [vcomp(5, 500, 55), vcomp(11, 600, 66)],
+    })
+    push(
+      'B1-W ano completo 12 avos: fixa 2.000,00; reflexos 100,00 e 11,00 (divisor 11 fixo)',
+      `fixa=${fmt(m.rubricas.fixaCentavos)} comissões=${fmt(m.rubricas.comissaoCentavos)} DSR=${fmt(m.rubricas.dsrCentavos)} bruto=${fmt(m.decimoTerceiroBrutoCentavos)} consideradas=${m.totais.competenciasConsideradas}`,
+      m.avosDevidos === 12 &&
+        m.rubricas.fixaCentavos === cent(2000) &&
+        m.rubricas.comissaoCentavos === cent(100) &&
+        m.rubricas.dsrCentavos === cent(11) &&
+        m.decimoTerceiroBrutoCentavos === cent(2111) &&
+        m.totais.competenciasConsideradas === 2 &&
+        m.divisores.reflexoVariaveis === 11,
+    )
+  }
+
+  // B1-X — novo colaborador admitido APÓS 2026 (admissão mar/2027,
+  // referência 2027): avos 10/12, salário 3.100,00. Nenhum ano ou valor
+  // fixado no motor (genericidade).
+  {
+    const m = calc2({
+      admissaoYmd: '2027-03-05',
+      anoReferencia: 2027,
+      salarioDezembro: 3100,
+      avos: 10,
+      corteVariaveis: { mes: 11, ano: 2027 },
+      variaveis: [vcomp(4, 100, 10, 2027), vcomp(5, 200, 20, 2027), vcomp(11, 700, 70, 2027)],
+    })
+    push(
+      'B1-X admissão mar/2027 (genérico): fixa 2.583,33 + comissões 90,91 + DSR 9,09 → bruto 2.683,33',
+      `fixa=${fmt(m.rubricas.fixaCentavos)} comissões=${fmt(m.rubricas.comissaoCentavos)} DSR=${fmt(m.rubricas.dsrCentavos)} bruto=${fmt(m.decimoTerceiroBrutoCentavos)}`,
+      m.rubricas.fixaCentavos === cent(2583.33) &&
+        m.rubricas.comissaoCentavos === 9091 &&
+        m.rubricas.dsrCentavos === 909 &&
+        m.decimoTerceiroBrutoCentavos === cent(2683.33) &&
+        m.anoReferencia === 2027,
+    )
+  }
+
+  // B1-Y — reajuste salarial durante o ano: a PARTE FIXA da 2ª parcela usa o
+  // SALÁRIO CONTRATUAL VIGENTE EM DEZEMBRO (2.800,00 pós-reajuste).
+  {
+    const m = calc2({
+      admissaoYmd: '2026-01-01',
+      anoReferencia: 2026,
+      salarioDezembro: 2800,
+      avos: 12,
+      corteVariaveis: { mes: 11, ano: 2026 },
+      variaveis: [vcomp(1, 120, 12)],
+    })
+    push(
+      'B1-Y reajuste no ano: fixa usa o salário de dezembro (12 avos × 2.800/12 = 2.800,00)',
+      `fixa=${fmt(m.rubricas.fixaCentavos)} salarioDezembro=${fmt(m.salarioDezembroCentavos)}`,
+      m.rubricas.fixaCentavos === cent(2800) && m.salarioDezembroCentavos === cent(2800),
+    )
+  }
+
+  // B1-Z — competência AUSENTE na 2ª parcela → pendência e NÃO definitivo;
+  // competência válida com variáveis ZERO reais entra na soma com zero e o
+  // resultado segue definitivo (dezembro NÃO é exigido para a 2ª parcela).
+  {
+    const ausente = calc2({
+      ...nayara2,
+      variaveis: [vcomp(9, 0, 0), vcomp(10, 260, 50)], // nov/2026 AUSENTE
+    })
+    push(
+      'B1-Z nov ausente → pendência e não definitivo; zero real integra e segue definitivo',
+      `pendências=${ausente.pendencias.length} 1ª=${ausente.pendencias[0]?.competencia} definitivo=${ausente.definitivo} comissões=${fmt(ausente.totais.comissaoCentavos)}`,
+      ausente.definitivo === false &&
+        ausente.pendencias.length === 1 &&
+        ausente.pendencias[0].competencia === '2026-11' &&
+        ausente.totais.comissaoCentavos === cent(260),
+    )
+  }
+
+  // B1-AA — ajuste posterior NEGATIVO: dezembro abaixo da média → diferenças
+  // negativas (a devolver), reportadas sem cobrança/compensação automática.
+  // Comissões: 11 × 100 + 50 = 1.150 → 1.150/12 = 95,8333 → 95,83 (−4,17).
+  // DSR: 11 × 10 + 5 = 115 → 115/12 = 9,5833 → 9,58 (−0,42). Ajuste −4,59.
+  {
+    const m = calcAj({
+      anoReferencia: 2026,
+      variaveis: [
+        vcomp(1, 100, 10),
+        vcomp(2, 100, 10),
+        vcomp(3, 100, 10),
+        vcomp(4, 100, 10),
+        vcomp(5, 100, 10),
+        vcomp(6, 100, 10),
+        vcomp(7, 100, 10),
+        vcomp(8, 100, 10),
+        vcomp(9, 100, 10),
+        vcomp(10, 100, 10),
+        vcomp(11, 100, 10),
+        vcomp(12, 50, 5),
+      ],
+      comissoesAnteriores: { somaAteNovembro: 1100, divisor: 11, reflexoApurado: 100 },
+      dsrAnteriores: { somaAteNovembro: 110, divisor: 11, reflexoApurado: 10 },
+    })
+    push(
+      'B1-AA ajuste posterior negativo: definitivos 95,83 e 9,58; diferenças −4,17 e −0,42; ajuste −4,59',
+      `revisados=${fmt(m.reflexosRevisados.comissao.reflexoCentavos)} e ${fmt(m.reflexosRevisados.dsr.reflexoCentavos)} ` +
+        `diferenças=${m.diferencas.comissaoCentavos}ct e ${m.diferencas.dsrCentavos}ct ajuste=${m.ajusteBrutoCentavos}ct`,
+      m.reflexosRevisados.comissao.reflexoCentavos === cent(95.83) &&
+        m.reflexosRevisados.dsr.reflexoCentavos === cent(9.58) &&
+        m.diferencas.comissaoCentavos === -417 &&
+        m.diferencas.dsrCentavos === -42 &&
+        m.ajusteBrutoCentavos === -459 &&
+        m.definitivo === true,
+    )
+  }
+
+  // B1-AB — dezembro SEM informações (pendência, ajuste não definitivo)
+  // VERSUS dezembro com variáveis ZERO reais (informado; zero entra na soma;
+  // a pendência aqui vem das competências jan–out ausentes, não de dezembro).
+  {
+    const semDez = calcAj({
+      anoReferencia: 2026,
+      variaveis: [vcomp(1, 100, 10), vcomp(2, 100, 10)],
+      comissoesAnteriores: { somaAteNovembro: 200, divisor: 11, reflexoApurado: 18.18 },
+      dsrAnteriores: { somaAteNovembro: 20, divisor: 11, reflexoApurado: 1.82 },
+    })
+    const dezZero = calcAj({
+      anoReferencia: 2026,
+      variaveis: [vcomp(1, 100, 10), vcomp(2, 100, 10), vcomp(12, 0, 0)],
+      comissoesAnteriores: { somaAteNovembro: 200, divisor: 11, reflexoApurado: 18.18 },
+      dsrAnteriores: { somaAteNovembro: 20, divisor: 11, reflexoApurado: 1.82 },
+    })
+    push(
+      'B1-AB dezembro ausente → pendência/não definitivo; dezembro com zero real → informado/definitivo',
+      `semDez: def=${semDez.definitivo} dezInformado=${semDez.dezembroInformado} | dezZero: def=${dezZero.definitivo} dezInformado=${dezZero.dezembroInformado} dezZero=${dezZero.dezembroComVariavelZero}`,
+      semDez.definitivo === false &&
+        semDez.dezembroInformado === false &&
+        semDez.pendencias.some((p) => p.competencia === '2026-12') &&
+        dezZero.dezembroInformado === true &&
+        dezZero.dezembroComVariavelZero === true &&
+        dezZero.reflexosRevisados.comissao.reflexoCentavos === 1667 && // 200 ÷ 12 = 16,6667 → 16,67
+        dezZero.reflexosRevisados.dsr.reflexoCentavos === 167, // 20 ÷ 12 = 1,6667 → 1,67
     )
   }
 

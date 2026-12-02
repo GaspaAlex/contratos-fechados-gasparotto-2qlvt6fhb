@@ -149,8 +149,9 @@ export function validarPagamento13o(
  *    precisão plena (fração exata em aritmética inteira/BigInt) e só as
  *    rubricas finais são arredondadas.
  *  - MEMÓRIA DE CÁLCULO devolvida no resultado (ver MemoriaPrimeiraParcela).
- *  - NÃO implementa nesta etapa: 2ª parcela, ajuste posterior, INSS/IRRF,
- *    interface, persistência nem recibos.
+ *  - NÃO implementa nesta etapa: INSS/IRRF, interface, persistência nem
+ *    recibos. A SEGUNDA PARCELA (Método B) e o AJUSTE POSTERIOR das variáveis
+ *    de dezembro foram acrescentados na Build B1b, no fim deste arquivo.
  */
 
 /** Dias mínimos de vínculo no mês para o mês contar como avo. */
@@ -626,6 +627,613 @@ export function calcularPrimeiraParcela13o(
     pendencias,
     rubricas: { fixaCentavos, comissaoCentavos, dsrCentavos },
     totalPrimeiraParcelaCentavos: totalCentavos,
+  }
+  return { ok: true, erro: null, memoria }
+}
+
+/* ========================================================================
+ * BUILD B1b — SEGUNDA PARCELA (Método B, arts. 76 e 77 do Decreto
+ * 10.854/2021) e AJUSTE POSTERIOR DAS VARIÁVEIS DE DEZEMBRO
+ * ========================================================================
+ * Continuação PURA do motor (sem banco, sem interface, sem persistência):
+ *
+ *  - PARTE FIXA da 2ª parcela = ARRED(salário contratual de DEZEMBRO ×
+ *    avos ÷ 12; 2) — fator de 12 (NÃO 24; aqui NÃO se aplica o fator de 50%
+ *    da primeira parcela).
+ *  - REFLEXO DAS VARIÁVEIS = ARRED(soma até NOVEMBRO ÷ 11; 2), rubrica por
+ *    rubrica (comissões e DSR separadas). O divisor 11 é FIXO — não varia
+ *    com a quantidade de competências trabalhadas. Os reflexos NÃO são
+ *    multiplicados por avos/12.
+ *  - 13º BRUTO = soma das três rubricas JÁ arredondadas.
+ *  - SALDO BRUTO da 2ª parcela = 13º bruto menos os adiantamentos
+ *    efetivamente pagos (informados por parâmetro, sem duplicidade) — pode
+ *    ser positivo, zero ou NEGATIVO; o motor não gera pagamento, cobrança
+ *    nem compensação automática: apenas reporta o valor.
+ *  - COMPETÊNCIAS: a janela considera o vínculo (admissão em diante, até
+ *    novembro do ano de referência); competência válida com variável ZERO
+ *    entra na soma com zero; competência AUSENTE/insuficiente é PENDÊNCIA
+ *    e marca o resultado como NÃO definitivo (definitivo = false). Dezembro
+ *    NÃO é exigido para calcular a 2ª parcela. Rubricas não remuneratórias
+ *    e registros anteriores à admissão não entram (a origem dos dados
+ *    filtra; o motor recusa valor negativo).
+ *  - AJUSTE POSTERIOR (função independente, após incluir as variáveis de
+ *    dezembro): reflexo definitivo = ARRED(soma ANUAL ÷ 12; 2); diferença
+ *    de cada rubrica = definitivo − apurado no fechamento de novembro
+ *    (valores ANTERIORES informados por parâmetro — nada é reconstruído de
+ *    dados que possam ter mudado); ajuste bruto = soma das diferenças. A
+ *    PARTE FIXA é preservada (não entra no ajuste). Dezembro com variáveis
+ *    ZERO é distinto de dezembro AINDA NÃO preenchido (pendência, não
+ *    definitivo). Correções posteriores de salário/avos são situação
+ *    distinta, fora do escopo desta função. Nada altera cálculos históricos.
+ *  - MEMÓRIA DE CÁLCULO completa devolvida em ambos (ver interfaces).
+ *  - Continua FORA do escopo: INSS/IRRF, Método A, interface, migrations,
+ *    persistência e recibos.
+ */
+
+/** Divisor do fator da parte fixa da segunda parcela (avos ÷ 12). */
+export const DIVISOR_AVOS_SEGUNDA_PARCELA = 12
+
+/** Divisor fixo do reflexo das variáveis na segunda parcela (arts. 76/77). */
+export const DIVISOR_REFLEXO_SEGUNDA_PARCELA = 11
+
+/** Adiantamento efetivamente pago a deduzir do 13º bruto (reais). */
+export interface Adiantamento13o {
+  /** Rótulo livre (ex.: 'Adiantamento 1ª parcela') — não influencia o valor. */
+  descricao: string
+  valor: number
+}
+
+export interface EntradaSegundaParcela {
+  /** Data de início do vínculo (Cadastro Funcional), YYYY-MM-DD. */
+  admissaoYmd: string
+  /** Ano do 13º calculado. */
+  anoReferencia: number
+  /** Salário contratual VIGENTE EM DEZEMBRO (reais). */
+  salarioDezembro: number
+  /** Quantidade de avos devidos no ano de referência (0..12). */
+  avos: number
+  /** Competência de corte da janela das variáveis (normalmente nov/ano). */
+  corteVariaveis: { mes: number; ano: number }
+  /** Variáveis por competência (comissões e DSR, reais; só remuneratórias). */
+  variaveis: VariavelCompetencia[]
+  /** Adiantamentos efetivamente pagos (sem duplicidade — quem chama garante). */
+  adiantamentos?: Adiantamento13o[] | null
+}
+
+/** Competência da janela da 2ª parcela (incluída ou pendente). */
+export interface CompetenciaSegundaParcela {
+  competencia: string // YYYY-MM
+  status: 'incluida' | 'pendente'
+  comissaoCentavos: number | null
+  dsrCentavos: number | null
+  motivoPendencia?: string
+}
+
+/** Memória de cálculo completa da segunda parcela. */
+export interface MemoriaSegundaParcela {
+  admissaoUtilizada: string
+  anoReferencia: number
+  avosDevidos: number
+  criterioAvosDescricao: string
+  salarioDezembroCentavos: number
+  janelaVariaveis: { inicio: string; fim: string }
+  competencias: CompetenciaSegundaParcela[]
+  /** Totais das variáveis consideradas (competências válidas). */
+  totais: { comissaoCentavos: number; dsrCentavos: number; competenciasConsideradas: number }
+  /** Divisores aplicados (fixa ÷12, variáveis ÷11 — fixo por lei). */
+  divisores: { fixa: number; reflexoVariaveis: number }
+  rubricas: { fixaCentavos: number; comissaoCentavos: number; dsrCentavos: number }
+  decimoTerceiroBrutoCentavos: number
+  adiantamentosDeduzidos: Array<{ descricao: string; valorCentavos: number }>
+  totalAdiantamentosCentavos: number
+  saldoBrutoCentavos: number
+  /** false quando houver pendência (competência ausente/insuficiente). */
+  definitivo: boolean
+  pendencias: Array<{ competencia: string; motivo: string }>
+}
+
+export type ResultadoSegundaParcela =
+  | { ok: true; erro: null; memoria: MemoriaSegundaParcela }
+  | { ok: false; erro: string; memoria: null }
+
+/**
+ * Núcleo do motor da SEGUNDA PARCELA (Método B). Tudo por parâmetro; não
+ * muta nada, não toca no banco e não exige o contracheque de dezembro.
+ */
+export function calcularSegundaParcela13o(entrada: EntradaSegundaParcela): ResultadoSegundaParcela {
+  if (entrada === null || typeof entrada !== 'object') {
+    return { ok: false, erro: 'Entrada ausente ou inválida.', memoria: null }
+  }
+
+  // Admissão (mesmo formato da primeira parcela).
+  const admissaoStr = String(entrada.admissaoYmd ?? '').trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(admissaoStr)) {
+    return {
+      ok: false,
+      erro: 'Data de admissão inválida: informe a data de início do vínculo (AAAA-MM-DD).',
+      memoria: null,
+    }
+  }
+  const [adAno, adMes, adDia] = admissaoStr.split('-').map(Number)
+  if (adMes < 1 || adMes > 12 || adDia < 1 || adDia > 31) {
+    return {
+      ok: false,
+      erro: 'Data de admissão inválida: mês ou dia fora do calendário.',
+      memoria: null,
+    }
+  }
+  const admissao = { ano: adAno, mes: adMes, dia: adDia }
+
+  // Ano de referência.
+  const ano = entrada.anoReferencia
+  if (typeof ano !== 'number' || !Number.isInteger(ano) || ano < 1900 || ano > 2999) {
+    return { ok: false, erro: 'Ano de referência inválido.', memoria: null }
+  }
+  if (admissao.ano > ano) {
+    return {
+      ok: false,
+      erro: `Sem vínculo no ano de referência: a admissão (${admissaoStr}) é posterior a ${ano}.`,
+      memoria: null,
+    }
+  }
+
+  // Salário contratual de dezembro.
+  const salario = entrada.salarioDezembro
+  if (typeof salario !== 'number' || !Number.isFinite(salario) || salario <= 0) {
+    return {
+      ok: false,
+      erro: 'Salário contratual de dezembro ausente ou inválido (maior que zero).',
+      memoria: null,
+    }
+  }
+  const salarioDezCentavos = Math.round(salario * 100)
+
+  // Avos devidos no ano de referência.
+  const avos = entrada.avos
+  if (typeof avos !== 'number' || !Number.isInteger(avos) || avos < 0 || avos > 12) {
+    return { ok: false, erro: 'Avos inválidos: informe de 0 a 12 avos.', memoria: null }
+  }
+
+  // Corte da janela das variáveis (normalmente nov/ano).
+  const corte = entrada.corteVariaveis
+  if (
+    !corte ||
+    typeof corte.mes !== 'number' ||
+    corte.mes < 1 ||
+    corte.mes > 12 ||
+    typeof corte.ano !== 'number' ||
+    !Number.isInteger(corte.ano)
+  ) {
+    return { ok: false, erro: 'Competência de corte das variáveis inválida.', memoria: null }
+  }
+
+  // Variáveis (mesma validação da primeira parcela: 0 = zero real).
+  const lista = Array.isArray(entrada.variaveis) ? entrada.variaveis : []
+  const porCompetencia = new Map<
+    string,
+    { comissaoCentavos: number; dsrCentavos: number; insuficiente: boolean }
+  >()
+  for (const v of lista) {
+    if (!v || typeof v !== 'object') {
+      return { ok: false, erro: 'Variável de competência inválida.', memoria: null }
+    }
+    if (
+      typeof v.mes !== 'number' ||
+      v.mes < 1 ||
+      v.mes > 12 ||
+      typeof v.ano !== 'number' ||
+      !Number.isInteger(v.ano)
+    ) {
+      return {
+        ok: false,
+        erro: `Variável com competência inválida (${comp(v?.mes ?? 0, v?.ano ?? 0)}).`,
+        memoria: null,
+      }
+    }
+    for (const [campo, valor] of [
+      ['comissao', v.comissao],
+      ['dsr', v.dsr],
+    ] as const) {
+      if (typeof valor !== 'number' || !Number.isFinite(valor) || valor < 0) {
+        return {
+          ok: false,
+          erro: `Variável de ${comp(v.mes, v.ano)} com ${campo} inválido: informe um valor maior ou igual a zero.`,
+          memoria: null,
+        }
+      }
+    }
+    porCompetencia.set(comp(v.mes, v.ano), {
+      comissaoCentavos: Math.round(v.comissao * 100),
+      dsrCentavos: Math.round(v.dsr * 100),
+      insuficiente: v.insuficiente === true,
+    })
+  }
+
+  // Adiantamentos efetivamente pagos (sem duplicidade — validação da entrada).
+  const adiCentavos: Array<{ descricao: string; valorCentavos: number }> = []
+  const listaAdi = Array.isArray(entrada.adiantamentos) ? entrada.adiantamentos : []
+  for (const a of listaAdi) {
+    if (!a || typeof a !== 'object') {
+      return { ok: false, erro: 'Adiantamento inválido.', memoria: null }
+    }
+    if (typeof a.valor !== 'number' || !Number.isFinite(a.valor) || a.valor < 0) {
+      return {
+        ok: false,
+        erro: `Adiantamento "${String(a.descricao ?? '')}" com valor inválido (maior ou igual a zero).`,
+        memoria: null,
+      }
+    }
+    adiCentavos.push({
+      descricao: String(a.descricao ?? ''),
+      valorCentavos: Math.round(a.valor * 100),
+    })
+  }
+
+  // ---- JANELA DAS VARIÁVEIS: da admissão até o corte (normalmente nov) ----
+  const competencias: CompetenciaSegundaParcela[] = []
+  const pendencias: Array<{ competencia: string; motivo: string }> = []
+  let totalComissao = 0n
+  let totalDsr = 0n
+  let consideradas = 0
+  let [aM, mM] = [admissao.ano, admissao.mes]
+  let guard = 0
+  while ((aM < corte.ano || (aM === corte.ano && mM <= corte.mes)) && guard < 1200) {
+    const chave = comp(mM, aM)
+    const v = porCompetencia.get(chave)
+    if (!v) {
+      const motivo = 'Competência ausente (sem lançamento de variável) — cálculo não definitivo.'
+      competencias.push({
+        competencia: chave,
+        status: 'pendente',
+        comissaoCentavos: null,
+        dsrCentavos: null,
+        motivoPendencia: motivo,
+      })
+      pendencias.push({ competencia: chave, motivo })
+    } else if (v.insuficiente) {
+      const motivo = 'Competência com dados insuficientes — cálculo não definitivo.'
+      competencias.push({
+        competencia: chave,
+        status: 'pendente',
+        comissaoCentavos: null,
+        dsrCentavos: null,
+        motivoPendencia: motivo,
+      })
+      pendencias.push({ competencia: chave, motivo })
+    } else {
+      // Competência válida: entra na soma (zero informado = zero real).
+      competencias.push({
+        competencia: chave,
+        status: 'incluida',
+        comissaoCentavos: v.comissaoCentavos,
+        dsrCentavos: v.dsrCentavos,
+      })
+      totalComissao += BigInt(v.comissaoCentavos)
+      totalDsr += BigInt(v.dsrCentavos)
+      consideradas++
+    }
+    if (mM === 12) {
+      aM++
+      mM = 1
+    } else {
+      mM++
+    }
+    guard++
+  }
+
+  // ---- RUBRICAS (ARRED estilo Excel, rubrica por rubrica) ----------------
+  const denFixa = BigInt(DIVISOR_AVOS_SEGUNDA_PARCELA)
+  const fixaCentavos = Number(halfUp(BigInt(salarioDezCentavos) * BigInt(avos), denFixa))
+  const denReflexo = BigInt(DIVISOR_REFLEXO_SEGUNDA_PARCELA)
+  const comissaoCentavos = Number(halfUp(totalComissao, denReflexo))
+  const dsrCentavos = Number(halfUp(totalDsr, denReflexo))
+  const brutoCentavos = fixaCentavos + comissaoCentavos + dsrCentavos
+
+  // ---- ADIANTAMENTOS E SALDO (positivo, zero ou negativo) ----------------
+  const totalAdiantamentos = adiCentavos.reduce((s, a) => s + a.valorCentavos, 0)
+  const saldoCentavos = brutoCentavos - totalAdiantamentos
+
+  const memoria: MemoriaSegundaParcela = {
+    admissaoUtilizada: admissaoStr,
+    anoReferencia: ano,
+    avosDevidos: avos,
+    criterioAvosDescricao:
+      'Avos devidos no ano de referência informados por parâmetro ' +
+      '(admissão do Cadastro Funcional, salário vigente em dezembro).',
+    salarioDezembroCentavos: salarioDezCentavos,
+    janelaVariaveis: {
+      inicio: comp(admissao.mes, admissao.ano),
+      fim: comp(corte.mes, corte.ano),
+    },
+    competencias,
+    totais: {
+      comissaoCentavos: Number(totalComissao),
+      dsrCentavos: Number(totalDsr),
+      competenciasConsideradas: consideradas,
+    },
+    divisores: {
+      fixa: DIVISOR_AVOS_SEGUNDA_PARCELA,
+      reflexoVariaveis: DIVISOR_REFLEXO_SEGUNDA_PARCELA,
+    },
+    rubricas: { fixaCentavos, comissaoCentavos, dsrCentavos },
+    decimoTerceiroBrutoCentavos: brutoCentavos,
+    adiantamentosDeduzidos: adiCentavos,
+    totalAdiantamentosCentavos: totalAdiantamentos,
+    saldoBrutoCentavos: saldoCentavos,
+    definitivo: pendencias.length === 0,
+    pendencias,
+  }
+  return { ok: true, erro: null, memoria }
+}
+
+/* ---- AJUSTE POSTERIOR DAS VARIÁVEIS DE DEZEMBRO ------------------------- */
+
+/** Fechamento anterior (2ª parcela) de UMA rubrica variável, em reais. */
+export interface ReflexoApuradoAnterior {
+  /** Soma das variáveis considerada no fechamento (jan–nov), em reais. */
+  somaAteNovembro: number
+  /** Divisor usado no fechamento (fixo por lei = 11). */
+  divisor: number
+  /** Reflexo já pago, arredondado, em reais. */
+  reflexoApurado: number
+}
+
+export interface EntradaAjustePosterior {
+  /** Ano do 13º calculado (metadado da memória). */
+  anoReferencia: number
+  /**
+   * Data de início do vínculo (opcional, YYYY-MM-DD): quando informada,
+   * competências ANTERIORES à admissão são EXCLUÍDAS da revisão (não são
+   * pendência nem entram na soma — não são devidas). Omitida, o ano inteiro
+   * é revisado.
+   */
+  admissaoYmd?: string | null
+  /** Variáveis ANUAIS por competência, DEZEMBRO INCLUÍDO (reais). */
+  variaveis: VariavelCompetencia[]
+  /** Fechamento anterior das comissões (referência por parâmetro). */
+  comissoesAnteriores: ReflexoApuradoAnterior
+  /** Fechamento anterior do DSR (referência por parâmetro). */
+  dsrAnteriores: ReflexoApuradoAnterior
+}
+
+/** Memória do ajuste posterior das variáveis de dezembro. */
+export interface MemoriaAjustePosterior {
+  anoReferencia: number
+  dezembroInformado: boolean
+  dezembroComVariavelZero: boolean
+  /** Somas anuais (jan–dez) das variáveis informadas. */
+  totaisAnuais: { comissaoCentavos: number; dsrCentavos: number }
+  competenciasConsideradas: number
+  pendencias: Array<{ competencia: string; motivo: string }>
+  reflexosAnteriores: {
+    comissao: { somaCentavos: number; divisor: number; reflexoCentavos: number }
+    dsr: { somaCentavos: number; divisor: number; reflexoCentavos: number }
+  }
+  reflexosRevisados: {
+    comissao: { somaCentavos: number; divisor: number; reflexoCentavos: number }
+    dsr: { somaCentavos: number; divisor: number; reflexoCentavos: number }
+  }
+  diferencas: { comissaoCentavos: number; dsrCentavos: number }
+  /** Ajuste bruto = soma das diferenças (positivo, zero ou negativo). */
+  ajusteBrutoCentavos: number
+  /** false quando houver pendência (dezembro ausente/insuficiente). */
+  definitivo: boolean
+}
+
+export type ResultadoAjustePosterior =
+  | { ok: true; erro: null; memoria: MemoriaAjustePosterior }
+  | { ok: false; erro: string; memoria: null }
+
+/**
+ * AJUSTE POSTERIOR: função independente de revisão, rodada APÓS incluir as
+ * variáveis de dezembro. O reflexo definitivo de cada rubrica variável é
+ * ARRED(soma anual ÷ 12; 2); a diferença é definitivo − fechamento anterior
+ * (informado por parâmetro, NUNCA reconstruído de dados que possam ter
+ * mudado). A parte fixa é preservada (não entra no ajuste). Não altera
+ * pagamentos nem cálculos históricos — apenas reporta o ajuste.
+ */
+export function calcularAjustePosterior13o(
+  entrada: EntradaAjustePosterior,
+): ResultadoAjustePosterior {
+  if (entrada === null || typeof entrada !== 'object') {
+    return { ok: false, erro: 'Entrada ausente ou inválida.', memoria: null }
+  }
+
+  const ano = entrada.anoReferencia
+  if (typeof ano !== 'number' || !Number.isInteger(ano) || ano < 1900 || ano > 2999) {
+    return { ok: false, erro: 'Ano de referência inválido.', memoria: null }
+  }
+
+  // Validação das fechamentos anteriores (referência por parâmetro).
+  const lerAnterior = (rotulo: string, a: ReflexoApuradoAnterior | undefined) => {
+    if (
+      !a ||
+      typeof a !== 'object' ||
+      typeof a.somaAteNovembro !== 'number' ||
+      !Number.isFinite(a.somaAteNovembro) ||
+      a.somaAteNovembro < 0 ||
+      typeof a.divisor !== 'number' ||
+      !Number.isInteger(a.divisor) ||
+      a.divisor <= 0 ||
+      typeof a.reflexoApurado !== 'number' ||
+      !Number.isFinite(a.reflexoApurado) ||
+      a.reflexoApurado < 0
+    ) {
+      return null
+    }
+    return {
+      somaCentavos: Math.round(a.somaAteNovembro * 100),
+      divisor: a.divisor,
+      reflexoCentavos: Math.round(a.reflexoApurado * 100),
+      rotulo,
+    }
+  }
+  const antCom = lerAnterior('comissões', entrada.comissoesAnteriores)
+  if (!antCom) {
+    return {
+      ok: false,
+      erro: 'Fechamento anterior das comissões inválido ou ausente: informe soma até novembro, divisor e reflexo apurado.',
+      memoria: null,
+    }
+  }
+  const antDsr = lerAnterior('DSR', entrada.dsrAnteriores)
+  if (!antDsr) {
+    return {
+      ok: false,
+      erro: 'Fechamento anterior do DSR inválido ou ausente: informe soma até novembro, divisor e reflexo apurado.',
+      memoria: null,
+    }
+  }
+
+  // Variáveis anuais (dezembro incluído) — mesma validação do motor.
+  const lista = Array.isArray(entrada.variaveis) ? entrada.variaveis : []
+  const porCompetencia = new Map<
+    string,
+    { comissaoCentavos: number; dsrCentavos: number; insuficiente: boolean }
+  >()
+  for (const v of lista) {
+    if (!v || typeof v !== 'object') {
+      return { ok: false, erro: 'Variável de competência inválida.', memoria: null }
+    }
+    if (
+      typeof v.mes !== 'number' ||
+      v.mes < 1 ||
+      v.mes > 12 ||
+      typeof v.ano !== 'number' ||
+      !Number.isInteger(v.ano) ||
+      v.ano !== ano
+    ) {
+      return {
+        ok: false,
+        erro: `Variável com competência inválida para ${ano} (${comp(v?.mes ?? 0, v?.ano ?? 0)}).`,
+        memoria: null,
+      }
+    }
+    for (const [campo, valor] of [
+      ['comissao', v.comissao],
+      ['dsr', v.dsr],
+    ] as const) {
+      if (typeof valor !== 'number' || !Number.isFinite(valor) || valor < 0) {
+        return {
+          ok: false,
+          erro: `Variável de ${comp(v.mes, v.ano)} com ${campo} inválido: informe um valor maior ou igual a zero.`,
+          memoria: null,
+        }
+      }
+    }
+    porCompetencia.set(comp(v.mes, v.ano), {
+      comissaoCentavos: Math.round(v.comissao * 100),
+      dsrCentavos: Math.round(v.dsr * 100),
+      insuficiente: v.insuficiente === true,
+    })
+  }
+
+  // Admissão opcional (mesmo contrato da 2ª parcela): informada, competências
+  // ANTERIORES ao vínculo são excluídas da revisão (não são pendência nem
+  // entram na soma — não são devidas).
+  let admissao: { ano: number; mes: number } | null = null
+  const admissaoStr = String(entrada.admissaoYmd ?? '').trim()
+  if (admissaoStr) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(admissaoStr)) {
+      return {
+        ok: false,
+        erro: 'Data de admissão inválida: informe o início do vínculo (AAAA-MM-DD) ou omita o campo.',
+        memoria: null,
+      }
+    }
+    const [adAno, adMes] = admissaoStr.split('-').map(Number)
+    if (adMes < 1 || adMes > 12) {
+      return {
+        ok: false,
+        erro: 'Data de admissão inválida: mês fora do calendário.',
+        memoria: null,
+      }
+    }
+    if (adAno > ano) {
+      return {
+        ok: false,
+        erro: `Sem vínculo no ano de referência: a admissão (${admissaoStr}) é posterior a ${ano}.`,
+        memoria: null,
+      }
+    }
+    admissao = { ano: adAno, mes: adMes }
+  }
+
+  // Janela fixa: jan–dez do ano de referência (soma ANUAL, 12 como divisor do
+  // reflexo definitivo). Competências ANTERIORES à admissão são excluídas;
+  // competências DENTRO do vínculo ausentes/insuficientes são PENDÊNCIA e não
+  // entram na soma (não são zero — quem informa já filtra o que não é devido).
+  const competenciasConsideradas: string[] = []
+  const pendencias: Array<{ competencia: string; motivo: string }> = []
+  let totalComissao = 0n
+  let totalDsr = 0n
+  for (let m = 1; m <= 12; m++) {
+    const chave = comp(m, ano)
+    if (admissao && (admissao.ano > ano || m < admissao.mes)) continue // fora do vínculo
+    const v = porCompetencia.get(chave)
+    if (!v) {
+      pendencias.push({
+        competencia: chave,
+        motivo: 'Competência ausente (sem lançamento de variável) — ajuste não definitivo.',
+      })
+    } else if (v.insuficiente) {
+      pendencias.push({
+        competencia: chave,
+        motivo: 'Competência com dados insuficientes — ajuste não definitivo.',
+      })
+    } else {
+      totalComissao += BigInt(v.comissaoCentavos)
+      totalDsr += BigInt(v.dsrCentavos)
+      competenciasConsideradas.push(chave)
+    }
+  }
+
+  // Dezembro com variáveis ZERO é distinto de dezembro NÃO informado.
+  const dez = porCompetencia.get(comp(12, ano))
+  const dezembroInformado = !!dez && !dez.insuficiente
+  const dezembroComVariavelZero =
+    dezembroInformado && dez!.comissaoCentavos === 0 && dez!.dsrCentavos === 0
+
+  // Reflexos definitivos: ARRED(soma anual ÷ 12; 2).
+  const denDef = BigInt(12)
+  const reflexoComRev = Number(halfUp(totalComissao, denDef))
+  const reflexoDsrRev = Number(halfUp(totalDsr, denDef))
+
+  // Diferenças: definitivo − anterior (rubrica por rubrica).
+  const difCom = reflexoComRev - antCom.reflexoCentavos
+  const difDsr = reflexoDsrRev - antDsr.reflexoCentavos
+  const ajusteBruto = difCom + difDsr
+
+  const memoria: MemoriaAjustePosterior = {
+    anoReferencia: ano,
+    dezembroInformado,
+    dezembroComVariavelZero,
+    totaisAnuais: { comissaoCentavos: Number(totalComissao), dsrCentavos: Number(totalDsr) },
+    competenciasConsideradas: competenciasConsideradas.length,
+    pendencias,
+    reflexosAnteriores: {
+      comissao: {
+        somaCentavos: antCom.somaCentavos,
+        divisor: antCom.divisor,
+        reflexoCentavos: antCom.reflexoCentavos,
+      },
+      dsr: {
+        somaCentavos: antDsr.somaCentavos,
+        divisor: antDsr.divisor,
+        reflexoCentavos: antDsr.reflexoCentavos,
+      },
+    },
+    reflexosRevisados: {
+      comissao: {
+        somaCentavos: Number(totalComissao),
+        divisor: 12,
+        reflexoCentavos: reflexoComRev,
+      },
+      dsr: { somaCentavos: Number(totalDsr), divisor: 12, reflexoCentavos: reflexoDsrRev },
+    },
+    diferencas: { comissaoCentavos: difCom, dsrCentavos: difDsr },
+    ajusteBrutoCentavos: ajusteBruto,
+    definitivo: pendencias.length === 0,
   }
   return { ok: true, erro: null, memoria }
 }

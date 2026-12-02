@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-12-02T11:08:25.319Z",
+  "executadoEm": "2026-12-02T11:42:49.599Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -1595,6 +1595,78 @@
       "suite": "CONTRACHEQUES_B1",
       "cenario": "B1-P recusas: admissão posterior, salário zero, ajuste sem justificativa, adquiridos sem competência",
       "detalhe": "todas recusadas com erro explícito",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1",
+      "cenario": "B1-Q Kaique 2ª parcela: fixa 1.370,83 + comissões 138,18 + DSR 19,15 → bruto 1.528,16; adiant. 744,52 → saldo 783,64",
+      "detalhe": "fixa=1370.83 comissões=138.18 DSR=19.15 bruto=1528.16 adiantamentos=744.52 saldo=783.64 definitivo=true",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1",
+      "cenario": "B1-R Beatriz 2ª parcela: fixa 783,33 + comissões 216,82 + DSR 49,48 → bruto 1.049,63; adiant. 474,70 → saldo 574,93",
+      "detalhe": "fixa=783.33 comissões=216.82 DSR=49.48 bruto=1049.63 saldo=574.93",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1",
+      "cenario": "B1-S Nayara 2ª parcela: fixa 475,00 + comissões 123,64 + DSR 34,98 → bruto 633,62; adiant. 256,88 → saldo 376,74",
+      "detalhe": "fixa=475.00 comissões=123.64 DSR=34.98 bruto=633.62 saldo=376.74",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1",
+      "cenario": "B1-T Kaique ajuste posterior: definitivos 172,50 e 31,50; diferenças +34,32 e +12,35; ajuste bruto 46,67",
+      "detalhe": "revisados=172.50 e 31.50 diferenças=3432ct e 1235ct ajuste=4667ct definitivo=true",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1",
+      "cenario": "B1-U saldo zero (633,62 pago) e saldo negativo (−66,38) reportados sem compensação",
+      "detalhe": "saldoZero=0.00 saldoNegativo=-66.38",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1",
+      "cenario": "B1-V sem adiantamentos (saldo = bruto 1.049,63) e múltiplos somados (474,70 → saldo 574,93)",
+      "detalhe": "sem.adiantamentos=0.00 sem.saldo=1049.63 multi=474.70 saldo=574.93",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1",
+      "cenario": "B1-W ano completo 12 avos: fixa 2.000,00; reflexos 100,00 e 11,00 (divisor 11 fixo)",
+      "detalhe": "fixa=2000.00 comissões=100.00 DSR=11.00 bruto=2111.00 consideradas=2",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1",
+      "cenario": "B1-X admissão mar/2027 (genérico): fixa 2.583,33 + comissões 90,91 + DSR 9,09 → bruto 2.683,33",
+      "detalhe": "fixa=2583.33 comissões=90.91 DSR=9.09 bruto=2683.33",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1",
+      "cenario": "B1-Y reajuste no ano: fixa usa o salário de dezembro (12 avos × 2.800/12 = 2.800,00)",
+      "detalhe": "fixa=2800.00 salarioDezembro=2800.00",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1",
+      "cenario": "B1-Z nov ausente → pendência e não definitivo; zero real integra e segue definitivo",
+      "detalhe": "pendências=1 1ª=2026-11 definitivo=false comissões=260.00",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1",
+      "cenario": "B1-AA ajuste posterior negativo: definitivos 95,83 e 9,58; diferenças −4,17 e −0,42; ajuste −4,59",
+      "detalhe": "revisados=95.83 e 9.58 diferenças=-417ct e -42ct ajuste=-459ct",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1",
+      "cenario": "B1-AB dezembro ausente → pendência/não definitivo; dezembro com zero real → informado/definitivo",
+      "detalhe": "semDez: def=false dezInformado=false | dezZero: def=false dezInformado=true dezZero=true",
       "ok": true
     }
   ]
