@@ -64,6 +64,8 @@ const FILES = [
   'src/lib/ccFerias.ts',
   'src/lib/ccDecimoTerceiro.ts',
   'src/lib/ccDecimoTerceiro.cenarios.ts',
+  'src/lib/ccTributosDecimo.ts',
+  'src/lib/ccTributosDecimo.cenarios.ts',
 ]
 
 // Stub do cliente PocketBase: comissoes.ts importa 2 helpers puros de
@@ -147,7 +149,8 @@ import { runCenariosSalarioReferenciaManual } from './${OUT_NAME('src/lib/ccSala
 import { runCenariosSalarioReferenciaUI } from './${OUT_NAME('src/lib/ccSalarioReferenciaUI.cenarios.ts')}'
 import { runCenariosOrdemLancamentos } from './${OUT_NAME('src/lib/ccOrdemLancamentos.cenarios.ts')}'
 import { runCenariosDecimoTerceiro } from './${OUT_NAME('src/lib/ccDecimoTerceiro.cenarios.ts')}'
-
+import { runCenariosTributosDecimo } from './${OUT_NAME('src/lib/ccTributosDecimo.cenarios.ts')}'
+ 
 const falhas = []
 const resultados = []
 for (const [suite, run] of [ 
@@ -166,6 +169,7 @@ for (const [suite, run] of [
   ['CONTRACHEQUES_E2', runCenariosSalarioReferenciaUI],
   ['CONTRACHEQUES_F2', runCenariosOrdemLancamentos],
   ['CONTRACHEQUES_B1', runCenariosDecimoTerceiro],
+ ['CONTRACHEQUES_B1C', runCenariosTributosDecimo],
   ]) {
   let lista = []
   try {

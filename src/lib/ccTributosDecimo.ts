@@ -620,7 +620,6 @@ export function calcularTributosAjustePosterior13o(
   }
   for (const [campo, valor] of [
     ['decimoBrutoOriginal', entrada.decimoBrutoOriginal],
-    ['ajusteBruto', entrada.ajusteBruto],
     ['inssAnteriormenteRetido', entrada.inssAnteriormenteRetido],
     ['irrfAnteriormenteRetido', entrada.irrfAnteriormenteRetido],
   ] as const) {
@@ -630,6 +629,17 @@ export function calcularTributosAjustePosterior13o(
         erro: `Campo ${campo} ausente ou inválido (número maior ou igual a zero).`,
         memoria: null,
       }
+    }
+  }
+  // Ajuste bruto NEGATIVO é aceito (estorno/devolução de variáveis): o que
+  // não pode ser negativo é o 13º bruto INTEGRAL revisado (original + ajuste),
+  // validado adiante; diferenças e ajuste líquido negativos são apenas
+  // INFORMADOS (decisão homologada — sem cobrança/compensação automática).
+  if (typeof entrada.ajusteBruto !== 'number' || !Number.isFinite(entrada.ajusteBruto)) {
+    return {
+      ok: false,
+      erro: 'Campo ajusteBruto ausente ou inválido (número, inclusive negativo — estorno).',
+      memoria: null,
     }
   }
   if (

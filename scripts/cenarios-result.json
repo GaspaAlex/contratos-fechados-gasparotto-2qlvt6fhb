@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-12-02T12:25:18.797Z",
+  "executadoEm": "2026-12-02T13:08:38.906Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -1667,6 +1667,162 @@
       "suite": "CONTRACHEQUES_B1",
       "cenario": "B1-AB dezembro ausente → pendência/não definitivo; dezembro com zero real → informado/definitivo",
       "detalhe": "semDez: def=false dezInformado=false | dezZero: def=false dezInformado=true dezZero=true",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-A Kaique: INSS 114,61 (trunc. por faixa), IRRF 0 (simplificado, isento), saldo 669,03",
+      "detalhe": "INSS=114.61 IRRF=0.00 saldo=669.03 negativo=false definitivo=true",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-B Beatriz: INSS 78,72, IRRF 0, saldo líquido 496,21",
+      "detalhe": "INSS=78.72 IRRF=0.00 saldo=496.21",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-C Nayara: INSS 47,52, IRRF 0, saldo líquido 329,22",
+      "detalhe": "INSS=47.52 IRRF=0.00 saldo=329.22",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-D ajuste posterior Kaique (+46,67): INSS revisado 118,11, Δ +3,50, IRRF 0, líquido 43,17",
+      "detalhe": "ok=true revisado=1574.83 INSSrev=118.11 ΔINSS=3.50 ΔIRRF=0.00 líquido=43.17",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-E ajuste posterior NEGATIVO aceito (−150,00): ΔINSS −7,82 informada, líquido −142,18",
+      "detalhe": "ok=true erro=\"\" revisado=1850.00 ΔINSS=-7.82 ΔIRRF=0.00 líquido=-142.18 definitivo=true",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-F ajuste que zera/estoura o bruto revisado (100 − 200) segue recusado com erro explícito",
+      "detalhe": "ok=false erro=\"13º revisado negativo (ajuste maior que o bruto original) — verifique o ajuste informado.\"",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-G INSS progressivo truncado por faixa (10 bases, do limite ao teto)",
+      "detalhe": "todas as bases conferem",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-H memória INSS acima do teto: 4 faixas, última 57.697,92→57.697 (truncada), base cortada",
+      "detalhe": "faixas=4 última.base=412128 última.contrib=57697 truncada=true total=98807 baseTruncada=true teto=847555",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-I base zero → INSS zero, sem faixas",
+      "detalhe": "faixas=0 total=0 baseTruncada=false",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-J IRRF sem dependentes: 6.500→569,93; 6.900→717,79; 7.350→884,13 (redução linear → 0 na fronteira)",
+      "detalhe": "casos conferem",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-K fronteiras da redução: 5.000,00 limitada (312,89); 5.000,01 linear (312,89); 7.350,00 → 0; 7.350,01 sem redução",
+      "detalhe": "faixa1=ate-5000 calc=312.89 apl=312.89 irrf=0.00 | linear.calc=312.89 irrf=0.00 | fim.calc=0.00 irrf=884.13 | sem.faixa=sem antes=884.14 irrf=884.14",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-L redução limitada ao imposto apurado (nunca negativa): imposto 0 → aplicada 0",
+      "detalhe": "base=1821.60 isento=true calc=312.89 apl=0.00 limitada=true irrf=0.00",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-M deduções legais (801,27) vs simplificado (607,20): o mais benéfico vence, sem acumular",
+      "detalhe": "legais.criterio=legais legais.total=801.27 base=2298.73 irrf=0.00 | simpl.criterio=simplificado base=2492.80 antes=4.80 apl=4.80 irrf=0.00",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-N outras deduções (1.000,00) somam às legais: base 3.672,67, redução zera o imposto",
+      "detalhe": "criterio=legais total=1327.33 base=3672.67 antes=156.74 apl=156.74 limitada=true irrf=0.00",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-O base zero (simplificado iguala o bruto): isenta, IRRF 0, sem faixa",
+      "detalhe": "base=0.00 isento=true aliquota=null irrf=0.00",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-P saldo negativo (−113,90) mantém definitivo e indica saldoNegativo, sem pendência artificial",
+      "detalhe": "saldo=-113.90 negativo=true definitivo=true pendências=0",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-Q saldo zero (adiantamento 586,10 = bruto − INSS): definitivo, não negativo",
+      "detalhe": "saldo=0.00 negativo=false definitivo=true",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-R dados remuneratórios incompletos (NaN, negativo, ano fracionário) → recusa explícita",
+      "detalhe": "r1=\"13º bruto ausente ou inválido (dados remuneratórios incompletos): informe o valor integral do 13º (maior ou igual a zero).\" r2=\"13º bruto ausente ou inválido (dados remuneratórios incompletos): informe o valor integral do 13º (maior ou igual a zero).\" r3=\"Ano de referência inválido.\"",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-S 13º/2027 sem tabela 2027: pendência explícita, tributos/saldo null, não definitivo",
+      "detalhe": "tabela=null inss=null saldo=null definitivo=false pendência=\"Nenhuma tabela de tributos do 13º vigente para a competência…\"",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-T tabela futura (2027) por parâmetro: INSS 117,01 (7,2%), IRRF 0, saldo 666,63, definitivo",
+      "detalhe": "tabela=tributos-13o-2027-fixture INSS=110.02 IRRF=0.00 saldo=673.62 definitivo=true",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-U duas vigências coexistem: seleção por competência e histórico 2026 reproduzível",
+      "detalhe": "2026=114.61 2027=110.02 seleção=tributos-13o-2027-fixture",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-V memória de cálculo completa: base, competência, tabela, 2 faixas, deduções, critério, adiantamentos, saldo",
+      "detalhe": "base=2000.00 comp=2026-12 faixas=2 INSS=155.68 critério=simplificado adiant=744.52 saldo=1099.80",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-X composição: saldo = bruto − adiantamentos − INSS − IRRF (1.528,16−744,52−114,61−0 = 669,03)",
+      "detalhe": "saldo=669.03 esperado=669.03 inss=114.61 irrf=0.00",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-Y ajuste muda a faixa (2.000,00 → 2.500,00): INSS revisado 200,68, Δ +50,68, líquido 449,32",
+      "detalhe": "revisado=2500.00 INSSrev=200.68 faixas=2 ΔINSS=50.68 líquido=449.32",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-Z ajuste 2027 sem tabela: pendência explícita, líquido null, não definitivo",
+      "detalhe": "ok=true tabela=null líquido=null definitivo=false pendência=2027-12",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B1C",
+      "cenario": "B1C-W fração de centavo truncada na entrada (1.528,161 → base 152.816ct): mesmo INSS/saldo",
+      "detalhe": "base=1528.16 INSS=114.61 saldo=669.03",
       "ok": true
     }
   ]
