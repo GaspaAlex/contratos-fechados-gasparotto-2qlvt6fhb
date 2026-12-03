@@ -15,7 +15,7 @@ import {
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { carregarBase13o, type Base13o, type ResultadoBase13o } from '@/services/ccDecimoTerceiro'
 import type { ParticipanteResolvido } from '@/lib/ccParticipantes'
-import { formatarCentavos } from '@/lib/ccContracheque'
+import { formatarCentavos, mascaraCentavos, mascaraParaCentavos } from '@/lib/ccContracheque'
 import {
   comporPrimeiraParcela13o,
   comporSegundaParcela13oComTributos,
@@ -52,9 +52,9 @@ const MESES = [
 ]
 const ROTULOS: Record<ClassificacaoCompetencia, string> = {
   preenchida_com_variaveis: 'Preenchida com variáveis',
-  preenchida_sem_variaveis: 'Preenchida • zero real',
-  vazia: 'Contracheque vazio',
-  ausente: 'Contracheque ausente',
+  preenchida_sem_variaveis: 'Preenchida sem variáveis',
+  vazia: 'Aguardando preenchimento/conferência',
+  ausente: 'Contracheque não criado',
   anterior_admissao: 'Anterior ao vínculo',
   futura: 'Competência futura',
 }
@@ -72,12 +72,11 @@ const tom = (n: number | null | undefined) =>
       : n > 0
         ? 'text-emerald-700 dark:text-emerald-400'
         : 'text-foreground'
-/** Campo sem separador de milhares, vazio é ausência, zero explícito é zero. */
+// Máscara em centavos, seguindo o padrão dos contracheques mensais.
 function lerMoeda(texto: string): number | null {
-  const t = texto.trim()
-  if (!/^\d{1,12}(?:[,.]\d{1,2})?$/.test(t)) return null
-  const n = Number(t.replace(',', '.'))
-  return Number.isSafeInteger(Math.round(n * 100)) ? n : null
+  if (!texto.trim()) return null
+  const centavos = mascaraParaCentavos(texto)
+  return centavos !== null && Number.isSafeInteger(centavos) ? centavos / 100 : null
 }
 function lerInteiro(texto: string): number | null {
   if (!/^\d{1,3}$/.test(texto.trim())) return null
@@ -105,9 +104,14 @@ function Campo({
       <Input
         id={id}
         value={valor}
-        onChange={(e) => onChange(e.target.value)}
-        inputMode={inteiro ? 'numeric' : 'decimal'}
-        placeholder={placeholder ?? (inteiro ? '0' : '0,00')}
+        onChange={(e) => {
+          const texto = e.target.value
+          if (inteiro) onChange(texto)
+          else if (texto.replace(/\D/g, '').length <= 11 && /^[\dR$\s,.]*$/.test(texto))
+            onChange(mascaraCentavos(texto))
+        }}
+        inputMode="numeric"
+        placeholder={placeholder ?? (inteiro ? '0' : 'Informe o valor')}
         aria-invalid={invalido}
         aria-describedby={invalido ? `${id}-erro` : undefined}
       />
@@ -115,7 +119,7 @@ function Campo({
         <p id={`${id}-erro`} className="text-xs text-destructive">
           {inteiro
             ? 'Informe um inteiro não negativo.'
-            : 'Informe reais sem separador de milhares (ex.: 1234,56).'}
+            : 'Informe um valor monetário não negativo.'}
         </p>
       )}
     </div>
@@ -137,7 +141,9 @@ function Linha({
       className={`flex items-start justify-between gap-3 py-1.5 ${destaque ? 'border-t pt-3 font-semibold' : ''}`}
     >
       <span className="text-sm text-muted-foreground">{titulo}</span>
-      <span className={`text-right text-sm tabular-nums break-words min-w-0 ${className}`}>
+      <span
+        className={`text-right ${destaque ? 'text-lg' : 'text-sm'} tabular-nums break-words min-w-0 ${className}`}
+      >
         {valor}
       </span>
     </div>
@@ -175,15 +181,24 @@ function Pendencias({
   itens: Array<{ competencia: string | null; motivo: string; futura?: boolean }>
 }) {
   if (!itens.length) return null
-  const unicos = Array.from(new Map(itens.map((p) => [`${p.competencia}|${p.motivo}`, p])).values())
+  const unicos = Array.from(
+    new Map(
+      itens.map((p) => [
+        `${p.competencia}|${p.motivo.replace(/ \(sem registro em cc_contracheques\)/g, '')}`,
+        p,
+      ]),
+    ).values(),
+  )
   return (
     <Aviso>
       <p className="font-medium">Pendências e informações do cálculo</p>
       <ul className="list-disc pl-4 space-y-1">
         {unicos.map((p) => (
-          <li key={`${p.competencia}|${p.motivo}`}>
+          <li
+            key={`${p.competencia}|${p.motivo.replace(/ \(sem registro em cc_contracheques\)/g, '')}`}
+          >
             {p.competencia ? `${compBR(p.competencia)} — ` : ''}
-            {p.motivo}
+            {p.motivo.replace(/ \(sem registro em cc_contracheques\)/g, '')}
             {p.futura ? ' (futura, não atrasada)' : ''}
           </li>
         ))}
@@ -205,7 +220,7 @@ function Memoria({
           type="button"
           variant="ghost"
           size="sm"
-          className="w-full justify-between px-1 text-[#C9922A]"
+          className="w-full justify-between px-1 text-[#C9922A] hover:bg-muted hover:text-[#C9922A]"
         >
           {titulo}
           <ChevronDown className="h-4 w-4" aria-hidden />
@@ -430,7 +445,18 @@ function Simulacao({
           <Memoria titulo="Consultar as 12 competências">
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {classificacao.classificacao?.competencias.map((c) => (
-                <div key={c.competencia} className="rounded-md border p-2 text-xs">
+                <div
+                  key={c.competencia}
+                  className={`rounded-md border p-2 text-xs ${
+                    c.classificacao === 'preenchida_com_variaveis' ||
+                    c.classificacao === 'preenchida_sem_variaveis'
+                      ? 'border-emerald-500/25 bg-emerald-500/5'
+                      : c.pendenciaExigivel &&
+                          !(c.mes === 12 && base.dataReferenciaYmd < `${base.ano}-12-31`)
+                        ? 'border-amber-500/30 bg-amber-500/5'
+                        : 'bg-muted/30'
+                  }`}
+                >
                   <p className="font-medium">
                     {MESES[c.mes - 1]} · {ROTULOS[c.classificacao]}
                   </p>
@@ -440,9 +466,14 @@ function Simulacao({
                       Comissão {reais(c.comissao)} · DSR {reais(c.dsr)}
                     </p>
                   )}
-                  {c.pendenciaExigivel && (
-                    <p className="text-amber-700 dark:text-amber-300">Pendência exigível</p>
-                  )}
+                  {c.pendenciaExigivel &&
+                    (c.mes === 12 && base.dataReferenciaYmd < `${base.ano}-12-31` ? (
+                      <p className="text-muted-foreground">Aguardando fechamento de dezembro</p>
+                    ) : (
+                      <p className="text-amber-700 dark:text-amber-300">
+                        Variáveis não confirmadas
+                      </p>
+                    ))}
                 </div>
               ))}
             </div>
@@ -451,28 +482,30 @@ function Simulacao({
       </Card>
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Premissas tributárias da simulação</CardTitle>
+          <CardTitle className="text-base">Premissas tributárias</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Campo
-              id="d13-dep"
-              titulo="Dependentes para IRRF"
-              valor={dependentes}
-              onChange={setDependentes}
-              inteiro
-            />
-            <Campo
-              id="d13-ded"
-              titulo="Outras deduções legais (R$)"
-              valor={deducoes}
-              onChange={setDeducoes}
-            />
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Campos vazios significam simulação sem dependentes ou outras deduções. Não são dados
-            recuperados do cadastro. Confira as premissas antes de utilizar os resultados.
-          </p>
+          <Memoria titulo="Configurar premissas da simulação">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Campo
+                id="d13-dep"
+                titulo="Dependentes para IRRF"
+                valor={dependentes}
+                onChange={setDependentes}
+                inteiro
+              />
+              <Campo
+                id="d13-ded"
+                titulo="Outras deduções legais (R$)"
+                valor={deducoes}
+                onChange={setDeducoes}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Campos vazios significam simulação sem dependentes ou outras deduções. Não são dados
+              recuperados do cadastro. Confira as premissas antes de utilizar os resultados.
+            </p>
+          </Memoria>
         </CardContent>
       </Card>
       <div className="grid gap-4 xl:grid-cols-2 items-start">
@@ -509,12 +542,6 @@ function Simulacao({
             </p>
             {(primeira.erro || p?.erroCalculo) && <Aviso>{primeira.erro || p?.erroCalculo}</Aviso>}
             <Pendencias itens={p?.pendencias ?? []} />
-            {p?.pendencias.some((x) => x.competencia > p.competenciaSalarioReferencia) && (
-              <p className="text-xs text-muted-foreground">
-                O motor atual também informa pendências fora do corte da primeira parcela. Essa
-                sinalização será revisada antes da homologação.
-              </p>
-            )}
             <Memoria>
               {pm && (
                 <>
@@ -648,28 +675,30 @@ function Simulacao({
                 como variável zero.
               </Aviso>
             )}
-          <p className="text-sm text-muted-foreground">
-            Informe os valores do fechamento original. Eles não são reconstruídos a partir dos
-            contracheques atuais nem preenchidos automaticamente pela segunda parcela acima. Divisor
-            original das variáveis: 11.
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {CAMPOS_ANTERIOR.map(([k, t]) => (
-              <Campo
-                key={k}
-                id={`d13-ant-${k}`}
-                titulo={t}
-                valor={anterior[k]}
-                onChange={(v) => setAnterior((prev) => ({ ...prev, [k]: v }))}
-              />
-            ))}
-          </div>
-          {!fechamento && (
-            <p className="text-xs text-muted-foreground">
-              Preencha os sete valores, inclusive zeros explícitos, para simular o ajuste. Os campos
-              não são salvos.
+          <Memoria titulo="Informar fechamento anterior para simulação">
+            <p className="text-sm text-muted-foreground">
+              Informe os valores do fechamento original. Eles não são reconstruídos a partir dos
+              contracheques atuais nem preenchidos automaticamente pela segunda parcela acima.
+              Divisor original das variáveis: 11.
             </p>
-          )}
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {CAMPOS_ANTERIOR.map(([k, t]) => (
+                <Campo
+                  key={k}
+                  id={`d13-ant-${k}`}
+                  titulo={t}
+                  valor={anterior[k]}
+                  onChange={(v) => setAnterior((prev) => ({ ...prev, [k]: v }))}
+                />
+              ))}
+            </div>
+            {!fechamento && (
+              <p className="text-xs text-muted-foreground">
+                Preencha os sete valores, inclusive zeros explícitos, para simular o ajuste. Os
+                campos não são salvos.
+              </p>
+            )}
+          </Memoria>
           {fechamento && (
             <>
               <Estado completo={!!a?.matematicamenteCompleto} projetado={proj} />

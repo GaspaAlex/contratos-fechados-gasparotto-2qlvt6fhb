@@ -15,9 +15,9 @@
  *   NAYARA  (adm. 25/09/2026, salário 1.900): set vencimento fixo SEM
  *           comissão/DSR (zero real, sem avo) · out 260/50 · nov 1.100/334,78
  *
- * Cobertura (15 cenários A–O):
+ * Cobertura (19 cenários A–S):
  *   B2A2A-A Kaique set VAZIO → 759,30 PROVISÓRIO (set insuficiente)
- *   B2A2A-B Kaique set ZERO REAL → 744,52 (7/12 avos; dez exigível sem registro)
+ *   B2A2A-B Kaique set ZERO REAL → 744,52 (7/12 avos; dezembro fora do corte)
  *   B2A2A-C Kaique avos ADQUIRIDOS (ref. nov/2026) → 6/12 = 638,16
  *   B2A2A-D Beatriz 4/12 projetados → 474,70 (ago na média, sem avo)
  *   B2A2A-E Beatriz 3/12 adquiridos → 356,02
@@ -27,7 +27,7 @@
  *   B2A2A-I reajuste no ano: salário ref. = vigência do corte (2.350,00)
  *   B2A2A-J ausência de salário de referência → pendência EXIGÍVEL, total null
  *   B2A2A-K competências futuras: avos adquiridos = min(pagamento, referência)
- *   B2A2A-L propagação de pendências (exigíveis vs futuras)
+ *   B2A2A-L propagação de pendências dentro do corte
  *   B2A2A-M admissão/ano 2027 (funcionamento genérico)
  *   B2A2A-N recusas de validação (nunca valor errado)
  *   B2A2A-O mês de pagamento default = novembro
@@ -162,7 +162,7 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     const c = r.ok ? r.composicao : null
     const m = c?.memoria ?? null
     push(
-      'B2A2A-B Kaique set com ZERO REAL (lançamento Comissão 0) → 744,52 (7/12 avos; não definitivo: dez exigível ainda sem registro)',
+      'B2A2A-B Kaique set com ZERO REAL (lançamento Comissão 0) → 744,52 (7/12 avos; completo: dezembro fora do corte)',
       `ok=${r.ok} erro=${c?.erroCalculo ?? '—'} total=${m?.totalPrimeiraParcelaCentavos} ` +
         `avos=${m?.avosUtilizados} divisorComissao=${m?.medias.comissao.divisor} ` +
         `pendenciaExigivel=${c?.pendenciaExigivel} naoDefinitivo=${c?.naoDefinitivo}`,
@@ -172,8 +172,10 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
         m?.totalPrimeiraParcelaCentavos === cent(744.52) &&
         m?.avosUtilizados === 7 &&
         m?.medias.comissao.divisor === 5 &&
-        c.pendenciaExigivel === true &&
-        c.naoDefinitivo === true,
+        c.pendenciaExigivel === false &&
+        c.naoDefinitivo === false &&
+        m.avosAdquiridos === 6 &&
+        !c.pendencias.some((p) => p.competencia > '2026-10'),
     )
   }
 
@@ -245,7 +247,8 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
         c.erroCalculo === null &&
         m?.totalPrimeiraParcelaCentavos === cent(256.88) &&
         m?.avosUtilizados === 3 &&
-        c.pendenciaExigivel === true,
+        c.pendenciaExigivel === false &&
+        c.naoDefinitivo === false,
     )
   }
 
@@ -343,7 +346,7 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     const nov = c?.classificacao.competencias.find((x) => x.mes === 11)
     const dez = c?.classificacao.competencias.find((x) => x.mes === 12)
     push(
-      'B2A2A-K competências futuras (nov/dez com ref. out/2026): nunca zero confirmado, pendência futura, avos adquiridos = min(pagamento, referência) = 5 (jun parcial computa)',
+      'B2A2A-K competências futuras (nov/dez com ref. out/2026): nunca zero confirmado, fora do corte, avos adquiridos = min(pagamento, referência) = 5 (jun parcial computa)',
       `ok=${r.ok} erro=${c?.erroCalculo ?? '—'} nov=${nov?.classificacao} dez=${dez?.classificacao} ` +
         `avos=${m?.avosUtilizados} futuras=${c?.pendencias.filter((p) => p.futura).length}`,
       r.ok &&
@@ -352,8 +355,8 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
         nov?.classificacao === 'futura' &&
         dez?.classificacao === 'futura' &&
         m?.avosUtilizados === 5 &&
-        c.pendencias.some((p) => p.futura && p.competencia === '2026-11') &&
-        c.pendencias.some((p) => p.futura && p.competencia === '2026-12'),
+        !c.pendencias.some((p) => p.futura) &&
+        !c.naoDefinitivo,
     )
   }
 
@@ -368,7 +371,7 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     const exigiveis = c?.pendencias.filter((p) => p.exigivel).map((p) => p.competencia) ?? []
     const futuras = c?.pendencias.filter((p) => p.futura).map((p) => p.competencia) ?? []
     push(
-      'B2A2A-L propagação: set vazia exigível, nov/dez futuras, zero real NÃO gera pendência',
+      'B2A2A-L propagação: set vazia exigível, nov/dez futuras fora do corte, zero real NÃO gera pendência',
       `ok=${r.ok} erro=${c?.erroCalculo ?? '—'} exigiveis=${JSON.stringify(exigiveis)} ` +
         `futuras=${JSON.stringify(futuras)} pendenciaExigivel=${c?.pendenciaExigivel} naoDefinitivo=${c?.naoDefinitivo}`,
       r.ok &&
@@ -377,8 +380,8 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
         exigiveis.includes('2026-09') &&
         !exigiveis.includes('2026-11') &&
         !exigiveis.includes('2026-12') &&
-        futuras.includes('2026-11') &&
-        futuras.includes('2026-12') &&
+        !futuras.includes('2026-11') &&
+        !futuras.includes('2026-12') &&
         c.pendenciaExigivel === true &&
         c.naoDefinitivo === true,
     )
@@ -480,6 +483,88 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     )
   }
 
+  // B2b correção 2 — regressões da janela da primeira parcela.
+  {
+    const entrada = kaiqueEntrada([lanc('Comissão', 0)])
+    const r = comporPrimeiraParcela13o({
+      ...entrada,
+      criterioAvos: 'projetados',
+      contracheques: entrada.contracheques.filter((c) => c.competencia_mes <= 10),
+    })
+    const p = r.composicao
+    push(
+      'B2A2A-P ausência de novembro e dezembro não bloqueia 1ª parcela',
+      `total=${p?.totalPrimeiraParcelaCentavos} pendencias=${p?.pendencias.length}`,
+      r.ok &&
+        !!p &&
+        p.totalPrimeiraParcelaCentavos === 74452 &&
+        !p.naoDefinitivo &&
+        p.pendencias.length === 0 &&
+        p.competenciasUtilizadas.filter((x) => x.usadaNoCalculo).length === 5,
+    )
+  }
+  {
+    const r = comporPrimeiraParcela13o({
+      ...kaiqueEntrada([lanc('Comissão', 0)]),
+      criterioAvos: 'projetados',
+      dataReferenciaYmd: '2026-09-30',
+    })
+    const p = r.composicao
+    push(
+      'B2A2A-Q competência futura dentro do corte impede conclusão',
+      `provisorio=${p?.naoDefinitivo} futuras=${p?.pendencias
+        .filter((x) => x.futura)
+        .map((x) => x.competencia)
+        .join(',')}`,
+      r.ok &&
+        !!p &&
+        p.naoDefinitivo &&
+        !p.pendenciaExigivel &&
+        p.pendencias.some((x) => x.futura && x.competencia === '2026-10') &&
+        !p.pendencias.some((x) => x.competencia > '2026-10') &&
+        p.memoria?.avosProjetados === 7 &&
+        p.memoria.avosAdquiridos === 4,
+    )
+  }
+  {
+    const entrada = kaiqueEntrada([])
+    const r = comporPrimeiraParcela13o({
+      ...entrada,
+      criterioAvos: 'projetados',
+      contracheques: entrada.contracheques.map((x) =>
+        x.competencia_mes === 9 ? { ...x, status: 'pago', salario_base: 2350 } : x,
+      ),
+    })
+    const p = r.composicao
+    push(
+      'B2A2A-R setembro pago sem variáveis e dezembro ausente: 744,52 completo',
+      `total=${p?.totalPrimeiraParcelaCentavos} divisor=${p?.memoria?.medias.comissao.divisor}`,
+      r.ok &&
+        !!p &&
+        p.totalPrimeiraParcelaCentavos === 74452 &&
+        !p.naoDefinitivo &&
+        p.memoria?.medias.comissao.divisor === 5 &&
+        p.memoria.avosAdquiridos === 6,
+    )
+  }
+  {
+    const r = comporPrimeiraParcela13o({
+      ...kaiqueEntrada([lanc('Comissão', 0)]),
+      criterioAvos: 'projetados',
+      mesPagamento: 10,
+    })
+    const p = r.composicao
+    push(
+      'B2A2A-S avos projetados independentes do limite dos adquiridos em outubro',
+      `projetados=${p?.memoria?.avosProjetados} adquiridos=${p?.memoria?.avosAdquiridos}`,
+      r.ok &&
+        !!p &&
+        p.memoria?.avosProjetados === 7 &&
+        p.memoria.avosAdquiridos === 5 &&
+        p.memoria.avosUtilizados === 7 &&
+        !p.naoDefinitivo,
+    )
+  }
   return out
 }
 

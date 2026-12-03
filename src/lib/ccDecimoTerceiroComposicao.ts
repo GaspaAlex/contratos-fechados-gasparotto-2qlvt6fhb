@@ -92,7 +92,7 @@ export interface CompetenciaUtilizada {
   ano: number
   classificacao: ClassificacaoCompetencia
   /** De onde os valores desta competência saíram (ou por que não entram). */
-  fonte: 'grade_lancamentos' | 'zero_real' | 'sem_dados' | 'nao_utilizada'
+  fonte: 'grade de lançamentos' | 'zero_real' | 'sem_dados' | 'nao_utilizada'
   comissao: number
   dsr: number
   /** Entra como variável efetiva na chamada do motor. */
@@ -182,7 +182,7 @@ function hojeYMD(): string {
 
 /** Fonte declarada de uma competência utilizada. */
 function fonteDa(c: CompetenciaClassificada): CompetenciaUtilizada['fonte'] {
-  if (c.classificacao === 'preenchida_com_variaveis') return 'grade_lancamentos'
+  if (c.classificacao === 'preenchida_com_variaveis') return 'grade de lançamentos'
   if (c.classificacao === 'preenchida_sem_variaveis') return 'zero_real'
   if (c.classificacao === 'futura' || c.classificacao === 'anterior_admissao')
     return 'nao_utilizada'
@@ -275,12 +275,14 @@ export function comporPrimeiraParcela13o(entrada: EntradaComposicao): ResultadoC
     fonte: fonteDa(c),
     comissao: c.comissao,
     dsr: c.dsr,
-    usadaNoCalculo: !isFutura(c) && !isPreAdmissao(c) && isZeroReal(c),
+    usadaNoCalculo:
+      c.competencia <= competenciaCorte && !isFutura(c) && !isPreAdmissao(c) && isZeroReal(c),
   }))
 
   // ---- PENDÊNCIAS PROPAGADAS ----------------------------------------------
   const pendencias: PendenciaComposicao[] = []
   for (const c of classificacao.competencias) {
+    if (c.competencia > competenciaCorte) continue
     if (isFutura(c)) {
       pendencias.push({
         competencia: c.competencia,
@@ -296,8 +298,8 @@ export function comporPrimeiraParcela13o(entrada: EntradaComposicao): ResultadoC
         competencia: c.competencia,
         motivo:
           c.classificacao === 'ausente'
-            ? 'Competência ausente (sem registro em cc_contracheques) — não tratada como zero.'
-            : 'Competência com registro sem lançamentos (vazia) — não tratada como zero.',
+            ? 'Contracheque ainda não criado — variáveis não confirmadas.'
+            : 'Contracheque ainda não preenchido ou conferido — variáveis não confirmadas.',
         exigivel: true,
         futura: false,
       })
@@ -318,7 +320,15 @@ export function comporPrimeiraParcela13o(entrada: EntradaComposicao): ResultadoC
   // é avo adquirido.
   const refAno = classificacao.dataReferenciaYmd.slice(0, 4)
   const competenciaReferencia =
-    refAno > String(ano) ? { mes: 12, ano } : { mes: classificacao.mesReferencia, ano }
+    refAno > String(ano)
+      ? { mes: 12, ano }
+      : refAno < String(ano)
+        ? { mes: classificacao.mesReferencia, ano: Number(refAno) }
+        : { mes: classificacao.mesReferencia, ano }
+  const limiteAvosAdquiridos =
+    competenciaReferencia.ano < ano
+      ? competenciaReferencia
+      : { mes: Math.min(mesPagamento, competenciaReferencia.mes), ano }
   let erroCalculo: string | null = null
   let memoria: MemoriaPrimeiraParcela | null = null
   if (salarioReferencia == null) {
@@ -339,10 +349,7 @@ export function comporPrimeiraParcela13o(entrada: EntradaComposicao): ResultadoC
         dsr: c.dsr,
         insuficiente: c.pendenciaExigivel,
       }))
-    const avosAte =
-      criterioAvos === 'adquiridos'
-        ? { mes: Math.min(mesPagamento, competenciaReferencia.mes), ano }
-        : null
+    const avosAte = limiteAvosAdquiridos
     const motor = calcularPrimeiraParcela13o({
       admissaoYmd,
       anoReferencia: ano,
@@ -400,7 +407,7 @@ export function comporPrimeiraParcela13o(entrada: EntradaComposicao): ResultadoC
         // referência (mesma regra do avosAte passado ao motor).
         competencia:
           criterioAvos === 'adquiridos'
-            ? comp(Math.min(mesPagamento, competenciaReferencia.mes), ano)
+            ? comp(limiteAvosAdquiridos.mes, limiteAvosAdquiridos.ano)
             : comp(12, ano),
       },
       classificacao,
@@ -408,7 +415,10 @@ export function comporPrimeiraParcela13o(entrada: EntradaComposicao): ResultadoC
       memoria,
       pendencias: [...salarioPendencia, ...pendencias],
       pendenciaExigivel,
-      naoDefinitivo: pendenciaExigivel || totalPrimeiraParcelaCentavos == null,
+      naoDefinitivo:
+        pendenciaExigivel ||
+        pendencias.some((p) => p.futura) ||
+        totalPrimeiraParcelaCentavos == null,
       erroCalculo,
       totalPrimeiraParcelaCentavos,
     },

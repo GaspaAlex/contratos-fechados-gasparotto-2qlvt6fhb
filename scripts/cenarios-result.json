@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-12-03T17:54:00.779Z",
+  "executadoEm": "2026-12-03T18:31:55.893Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -1947,8 +1947,8 @@
     },
     {
       "suite": "CONTRACHEQUES_B2A2A",
-      "cenario": "B2A2A-B Kaique set com ZERO REAL (lançamento Comissão 0) → 744,52 (7/12 avos; não definitivo: dez exigível ainda sem registro)",
-      "detalhe": "ok=true erro=— total=74452 avos=7 divisorComissao=5 pendenciaExigivel=true naoDefinitivo=true",
+      "cenario": "B2A2A-B Kaique set com ZERO REAL (lançamento Comissão 0) → 744,52 (7/12 avos; completo: dezembro fora do corte)",
+      "detalhe": "ok=true erro=— total=74452 avos=7 divisorComissao=5 pendenciaExigivel=false naoDefinitivo=false",
       "ok": true
     },
     {
@@ -1972,7 +1972,7 @@
     {
       "suite": "CONTRACHEQUES_B2A2A",
       "cenario": "B2A2A-F Nayara 3/12 projetados → 256,88 (set preenchida sem comissão/DSR; dia 25 → sem avo)",
-      "detalhe": "ok=true erro=— total=25688 avos=3 pendExigivel=true",
+      "detalhe": "ok=true erro=— total=25688 avos=3 pendExigivel=false",
       "ok": true
     },
     {
@@ -2001,14 +2001,14 @@
     },
     {
       "suite": "CONTRACHEQUES_B2A2A",
-      "cenario": "B2A2A-K competências futuras (nov/dez com ref. out/2026): nunca zero confirmado, pendência futura, avos adquiridos = min(pagamento, referência) = 5 (jun parcial computa)",
-      "detalhe": "ok=true erro=— nov=futura dez=futura avos=5 futuras=2",
+      "cenario": "B2A2A-K competências futuras (nov/dez com ref. out/2026): nunca zero confirmado, fora do corte, avos adquiridos = min(pagamento, referência) = 5 (jun parcial computa)",
+      "detalhe": "ok=true erro=— nov=futura dez=futura avos=5 futuras=0",
       "ok": true
     },
     {
       "suite": "CONTRACHEQUES_B2A2A",
-      "cenario": "B2A2A-L propagação: set vazia exigível, nov/dez futuras, zero real NÃO gera pendência",
-      "detalhe": "ok=true erro=— exigiveis=[\"2026-09\"] futuras=[\"2026-11\",\"2026-12\"] pendenciaExigivel=true naoDefinitivo=true",
+      "cenario": "B2A2A-L propagação: set vazia exigível, nov/dez futuras fora do corte, zero real NÃO gera pendência",
+      "detalhe": "ok=true erro=— exigiveis=[\"2026-09\"] futuras=[] pendenciaExigivel=true naoDefinitivo=true",
       "ok": true
     },
     {
@@ -2027,6 +2027,30 @@
       "suite": "CONTRACHEQUES_B2A2A",
       "cenario": "B2A2A-O mês de pagamento default (null/omissor) = novembro (mesmo resultado do explícito)",
       "detalhe": "null total=75930 corte={\"mes\":10,\"ano\":2026} undefined total=75930",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2A",
+      "cenario": "B2A2A-P ausência de novembro e dezembro não bloqueia 1ª parcela",
+      "detalhe": "total=74452 pendencias=0",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2A",
+      "cenario": "B2A2A-Q competência futura dentro do corte impede conclusão",
+      "detalhe": "provisorio=true futuras=2026-10",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2A",
+      "cenario": "B2A2A-R setembro pago sem variáveis e dezembro ausente: 744,52 completo",
+      "detalhe": "total=74452 divisor=5",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2A",
+      "cenario": "B2A2A-S avos projetados independentes do limite dos adquiridos em outubro",
+      "detalhe": "projetados=7 adquiridos=5",
       "ok": true
     },
     {

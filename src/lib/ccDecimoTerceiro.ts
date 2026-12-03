@@ -390,7 +390,7 @@ export function calcularPrimeiraParcela13o(
     }
   }
   let avosAte = { mes: 12, ano }
-  if (criterio === 'adquiridos') {
+  if (criterio === 'adquiridos' || entrada.avosAteCompetencia != null) {
     const ate = entrada.avosAteCompetencia
     if (
       !ate ||
