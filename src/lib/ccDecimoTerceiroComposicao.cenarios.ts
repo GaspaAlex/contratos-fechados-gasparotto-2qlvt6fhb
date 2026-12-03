@@ -50,6 +50,9 @@ import { comporPrimeiraParcela13o } from './ccDecimoTerceiroComposicao'
 import type { ContrachequeEntrada, LancamentoEntrada } from './ccDecimoTerceiroIntegracao'
 import type { SalarioVigencia } from './ccContracheque'
 
+/** Alias curto usado pelos cenários. */
+const compor = comporPrimeiraParcela13o
+
 const cent = (reais: number) => Math.round(reais * 100)
 
 /** Lançamento da grade (cc_lancamentos) — só o que a extração usa. */
@@ -91,7 +94,15 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     cc(9, set === null ? [] : set), // null → registro EXISTE, zero lançamentos
     cc(10, [lanc('Comissão', 400)]),
   ]
-  const kaiqueSalarios = (): SalarioVigencia[] => [{ valor: 2350, vigencia_inicio: '2026-06-01' }]
+  const kaiqueSalarios = (): SalarioVigencia[] => [
+    {
+      id: 'sal-kaique',
+      funcionario: 'fix-kaique',
+      valor: 2350,
+      vigencia_inicio: '2026-06-01',
+      vigencia_fim: '',
+    },
+  ]
   const kaiqueEntrada = (set: LancamentoEntrada[] | null) => ({
     admissaoYmd: '2026-06-15',
     ano: 2026,
@@ -171,7 +182,15 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
       ano: 2026,
       admissaoYmd: '2026-08-10',
       dataReferenciaYmd: '2026-12-01' as string | null,
-      salarios: [{ valor: 950, vigencia_inicio: '2026-08-01' }] as SalarioVigencia[],
+      salarios: [
+        {
+          id: 'sal-beatriz',
+          funcionario: 'fix-beatriz',
+          valor: 950,
+          vigencia_inicio: '2026-08-01',
+          vigencia_fim: '',
+        },
+      ] as SalarioVigencia[],
       funcionarioId: 'fix-beatriz',
       contracheques: [
         cc(8, [lanc('Comissão', 45), lanc('DSR sobre comissões', 4.32)]),
@@ -213,7 +232,15 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
       ano: 2026,
       admissaoYmd: '2026-09-25',
       dataReferenciaYmd: '2026-12-01' as string | null,
-      salarios: [{ valor: 1900, vigencia_inicio: '2026-09-25' }] as SalarioVigencia[],
+      salarios: [
+        {
+          id: 'sal-nayara',
+          funcionario: 'fix-nayara',
+          valor: 1900,
+          vigencia_inicio: '2026-09-25',
+          vigencia_fim: '',
+        },
+      ] as SalarioVigencia[],
       funcionarioId: 'fix-nayara',
       contracheques: [cc(11, [lanc('Comissão', 1100), lanc('DSR sobre comissões', 334.78)])],
       mesPagamento: 11,
@@ -270,8 +297,20 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     const r = compor({
       ...kaiqueEntrada([lanc('Comissão', 0)]),
       salarios: [
-        { valor: 2000, vigencia_inicio: '2026-01-01' },
-        { valor: 2350, vigencia_inicio: '2026-07-01' },
+        {
+          id: 'sal-kaique-1',
+          funcionario: 'fix-kaique',
+          valor: 2000,
+          vigencia_inicio: '2026-01-01',
+          vigencia_fim: '',
+        },
+        {
+          id: 'sal-kaique-2',
+          funcionario: 'fix-kaique',
+          valor: 2350,
+          vigencia_inicio: '2026-07-01',
+          vigencia_fim: '',
+        },
       ] as SalarioVigencia[],
     })
     const c = r.composicao
@@ -371,7 +410,15 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
       ano: 2027,
       admissaoYmd: '2027-06-15',
       dataReferenciaYmd: '2027-12-01',
-      salarios: [{ valor: 2350, vigencia_inicio: '2027-06-01' }] as SalarioVigencia[],
+      salarios: [
+        {
+          id: 'sal-outro',
+          funcionario: 'fix-outro',
+          valor: 2350,
+          vigencia_inicio: '2027-06-01',
+          vigencia_fim: '',
+        },
+      ] as SalarioVigencia[],
       funcionarioId: 'fix-outro',
       contracheques: [
         ccAno(6, [lanc('Comissão', 120)], 2027),

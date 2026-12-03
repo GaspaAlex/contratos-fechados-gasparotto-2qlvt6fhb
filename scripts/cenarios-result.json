@@ -1904,7 +1904,7 @@
   {
     "suite": "CONTRACHEQUES_B2A1",
     "cenario": "B2A1-N data de referência omitida → aceita (default: agora), formato AAAA-MM-DD",
-    "detalhe": "ok dataReferenciaYmd=2026-12-02",
+    "detalhe": "ok dataReferenciaYmd=2026-12-03",
     "ok": true
   },
   {
@@ -1915,8 +1915,92 @@
   },
   {
     "suite": "CONTRACHEQUES_B2A2A",
-    "cenario": "EXCEÇÃO NA SUÍTE",
-    "ok": false,
-    "detalhe": "ReferenceError: compor is not defined"
+    "cenario": "B2A2A-A Kaique set VAZIO → 759,30 PROVISÓRIO (set insuficiente: pendência, sem avo, fora do divisor)",
+    "detalhe": "ok=true total=75930 avos=7 divisorComissao=4 pendenciaExigivel=true naoDefinitivo=true",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B2A2A",
+    "cenario": "B2A2A-B Kaique set com ZERO REAL (lançamento Comissão 0) → 744,52 definitivo (7/12 avos)",
+    "detalhe": "ok=true total=74452 avos=7 divisorComissao=5 pendenciaExigivel=true naoDefinitivo=true",
+    "ok": false
+  },
+  {
+    "suite": "CONTRACHEQUES_B2A2A",
+    "cenario": "B2A2A-C Kaique avos ADQUIRIDOS (ref. nov/2026, set zero real) → 6/12 = 638,16",
+    "detalhe": "ok=true total=63816 avos=6 competenciaAvos={\"criterio\":\"adquiridos\",\"competencia\":\"2026-11\"}",
+    "ok": false
+  },
+  {
+    "suite": "CONTRACHEQUES_B2A2A",
+    "cenario": "B2A2A-D Beatriz 4/12 projetados → 474,70 (ago parcial na média, sem avo)",
+    "detalhe": "ok=true total=30171 avos=5",
+    "ok": false
+  },
+  {
+    "suite": "CONTRACHEQUES_B2A2A",
+    "cenario": "B2A2A-E Beatriz 3/12 adquiridos (ref. nov/2026) → 356,02",
+    "detalhe": "ok=true total=24136 avos=4",
+    "ok": false
+  },
+  {
+    "suite": "CONTRACHEQUES_B2A2A",
+    "cenario": "B2A2A-F Nayara 3/12 projetados → 256,88 (set parcial, zero real)",
+    "detalhe": "ok=true total=null avos=undefined pendExigivel=true",
+    "ok": false
+  },
+  {
+    "suite": "CONTRACHEQUES_B2A2A",
+    "cenario": "B2A2A-G Nayara 2/12 adquiridos (ref. nov/2026) → 171,24",
+    "detalhe": "ok=true total=null avos=undefined",
+    "ok": false
+  },
+  {
+    "suite": "CONTRACHEQUES_B2A2A",
+    "cenario": "B2A2A-H pagamento OUT/2026 → corte das médias e salário ref. = SET/2026 (mês anterior)",
+    "detalhe": "ok=true corte={\"mes\":9,\"ano\":2026} salarioRef=2350 competenciaRef=2026-09 avos=7",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B2A2A",
+    "cenario": "B2A2A-I reajuste no ano: salário de referência = vigência do corte out/2026 (2.350,00, não a inicial 2.000,00)",
+    "detalhe": "ok=true salarioRef=2350 corte=2026-10",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B2A2A",
+    "cenario": "B2A2A-J ausência de salário de referência → pendência EXIGÍVEL, erroCalculo e total null",
+    "detalhe": "ok=true salarioRef=null erro=Salário de referência ausente: nenhuma vigência de salário cobre a competência de corte (2026-10). pendExigivel=true total=null",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B2A2A",
+    "cenario": "B2A2A-K competências futuras (nov/dez com ref. out/2026): nunca zero confirmado, pendência futura, avos até a referência",
+    "detalhe": "ok=true nov=futura dez=futura avos=5 futuras=2",
+    "ok": false
+  },
+  {
+    "suite": "CONTRACHEQUES_B2A2A",
+    "cenario": "B2A2A-L propagação: set vazia exigível, nov/dez futuras, zero real NÃO gera pendência",
+    "detalhe": "ok=true exigiveis=[\"2026-09\"] futuras=[\"2026-11\",\"2026-12\"] pendenciaExigivel=true naoDefinitivo=true",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B2A2A",
+    "cenario": "B2A2A-M admissão/ano 2027 (funcionamento genérico): set vazia → 759,30 provisório, mesma aritmética",
+    "detalhe": "ok=true total=75930 avos=7 pendExigivel=true",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B2A2A",
+    "cenario": "B2A2A-N recusas: critério inválido, pagamento jan/dez/13, funcionárioId vazio (nunca valor errado)",
+    "detalhe": "r1=Critério dos avos inválido: use 'projetados' ou 'adquiridos'. r2=Mês de pagamento da primeira parcela inválido: use 2 (fevereiro) a 11 (novembro). r3=Mês de pagamento da primeira parcela inválido: use 2 (fevereiro) a 11 (novembro). r4=Mês de pagamento da primeira parcela inválido: use 2 (fevereiro) a 11 (novembro). r5=Identificador do colaborador ausente (necessário para resolver as vigências de salário).",
+    "ok": true
+  },
+  {
+    "suite": "CONTRACHEQUES_B2A2A",
+    "cenario": "B2A2A-O mês de pagamento default (null/omissor) = novembro (mesmo resultado do explícito)",
+    "detalhe": "null total=75930 corte={\"mes\":10,\"ano\":2026} undefined total=75930",
+    "ok": true
   }
 ]

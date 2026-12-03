@@ -155,6 +155,14 @@ export function comporPrimeiraParcela13o(entrada) {
     const competenciaCorteClass = classificacao.competencias.find((c) => c.mes === corte.mes && c.ano === corte.ano);
     const corteFuturo = !!competenciaCorteClass && isFutura(competenciaCorteClass);
     // ---- MOTOR (toda a matemática vem dele) ---------------------------------
+    // Limite dos avos adquiridos: o MENOR entre (a) o mês/ano do PAGAMENTO da
+    // primeira parcela e (b) a competência temporal disponível na data de
+    // referência (mês da referência; referência em ano posterior ao calculado →
+    // dez/ano). Assim, um pagamento em novembro limita os avos a novembro mesmo
+    // quando a referência já está em dezembro — competência NÃO PAGA ainda não
+    // é avo adquirido.
+    const refAno = classificacao.dataReferenciaYmd.slice(0, 4);
+    const competenciaReferencia = refAno > String(ano) ? { mes: 12, ano } : { mes: classificacao.mesReferencia, ano };
     let erroCalculo = null;
     let memoria = null;
     if (salarioReferencia == null) {
@@ -176,13 +184,8 @@ export function comporPrimeiraParcela13o(entrada) {
             dsr: c.dsr,
             insuficiente: c.pendenciaExigivel,
         }));
-        // Limite dos avos adquiridos: a competência de REFERÊNCIA (mês da data de
-        // referência; referência em ano posterior ao calculado → dez/ano).
-        const refAno = classificacao.dataReferenciaYmd.slice(0, 4);
         const avosAte = criterioAvos === 'adquiridos'
-            ? refAno > String(ano)
-                ? { mes: 12, ano }
-                : { mes: classificacao.mesReferencia, ano }
+            ? { mes: Math.min(mesPagamento, competenciaReferencia.mes), ano }
             : null;
         const motor = calcularPrimeiraParcela13o({
             admissaoYmd,
@@ -235,10 +238,10 @@ export function comporPrimeiraParcela13o(entrada) {
             criterioAvos,
             competenciaAvos: {
                 criterio: criterioAvos,
+                // Adquiridos: MENOR entre o mês de pagamento e a competência de
+                // referência (mesma regra do avosAte passado ao motor).
                 competencia: criterioAvos === 'adquiridos'
-                    ? classificacao.dataReferenciaYmd.slice(0, 4) > String(ano)
-                        ? comp(12, ano)
-                        : comp(classificacao.mesReferencia, ano)
+                    ? comp(Math.min(mesPagamento, competenciaReferencia.mes), ano)
                     : comp(12, ano),
             },
             classificacao,
