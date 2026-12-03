@@ -33,7 +33,8 @@
  * A composição da SEGUNDA PARCELA (Build B2a.2B.1) está na seção ao final.
  *
  * A integração tributária (Build B2a.2B.2) está ao final.
- * FORA DO ESCOPO (próximas builds): ajuste posterior,
+ * A composição do ajuste posterior (B2a.2C) está ao final.
+ * FORA DO ESCOPO (próximas builds):
  * carregarBase13o (leitura do banco), interface e persistência.
  *
  * ========================================================================
@@ -49,6 +50,9 @@
  *     NÃO representa homologação financeira.
  */
 import {
+  calcularAjustePosterior13o,
+  type MemoriaAjustePosterior,
+  type ReflexoApuradoAnterior,
   calcularPrimeiraParcela13o,
   calcularSegundaParcela13o,
   DIAS_MINIMOS_AVO,
@@ -64,6 +68,8 @@ import {
 } from './ccDecimoTerceiroIntegracao'
 import { deCentavos, salarioVigenteNaCompetencia, type SalarioVigencia } from './ccContracheque'
 import {
+  calcularTributosAjustePosterior13o,
+  type MemoriaTributosAjustePosterior,
   calcularTributosSegundaParcela13o,
   type AdiantamentoTributos13o,
   type MemoriaTributosSegundaParcela,
@@ -702,6 +708,237 @@ export function comporSegundaParcela13oComTributos(
       pendencias: memoriaTributaria?.pendencias ?? pendencias,
       erroTributos,
       matematicamenteCompleto: !remuneracao.naoDefinitivo && memoriaTributaria?.definitivo === true,
+      modo: 'simulacao',
+    },
+  }
+}
+
+/** B2a.2C — fechamento anterior informado explicitamente, em REAIS.
+ * Não é derivado dos contracheques atuais nem representa pagamento registrado.
+ */
+export interface FechamentoAnteriorAjuste13o {
+  comissoesAnteriores: ReflexoApuradoAnterior
+  dsrAnteriores: ReflexoApuradoAnterior
+  decimoBrutoOriginal: number
+  inssAnteriormenteRetido: number
+  irrfAnteriormenteRetido: number
+}
+
+export interface EntradaComposicaoAjuste13o {
+  ano: number
+  admissaoYmd: string
+  dataReferenciaYmd?: string | null
+  contracheques: ContrachequeEntrada[]
+  fechamentoAnterior: FechamentoAnteriorAjuste13o
+  tabelasTributos: TabelaTributos13o[]
+  dependentes?: number
+  outrasDeducoesIrrf?: number
+}
+
+export interface ComposicaoAjuste13o {
+  ano: number
+  admissaoYmd: string
+  dataReferenciaYmd: string
+  classificacao: Classificacao13o
+  competenciasUtilizadas: CompetenciaUtilizada[]
+  dezembro: CompetenciaClassificada
+  memoriaRemuneratoria: MemoriaAjustePosterior | null
+  memoriaTributaria: MemoriaTributosAjustePosterior | null
+  brutoOriginalCentavos: number
+  ajusteBrutoCentavos: number | null
+  brutoRevisadoCentavos: number | null
+  inssRevisadoCentavos: number | null
+  irrfRevisadoCentavos: number | null
+  diferencaInssCentavos: number | null
+  diferencaIrrfCentavos: number | null
+  /** Pode ser uma estimativa quando há pendências; nunca representa ordem de pagamento. */
+  ajusteLiquidoSimuladoCentavos: number | null
+  pendenciasCompetencias: PendenciaComposicao[]
+  pendencias: PendenciaCalculo13o[]
+  erroCalculo: string | null
+  erroTributos: string | null
+  matematicamenteCompleto: boolean
+  modo: 'simulacao'
+}
+
+export type ResultadoComposicaoAjuste =
+  | { ok: true; erro: null; composicao: ComposicaoAjuste13o }
+  | { ok: false; erro: string; composicao: null }
+
+/** Validação civil sem aceitar datas inexistentes por normalização de Date. */
+function dataCivilValidaAjuste(ymd: unknown): ymd is string {
+  if (typeof ymd !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return false
+  const [a, m, d] = ymd.split('-').map(Number)
+  return a >= 1900 && a <= 2999 && m >= 1 && m <= 12 && d >= 1 && d <= new Date(a, m, 0).getDate()
+}
+
+/**
+ * Composição pura: classificação anual + ajuste remuneratório + ajuste tributário.
+ * Usa a admissão REAL, não lê salário atual, não refaz o fechamento anterior e
+ * não grava nada. Competências futuras não são zero nem atraso. O resultado
+ * pode ser provisório; a classificação e as pendências preservam as distinções.
+ */
+export function comporAjustePosterior13oComTributos(
+  entrada: EntradaComposicaoAjuste13o,
+): ResultadoComposicaoAjuste {
+  const recusar = (erro: string): ResultadoComposicaoAjuste => ({
+    ok: false,
+    erro,
+    composicao: null,
+  })
+  if (!entrada || typeof entrada !== 'object') return recusar('Entrada ausente ou inválida.')
+  const { ano, admissaoYmd, fechamentoAnterior: anterior } = entrada
+  if (!Number.isInteger(ano) || ano < 1900 || ano > 2999)
+    return recusar('Ano de referência inválido.')
+  if (!dataCivilValidaAjuste(admissaoYmd)) return recusar('Data de admissão inválida ou ausente.')
+  const adAno = Number(admissaoYmd.slice(0, 4))
+  const adMes = Number(admissaoYmd.slice(5, 7))
+  if (adAno > ano) return recusar('Sem vínculo no ano de referência.')
+  const ref = entrada.dataReferenciaYmd ?? hojeYMD()
+  if (!dataCivilValidaAjuste(ref)) return recusar('Data de referência inválida.')
+  if (!Array.isArray(entrada.contracheques))
+    return recusar('Lista de contracheques inválida ou ausente.')
+  if (!anterior || typeof anterior !== 'object')
+    return recusar('Fechamento anterior obrigatório para simulação.')
+  const moedaValida = (v: unknown): v is number =>
+    typeof v === 'number' &&
+    Number.isFinite(v) &&
+    v >= 0 &&
+    Number.isSafeInteger(Math.round(v * 100))
+  const reflexoValido = (r: ReflexoApuradoAnterior | undefined) =>
+    !!r && moedaValida(r.somaAteNovembro) && moedaValida(r.reflexoApurado) && r.divisor === 11
+  if (!reflexoValido(anterior.comissoesAnteriores) || !reflexoValido(anterior.dsrAnteriores)) {
+    return recusar(
+      'Reflexos anteriores inválidos ou ausentes: informe soma, divisor 11 e reflexo de cada rubrica.',
+    )
+  }
+  if (
+    ![
+      anterior.decimoBrutoOriginal,
+      anterior.inssAnteriormenteRetido,
+      anterior.irrfAnteriormenteRetido,
+    ].every(moedaValida)
+  ) {
+    return recusar(
+      'Informe bruto original, INSS e IRRF anteriormente retidos, em reais, inclusive zero explícito.',
+    )
+  }
+  const brutoOriginalCentavos = Math.round(anterior.decimoBrutoOriginal * 100)
+  // Consistência do fechamento: a parte fixa implícita não pode ser negativa.
+  // Não recalcula os reflexos históricos nem os compara com dados atuais.
+  if (
+    brutoOriginalCentavos <
+    Math.round(anterior.comissoesAnteriores.reflexoApurado * 100) +
+      Math.round(anterior.dsrAnteriores.reflexoApurado * 100)
+  ) {
+    return recusar('Bruto original incompatível com os reflexos anteriores informados.')
+  }
+  const classif = classificarCompetencias({
+    ano,
+    admissaoYmd,
+    dataReferenciaYmd: ref,
+    contracheques: entrada.contracheques,
+  })
+  if (!classif.ok) return recusar(classif.erro)
+  const classificacao = classif.classificacao
+  const inicioMes = adAno === ano ? adMes : 1
+  const dentro = (c: CompetenciaClassificada) => c.mes >= inicioMes
+  const competenciasUtilizadas: CompetenciaUtilizada[] = classificacao.competencias.map((c) => ({
+    competencia: c.competencia,
+    mes: c.mes,
+    ano: c.ano,
+    classificacao: c.classificacao,
+    fonte: dentro(c) ? fonteDa(c) : 'nao_utilizada',
+    comissao: c.comissao,
+    dsr: c.dsr,
+    usadaNoCalculo: dentro(c) && isZeroReal(c),
+  }))
+  const pendenciasCompetencias: PendenciaComposicao[] = classificacao.competencias
+    .filter((c) => dentro(c) && !isZeroReal(c))
+    .map((c) => ({
+      competencia: c.competencia,
+      motivo: isFutura(c)
+        ? 'Competência futura — aguardando fechamento.'
+        : c.classificacao === 'vazia'
+          ? 'Contracheque vazio — variável não confirmada.'
+          : 'Competência ausente — variável não confirmada.',
+      exigivel: c.pendenciaExigivel,
+      futura: isFutura(c),
+    }))
+  const pendencias: PendenciaCalculo13o[] = pendenciasCompetencias.map(
+    ({ competencia, motivo }) => ({ competencia, motivo }),
+  )
+  const motor = calcularAjustePosterior13o({
+    anoReferencia: ano,
+    admissaoYmd,
+    variaveis: classificacao.competencias
+      .filter((c) => dentro(c) && !isFutura(c) && c.temRegistro)
+      .map((c) => ({
+        mes: c.mes,
+        ano: c.ano,
+        comissao: c.comissao,
+        dsr: c.dsr,
+        insuficiente: !isZeroReal(c),
+      })),
+    comissoesAnteriores: anterior.comissoesAnteriores,
+    dsrAnteriores: anterior.dsrAnteriores,
+  })
+  const memoriaRemuneratoria = motor.memoria
+  const erroCalculo = motor.erro
+  if (erroCalculo) pendencias.push({ competencia: null, motivo: erroCalculo })
+  for (const p of memoriaRemuneratoria?.pendencias ?? []) {
+    if (!pendencias.some((e) => e.competencia === p.competencia)) pendencias.push(p)
+  }
+  let memoriaTributaria: MemoriaTributosAjustePosterior | null = null
+  let erroTributos: string | null = null
+  if (memoriaRemuneratoria) {
+    if (entrada.outrasDeducoesIrrf !== undefined && !moedaValida(entrada.outrasDeducoesIrrf)) {
+      erroTributos = 'Outras deduções do IRRF inválidas: informe valor não negativo em reais.'
+    } else {
+      const tributos = calcularTributosAjustePosterior13o({
+        anoReferencia: ano,
+        decimoBrutoOriginal: anterior.decimoBrutoOriginal,
+        ajusteBruto: deCentavos(memoriaRemuneratoria.ajusteBrutoCentavos),
+        inssAnteriormenteRetido: anterior.inssAnteriormenteRetido,
+        irrfAnteriormenteRetido: anterior.irrfAnteriormenteRetido,
+        dependentes: entrada.dependentes,
+        outrasDeducoesIrrf: entrada.outrasDeducoesIrrf,
+        tabelasTributos: entrada.tabelasTributos,
+        pendenciasAjusteBruto: pendencias,
+      })
+      memoriaTributaria = tributos.memoria
+      erroTributos = tributos.erro
+    }
+  }
+  if (erroTributos) pendencias.push({ competencia: null, motivo: erroTributos })
+  return {
+    ok: true,
+    erro: null,
+    composicao: {
+      ano,
+      admissaoYmd,
+      dataReferenciaYmd: classificacao.dataReferenciaYmd,
+      classificacao,
+      competenciasUtilizadas,
+      dezembro: classificacao.competencias[11],
+      memoriaRemuneratoria,
+      memoriaTributaria,
+      brutoOriginalCentavos,
+      ajusteBrutoCentavos: memoriaRemuneratoria?.ajusteBrutoCentavos ?? null,
+      brutoRevisadoCentavos: memoriaTributaria?.brutoRevisadoCentavos ?? null,
+      inssRevisadoCentavos: memoriaTributaria?.inssRevisado?.totalInssCentavos ?? null,
+      irrfRevisadoCentavos: memoriaTributaria?.irrfRevisado?.irrfFinalCentavos ?? null,
+      diferencaInssCentavos: memoriaTributaria?.inssDiferencaCentavos ?? null,
+      diferencaIrrfCentavos: memoriaTributaria?.irrfDiferencaCentavos ?? null,
+      ajusteLiquidoSimuladoCentavos: memoriaTributaria?.ajusteLiquidoCentavos ?? null,
+      pendenciasCompetencias,
+      pendencias: memoriaTributaria?.pendencias ?? pendencias,
+      erroCalculo,
+      erroTributos,
+      matematicamenteCompleto:
+        memoriaRemuneratoria?.definitivo === true &&
+        memoriaTributaria?.definitivo === true &&
+        pendencias.length === 0,
       modo: 'simulacao',
     },
   }

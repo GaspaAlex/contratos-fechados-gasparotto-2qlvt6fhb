@@ -1169,7 +1169,7 @@ export function calcularAjustePosterior13o(
   let totalDsr = 0n
   for (let m = 1; m <= 12; m++) {
     const chave = comp(m, ano)
-    if (admissao && (admissao.ano > ano || m < admissao.mes)) continue // fora do vínculo
+    if (admissao && (admissao.ano > ano || (admissao.ano === ano && m < admissao.mes))) continue // fora do vínculo
     const v = porCompetencia.get(chave)
     if (!v) {
       pendencias.push({

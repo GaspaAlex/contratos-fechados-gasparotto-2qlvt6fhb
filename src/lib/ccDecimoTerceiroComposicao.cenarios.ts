@@ -34,6 +34,8 @@
  */
 import type { ResultadoCenario } from './comissoes.cenarios'
 import {
+  comporAjustePosterior13oComTributos,
+  type EntradaComposicaoAjuste13o,
   comporPrimeiraParcela13o,
   comporSegundaParcela13o,
   comporSegundaParcela13oComTributos,
@@ -1088,6 +1090,265 @@ export function runCenariosDecimoTerceiroComposicaoSegundaTributos(): ResultadoC
       !!c.erroTributos &&
       !c.matematicamenteCompleto &&
       c.saldoLiquidoSimuladoCentavos === null,
+  )
+  return out
+}
+
+/** B2a.2C — ajuste posterior integrado, somente simulação e fixtures fixas. */
+export function runCenariosDecimoTerceiroComposicaoAjuste(): ResultadoCenario[] {
+  const out: ResultadoCenario[] = []
+  const base: EntradaComposicaoAjuste13o = {
+    ano: 2026,
+    admissaoYmd: '2026-06-15',
+    dataReferenciaYmd: '2027-01-05',
+    contracheques: kaiqueCCsS(
+      [lancS('Comissão', 0)],
+      [lancS('Comissão', 550), lancS('DSR sobre comissões', 167.39)],
+    ),
+    fechamentoAnterior: {
+      comissoesAnteriores: { somaAteNovembro: 1520, divisor: 11, reflexoApurado: 138.18 },
+      dsrAnteriores: { somaAteNovembro: 210.64, divisor: 11, reflexoApurado: 19.15 },
+      decimoBrutoOriginal: 1528.16,
+      inssAnteriormenteRetido: 114.61,
+      irrfAnteriormenteRetido: 0,
+    },
+    tabelasTributos: [TABELA_TRIBUTOS_13O_2026],
+  }
+  type Resultado = ReturnType<typeof comporAjustePosterior13oComTributos>
+  type C = NonNullable<Resultado['composicao']>
+  const verificar = (
+    cenario: string,
+    extras: Partial<EntradaComposicaoAjuste13o>,
+    teste: (c: C) => boolean,
+  ) => {
+    const r = comporAjustePosterior13oComTributos({ ...base, ...extras })
+    const c = r.composicao
+    out.push({
+      cenario: `B2A2C-${cenario}`,
+      ok: r.ok && c !== null && teste(c),
+      detalhe: c
+        ? `dez=${c.dezembro.classificacao} brutoOriginal=${c.brutoOriginalCentavos} ajuste=${c.ajusteBrutoCentavos} revisado=${c.brutoRevisadoCentavos} INSS=${c.inssRevisadoCentavos} IRRF=${c.irrfRevisadoCentavos} difINSS=${c.diferencaInssCentavos} difIRRF=${c.diferencaIrrfCentavos} líquido=${c.ajusteLiquidoSimuladoCentavos} completo=${c.matematicamenteCompleto} pendências=${JSON.stringify(c.pendencias)} erro=${c.erroCalculo ?? c.erroTributos}`
+        : `recusado: ${r.erro}`,
+    })
+  }
+  const recusa = (cenario: string, extras: Partial<EntradaComposicaoAjuste13o>) => {
+    const r = comporAjustePosterior13oComTributos({ ...base, ...extras })
+    out.push({
+      cenario: `B2A2C-${cenario}`,
+      ok: !r.ok && r.composicao === null,
+      detalhe: `erro=${r.erro}`,
+    })
+  }
+  const correto = (c: C) =>
+    c.matematicamenteCompleto &&
+    c.modo === 'simulacao' &&
+    c.pendencias.length === 0 &&
+    c.memoriaRemuneratoria?.reflexosRevisados.comissao.reflexoCentavos === 17250 &&
+    c.memoriaRemuneratoria?.reflexosRevisados.dsr.reflexoCentavos === 3150 &&
+    c.memoriaRemuneratoria?.diferencas.comissaoCentavos === 3432 &&
+    c.memoriaRemuneratoria?.diferencas.dsrCentavos === 1235 &&
+    c.ajusteBrutoCentavos === 4667 &&
+    c.brutoOriginalCentavos === 152816 &&
+    c.brutoRevisadoCentavos === 157483 &&
+    c.inssRevisadoCentavos === 11811 &&
+    c.diferencaInssCentavos === 350 &&
+    c.diferencaIrrfCentavos === 0 &&
+    c.ajusteLiquidoSimuladoCentavos === 4317 &&
+    c.memoriaTributaria?.competenciaTributaria === '2026-12'
+  verificar('A Kaique: ajuste bruto 46,67 e líquido 43,17', {}, correto)
+  verificar(
+    'B dezembro ausente: não definitivo',
+    { contracheques: base.contracheques.slice(0, -1) },
+    (c) =>
+      c.dezembro.classificacao === 'ausente' &&
+      !c.matematicamenteCompleto &&
+      c.memoriaRemuneratoria?.dezembroInformado === false &&
+      c.pendenciasCompetencias.some((p) => p.competencia === '2026-12' && p.exigivel && !p.futura),
+  )
+  verificar(
+    'C dezembro vazio: não é zero',
+    { contracheques: [...base.contracheques.slice(0, -1), ccS(12, [])] },
+    (c) =>
+      c.dezembro.classificacao === 'vazia' &&
+      !c.matematicamenteCompleto &&
+      c.memoriaRemuneratoria?.dezembroComVariavelZero === false &&
+      c.pendenciasCompetencias.some((p) => p.competencia === '2026-12' && p.exigivel),
+  )
+  verificar(
+    'D dezembro futuro mesmo com registros: sem atraso e sem inclusão',
+    { dataReferenciaYmd: '2026-11-30' },
+    (c) =>
+      c.dezembro.classificacao === 'futura' &&
+      !c.matematicamenteCompleto &&
+      c.memoriaRemuneratoria?.dezembroInformado === false &&
+      c.pendenciasCompetencias.some(
+        (p) => p.competencia === '2026-12' && p.futura && !p.exigivel,
+      ) &&
+      c.memoriaRemuneratoria?.totaisAnuais.comissaoCentavos === 152000,
+  )
+  verificar(
+    'E dezembro preenchido com zero: ajuste negativo completo',
+    { contracheques: [...base.contracheques.slice(0, -1), ccS(12, [lancS('Salário', 2350)])] },
+    (c) =>
+      c.dezembro.classificacao === 'preenchida_sem_variaveis' &&
+      c.matematicamenteCompleto &&
+      c.memoriaRemuneratoria?.dezembroComVariavelZero === true &&
+      c.ajusteBrutoCentavos === -1311 &&
+      c.brutoRevisadoCentavos === 151505 &&
+      c.diferencaInssCentavos === -99 &&
+      c.ajusteLiquidoSimuladoCentavos === -1212,
+  )
+  verificar(
+    'F setembro vazio: pendência mesmo com dezembro completo',
+    {
+      contracheques: kaiqueCCsS(null, [
+        lancS('Comissão', 550),
+        lancS('DSR sobre comissões', 167.39),
+      ]),
+    },
+    (c) =>
+      !c.matematicamenteCompleto &&
+      c.ajusteBrutoCentavos === 4667 &&
+      c.pendenciasCompetencias.some((p) => p.competencia === '2026-09'),
+  )
+  verificar(
+    'G competências anteriores ao vínculo excluídas',
+    { contracheques: [ccS(1, [lancS('Comissão', 9000)]), ...base.contracheques] },
+    (c) => correto(c) && c.competenciasUtilizadas[0].usadaNoCalculo === false,
+  )
+  const anual = Array.from({ length: 12 }, (_, i) =>
+    ccS(i + 1, [lancS('Comissão', 100), lancS('DSR sobre comissões', 10)]),
+  )
+  const anteriorAnual = {
+    comissoesAnteriores: { somaAteNovembro: 1100, divisor: 11, reflexoApurado: 100 },
+    dsrAnteriores: { somaAteNovembro: 110, divisor: 11, reflexoApurado: 10 },
+    decimoBrutoOriginal: 2460,
+    inssAnteriormenteRetido: 197.08,
+    irrfAnteriormenteRetido: 0,
+  }
+  verificar(
+    'H vínculo iniciado em junho do ano anterior: todos os 12 meses e ajuste zero',
+    { admissaoYmd: '2025-06-15', contracheques: anual, fechamentoAnterior: anteriorAnual },
+    (c) =>
+      c.matematicamenteCompleto &&
+      c.admissaoYmd === '2025-06-15' &&
+      c.memoriaRemuneratoria?.competenciasConsideradas === 12 &&
+      c.memoriaRemuneratoria?.totaisAnuais.comissaoCentavos === 120000 &&
+      c.ajusteBrutoCentavos === 0 &&
+      c.ajusteLiquidoSimuladoCentavos === 0,
+  )
+  verificar(
+    'I histórico anterior preservado apesar de valores atuais diferentes',
+    {
+      fechamentoAnterior: {
+        ...base.fechamentoAnterior,
+        comissoesAnteriores: { somaAteNovembro: 1100, divisor: 11, reflexoApurado: 100 },
+        decimoBrutoOriginal: 1489.98,
+      },
+    },
+    (c) =>
+      c.matematicamenteCompleto &&
+      c.memoriaRemuneratoria?.reflexosAnteriores.comissao.somaCentavos === 110000 &&
+      c.memoriaRemuneratoria?.diferencas.comissaoCentavos === 7250 &&
+      c.ajusteBrutoCentavos === 8485 &&
+      c.brutoRevisadoCentavos === 157483,
+  )
+  verificar(
+    'J sem tabela: líquido e tributos indisponíveis',
+    { tabelasTributos: [] },
+    (c) =>
+      c.ajusteBrutoCentavos === 4667 &&
+      c.brutoRevisadoCentavos === 157483 &&
+      c.inssRevisadoCentavos === null &&
+      c.irrfRevisadoCentavos === null &&
+      c.ajusteLiquidoSimuladoCentavos === null &&
+      !c.matematicamenteCompleto,
+  )
+  verificar(
+    'K dependentes inválidos: erro tributário sem líquido',
+    { dependentes: -1 },
+    (c) =>
+      !!c.erroTributos && c.ajusteLiquidoSimuladoCentavos === null && !c.matematicamenteCompleto,
+  )
+  verificar(
+    'L outras deduções negativas: recusadas',
+    { outrasDeducoesIrrf: -1 },
+    (c) =>
+      !!c.erroTributos && c.ajusteLiquidoSimuladoCentavos === null && !c.matematicamenteCompleto,
+  )
+  recusa('M admissão inválida', { admissaoYmd: '2026-02-30' })
+  recusa('N admissão posterior ao ano', { admissaoYmd: '2027-01-01' })
+  recusa('O bruto anterior incompatível', {
+    fechamentoAnterior: { ...base.fechamentoAnterior, decimoBrutoOriginal: 10 },
+  })
+  recusa('P retenção anterior inválida', {
+    fechamentoAnterior: { ...base.fechamentoAnterior, inssAnteriormenteRetido: -1 },
+  })
+  recusa('Q divisor histórico diferente de 11', {
+    fechamentoAnterior: {
+      ...base.fechamentoAnterior,
+      comissoesAnteriores: { ...base.fechamentoAnterior.comissoesAnteriores, divisor: 12 },
+    },
+  })
+  verificar(
+    'R 2027 sem tabela própria não usa 2026',
+    {
+      ano: 2027,
+      admissaoYmd: '2026-06-15',
+      dataReferenciaYmd: '2028-01-05',
+      contracheques: anual.map((c) => ({ ...c, competencia_ano: 2027 })),
+      fechamentoAnterior: anteriorAnual,
+    },
+    (c) =>
+      c.ajusteBrutoCentavos === 0 &&
+      c.memoriaTributaria?.competenciaTributaria === '2027-12' &&
+      c.ajusteLiquidoSimuladoCentavos === null &&
+      !c.matematicamenteCompleto,
+  )
+  verificar(
+    'S IRRF e INSS recalculados sobre bruto integral revisado',
+    {
+      admissaoYmd: '2025-06-15',
+      contracheques: anual,
+      fechamentoAnterior: {
+        ...anteriorAnual,
+        decimoBrutoOriginal: 6500,
+        inssAnteriormenteRetido: 711.5,
+        irrfAnteriormenteRetido: 569.93,
+      },
+    },
+    (c) =>
+      c.matematicamenteCompleto &&
+      c.brutoRevisadoCentavos === 650000 &&
+      c.inssRevisadoCentavos === 71150 &&
+      c.irrfRevisadoCentavos === 56993 &&
+      c.ajusteLiquidoSimuladoCentavos === 0,
+  )
+  // Conferência independente: base 5.874,50; IRRF 706,76; redutor 99,86; IRRF final 606,90.
+  verificar(
+    'T IRRF positivo com diferenças sobre a base integral',
+    {
+      admissaoYmd: '2025-06-15',
+      contracheques: anual.map((c) => ({
+        ...c,
+        lancamentos: [lancS('Comissão', 200), lancS('DSR sobre comissões', 10)],
+      })),
+      fechamentoAnterior: {
+        ...anteriorAnual,
+        decimoBrutoOriginal: 6500,
+        inssAnteriormenteRetido: 711.5,
+        irrfAnteriormenteRetido: 569.93,
+      },
+    },
+    (c) =>
+      c.matematicamenteCompleto &&
+      c.ajusteBrutoCentavos === 10000 &&
+      c.brutoRevisadoCentavos === 660000 &&
+      c.inssRevisadoCentavos === 72550 &&
+      c.diferencaInssCentavos === 1400 &&
+      c.irrfRevisadoCentavos === 60690 &&
+      c.diferencaIrrfCentavos === 3697 &&
+      c.ajusteLiquidoSimuladoCentavos === 4903,
   )
   return out
 }

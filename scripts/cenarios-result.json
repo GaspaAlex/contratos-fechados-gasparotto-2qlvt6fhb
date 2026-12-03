@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-12-03T14:11:47.618Z",
+  "executadoEm": "2026-12-03T14:40:48.710Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -2172,6 +2172,126 @@
       "cenario": "B2A2B2-Q deduções inválidas: sem tributos, sem saldo simulado",
       "ok": true,
       "detalhe": "bruto=152816 INSS=null IRRF=null adiantamentos=null líquido sem adiantamentos=null saldo simulado=null completo=false pendências=[{\"competencia\":null,\"motivo\":\"Quantidade de dependentes inválida (inteiro maior ou igual a zero).\"}] erroTributos=Quantidade de dependentes inválida (inteiro maior ou igual a zero)."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-A Kaique: ajuste bruto 46,67 e líquido 43,17",
+      "ok": true,
+      "detalhe": "dez=preenchida_com_variaveis brutoOriginal=152816 ajuste=4667 revisado=157483 INSS=11811 IRRF=0 difINSS=350 difIRRF=0 líquido=4317 completo=true pendências=[] erro=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-B dezembro ausente: não definitivo",
+      "ok": true,
+      "detalhe": "dez=ausente brutoOriginal=152816 ajuste=-1311 revisado=151505 INSS=11362 IRRF=0 difINSS=-99 difIRRF=0 líquido=-1212 completo=false pendências=[{\"competencia\":\"2026-12\",\"motivo\":\"Competência ausente — variável não confirmada.\"}] erro=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-C dezembro vazio: não é zero",
+      "ok": true,
+      "detalhe": "dez=vazia brutoOriginal=152816 ajuste=-1311 revisado=151505 INSS=11362 IRRF=0 difINSS=-99 difIRRF=0 líquido=-1212 completo=false pendências=[{\"competencia\":\"2026-12\",\"motivo\":\"Contracheque vazio — variável não confirmada.\"}] erro=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-D dezembro futuro mesmo com registros: sem atraso e sem inclusão",
+      "ok": true,
+      "detalhe": "dez=futura brutoOriginal=152816 ajuste=-1311 revisado=151505 INSS=11362 IRRF=0 difINSS=-99 difIRRF=0 líquido=-1212 completo=false pendências=[{\"competencia\":\"2026-12\",\"motivo\":\"Competência futura — aguardando fechamento.\"}] erro=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-E dezembro preenchido com zero: ajuste negativo completo",
+      "ok": true,
+      "detalhe": "dez=preenchida_sem_variaveis brutoOriginal=152816 ajuste=-1311 revisado=151505 INSS=11362 IRRF=0 difINSS=-99 difIRRF=0 líquido=-1212 completo=true pendências=[] erro=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-F setembro vazio: pendência mesmo com dezembro completo",
+      "ok": true,
+      "detalhe": "dez=preenchida_com_variaveis brutoOriginal=152816 ajuste=4667 revisado=157483 INSS=11811 IRRF=0 difINSS=350 difIRRF=0 líquido=4317 completo=false pendências=[{\"competencia\":\"2026-09\",\"motivo\":\"Contracheque vazio — variável não confirmada.\"}] erro=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-G competências anteriores ao vínculo excluídas",
+      "ok": true,
+      "detalhe": "dez=preenchida_com_variaveis brutoOriginal=152816 ajuste=4667 revisado=157483 INSS=11811 IRRF=0 difINSS=350 difIRRF=0 líquido=4317 completo=true pendências=[] erro=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-H vínculo iniciado em junho do ano anterior: todos os 12 meses e ajuste zero",
+      "ok": true,
+      "detalhe": "dez=preenchida_com_variaveis brutoOriginal=246000 ajuste=0 revisado=246000 INSS=19708 IRRF=0 difINSS=0 difIRRF=0 líquido=0 completo=true pendências=[] erro=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-I histórico anterior preservado apesar de valores atuais diferentes",
+      "ok": true,
+      "detalhe": "dez=preenchida_com_variaveis brutoOriginal=148998 ajuste=8485 revisado=157483 INSS=11811 IRRF=0 difINSS=350 difIRRF=0 líquido=8135 completo=true pendências=[] erro=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-J sem tabela: líquido e tributos indisponíveis",
+      "ok": true,
+      "detalhe": "dez=preenchida_com_variaveis brutoOriginal=152816 ajuste=4667 revisado=157483 INSS=null IRRF=null difINSS=null difIRRF=null líquido=null completo=false pendências=[{\"competencia\":\"2026-12\",\"motivo\":\"Nenhuma tabela de tributos do 13º vigente para a competência 2026-12 (tabelas da quitação original/competência previdenciária) — pendência explícita; ajuste NÃO definitivo.\"}] erro=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-K dependentes inválidos: erro tributário sem líquido",
+      "ok": true,
+      "detalhe": "dez=preenchida_com_variaveis brutoOriginal=152816 ajuste=4667 revisado=null INSS=null IRRF=null difINSS=null difIRRF=null líquido=null completo=false pendências=[{\"competencia\":null,\"motivo\":\"Quantidade de dependentes inválida (inteiro maior ou igual a zero).\"}] erro=Quantidade de dependentes inválida (inteiro maior ou igual a zero)."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-L outras deduções negativas: recusadas",
+      "ok": true,
+      "detalhe": "dez=preenchida_com_variaveis brutoOriginal=152816 ajuste=4667 revisado=null INSS=null IRRF=null difINSS=null difIRRF=null líquido=null completo=false pendências=[{\"competencia\":null,\"motivo\":\"Outras deduções do IRRF inválidas: informe valor não negativo em reais.\"}] erro=Outras deduções do IRRF inválidas: informe valor não negativo em reais."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-M admissão inválida",
+      "ok": true,
+      "detalhe": "erro=Data de admissão inválida ou ausente."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-N admissão posterior ao ano",
+      "ok": true,
+      "detalhe": "erro=Sem vínculo no ano de referência."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-O bruto anterior incompatível",
+      "ok": true,
+      "detalhe": "erro=Bruto original incompatível com os reflexos anteriores informados."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-P retenção anterior inválida",
+      "ok": true,
+      "detalhe": "erro=Informe bruto original, INSS e IRRF anteriormente retidos, em reais, inclusive zero explícito."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-Q divisor histórico diferente de 11",
+      "ok": true,
+      "detalhe": "erro=Reflexos anteriores inválidos ou ausentes: informe soma, divisor 11 e reflexo de cada rubrica."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-R 2027 sem tabela própria não usa 2026",
+      "ok": true,
+      "detalhe": "dez=preenchida_com_variaveis brutoOriginal=246000 ajuste=0 revisado=246000 INSS=null IRRF=null difINSS=null difIRRF=null líquido=null completo=false pendências=[{\"competencia\":\"2027-12\",\"motivo\":\"Nenhuma tabela de tributos do 13º vigente para a competência 2027-12 (tabelas da quitação original/competência previdenciária) — pendência explícita; ajuste NÃO definitivo.\"}] erro=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-S IRRF e INSS recalculados sobre bruto integral revisado",
+      "ok": true,
+      "detalhe": "dez=preenchida_com_variaveis brutoOriginal=650000 ajuste=0 revisado=650000 INSS=71150 IRRF=56993 difINSS=0 difIRRF=0 líquido=0 completo=true pendências=[] erro=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2C",
+      "cenario": "B2A2C-T IRRF positivo com diferenças sobre a base integral",
+      "ok": true,
+      "detalhe": "dez=preenchida_com_variaveis brutoOriginal=650000 ajuste=10000 revisado=660000 INSS=72550 IRRF=60690 difINSS=1400 difIRRF=3697 líquido=4903 completo=true pendências=[] erro=null"
     }
   ]
 }
