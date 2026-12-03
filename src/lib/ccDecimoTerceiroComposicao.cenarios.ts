@@ -33,7 +33,7 @@
  *   B2A2A-O mês de pagamento default = novembro
  */
 import type { ResultadoCenario } from './comissoes.cenarios'
-import { comporPrimeiraParcela13o } from './ccDecimoTerceiroComposicao'
+import { comporPrimeiraParcela13o, comporSegundaParcela13o } from './ccDecimoTerceiroComposicao'
 import type { ContrachequeEntrada, LancamentoEntrada } from './ccDecimoTerceiroIntegracao'
 import type { SalarioVigencia } from './ccContracheque'
 
@@ -75,7 +75,7 @@ const kaiqueCCs = (set: LancamentoEntrada[] | null) => {
   return lista
 }
 const kaiqueSalarios = (corteValor = 2350, vigenciaInicioCorte = '2026-06-01') =>
-  corteValor === 2350
+  corteValor === 2350 && vigenciaInicioCorte === '2026-06-01'
     ? [vig('sal-kaique', 'fix-kaique', 2350, '2026-06-01')]
     : [
         vig('sal-kaique-1', 'fix-kaique', 2000, '2026-06-01'),
@@ -132,14 +132,14 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     push(
       'B2A2A-A Kaique set VAZIO → 759,30 PROVISÓRIO (set insuficiente: pendência, sem avo, fora do divisor)',
       `ok=${r.ok} erro=${c?.erroCalculo ?? '—'} total=${m?.totalPrimeiraParcelaCentavos} ` +
-        `avos=${m?.avos} divisorComissao=${m?.divisores.comissao} ` +
+        `avos=${m?.avosUtilizados} divisorComissao=${m?.medias.comissao.divisor} ` +
         `pendenciaExigivel=${c?.pendenciaExigivel} naoDefinitivo=${c?.naoDefinitivo}`,
       r.ok &&
         !!c &&
         c.erroCalculo === null &&
         m?.totalPrimeiraParcelaCentavos === cent(759.3) &&
-        m?.avos === 7 &&
-        m?.divisores.comissao === 4 &&
+        m?.avosUtilizados === 7 &&
+        m?.medias.comissao.divisor === 4 &&
         c.pendenciaExigivel === true &&
         c.naoDefinitivo === true,
     )
@@ -156,14 +156,14 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     push(
       'B2A2A-B Kaique set com ZERO REAL (lançamento Comissão 0) → 744,52 (7/12 avos; não definitivo: dez exigível ainda sem registro)',
       `ok=${r.ok} erro=${c?.erroCalculo ?? '—'} total=${m?.totalPrimeiraParcelaCentavos} ` +
-        `avos=${m?.avos} divisorComissao=${m?.divisores.comissao} ` +
+        `avos=${m?.avosUtilizados} divisorComissao=${m?.medias.comissao.divisor} ` +
         `pendenciaExigivel=${c?.pendenciaExigivel} naoDefinitivo=${c?.naoDefinitivo}`,
       r.ok &&
         !!c &&
         c.erroCalculo === null &&
         m?.totalPrimeiraParcelaCentavos === cent(744.52) &&
-        m?.avos === 7 &&
-        m?.divisores.comissao === 5 &&
+        m?.avosUtilizados === 7 &&
+        m?.medias.comissao.divisor === 5 &&
         c.pendenciaExigivel === true &&
         c.naoDefinitivo === true,
     )
@@ -185,7 +185,7 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
         !!c &&
         c.erroCalculo === null &&
         m?.totalPrimeiraParcelaCentavos === cent(638.16) &&
-        m?.avos === 6 &&
+        m?.avosUtilizados === 6 &&
         c.competenciaAvos.criterio === 'adquiridos' &&
         c.competenciaAvos.competencia === '2026-11',
     )
@@ -198,12 +198,12 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     const m = c?.memoria ?? null
     push(
       'B2A2A-D Beatriz 4/12 projetados → 474,70 (ago na média, sem avo: dia 26 → 6 dias de vínculo)',
-      `ok=${r.ok} erro=${c?.erroCalculo ?? '—'} total=${m?.totalPrimeiraParcelaCentavos} avos=${m?.avos}`,
+      `ok=${r.ok} erro=${c?.erroCalculo ?? '—'} total=${m?.totalPrimeiraParcelaCentavos} avos=${m?.avosUtilizados}`,
       r.ok &&
         !!c &&
         c.erroCalculo === null &&
         m?.totalPrimeiraParcelaCentavos === cent(474.7) &&
-        m?.avos === 4,
+        m?.avosUtilizados === 4,
     )
   }
 
@@ -214,12 +214,12 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     const m = c?.memoria ?? null
     push(
       'B2A2A-E Beatriz 3/12 adquiridos (ref. nov/2026) → 356,02',
-      `ok=${r.ok} erro=${c?.erroCalculo ?? '—'} total=${m?.totalPrimeiraParcelaCentavos} avos=${m?.avos}`,
+      `ok=${r.ok} erro=${c?.erroCalculo ?? '—'} total=${m?.totalPrimeiraParcelaCentavos} avos=${m?.avosUtilizados}`,
       r.ok &&
         !!c &&
         c.erroCalculo === null &&
         m?.totalPrimeiraParcelaCentavos === cent(356.02) &&
-        m?.avos === 3,
+        m?.avosUtilizados === 3,
     )
   }
 
@@ -230,13 +230,13 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     const m = c?.memoria ?? null
     push(
       'B2A2A-F Nayara 3/12 projetados → 256,88 (set preenchida sem comissão/DSR; dia 25 → sem avo)',
-      `ok=${r.ok} erro=${c?.erroCalculo ?? '—'} total=${m?.totalPrimeiraParcelaCentavos} avos=${m?.avos} ` +
+      `ok=${r.ok} erro=${c?.erroCalculo ?? '—'} total=${m?.totalPrimeiraParcelaCentavos} avos=${m?.avosUtilizados} ` +
         `pendExigivel=${c?.pendenciaExigivel}`,
       r.ok &&
         !!c &&
         c.erroCalculo === null &&
         m?.totalPrimeiraParcelaCentavos === cent(256.88) &&
-        m?.avos === 3 &&
+        m?.avosUtilizados === 3 &&
         c.pendenciaExigivel === true,
     )
   }
@@ -248,12 +248,12 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     const m = c?.memoria ?? null
     push(
       'B2A2A-G Nayara 2/12 adquiridos (ref. nov/2026) → 171,24',
-      `ok=${r.ok} erro=${c?.erroCalculo ?? '—'} total=${m?.totalPrimeiraParcelaCentavos} avos=${m?.avos}`,
+      `ok=${r.ok} erro=${c?.erroCalculo ?? '—'} total=${m?.totalPrimeiraParcelaCentavos} avos=${m?.avosUtilizados}`,
       r.ok &&
         !!c &&
         c.erroCalculo === null &&
         m?.totalPrimeiraParcelaCentavos === cent(171.24) &&
-        m?.avos === 2,
+        m?.avosUtilizados === 2,
     )
   }
 
@@ -269,7 +269,7 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     push(
       'B2A2A-H pagamento OUT/2026 → corte das médias e salário ref. = SET/2026 (mês anterior)',
       `ok=${r.ok} erro=${c?.erroCalculo ?? '—'} corte=${JSON.stringify(c?.corteMedias)} ` +
-        `salarioRef=${c?.salarioReferencia} competenciaRef=${c?.competenciaSalarioReferencia} avos=${m?.avos}`,
+        `salarioRef=${c?.salarioReferencia} competenciaRef=${c?.competenciaSalarioReferencia} avos=${m?.avosUtilizados}`,
       r.ok &&
         !!c &&
         c.erroCalculo === null &&
@@ -277,7 +277,7 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
         c.corteMedias.ano === 2026 &&
         c.salarioReferencia === 2350 &&
         c.competenciaSalarioReferencia === '2026-09' &&
-        m?.avos === 7,
+        m?.avosUtilizados === 7,
     )
   }
 
@@ -337,13 +337,13 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     push(
       'B2A2A-K competências futuras (nov/dez com ref. out/2026): nunca zero confirmado, pendência futura, avos adquiridos = min(pagamento, referência) = 5 (jun parcial computa)',
       `ok=${r.ok} erro=${c?.erroCalculo ?? '—'} nov=${nov?.classificacao} dez=${dez?.classificacao} ` +
-        `avos=${m?.avos} futuras=${c?.pendencias.filter((p) => p.futura).length}`,
+        `avos=${m?.avosUtilizados} futuras=${c?.pendencias.filter((p) => p.futura).length}`,
       r.ok &&
         !!c &&
         c.erroCalculo === null &&
         nov?.classificacao === 'futura' &&
         dez?.classificacao === 'futura' &&
-        m?.avos === 5 &&
+        m?.avosUtilizados === 5 &&
         c.pendencias.some((p) => p.futura && p.competencia === '2026-11') &&
         c.pendencias.some((p) => p.futura && p.competencia === '2026-12'),
     )
@@ -391,20 +391,20 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
         cc(9, []), // vazia — exigível sem registro de variáveis
         cc(10, [lanc('Comissão', 400)]),
         cc(11, [lanc('Comissão', 550), lanc('DSR sobre comissões', 167.39)]),
-      ],
+      ].map((contracheque) => ({ ...contracheque, competencia_ano: 2027 })),
       criterioAvos: 'projetados',
     })
     const c = r.ok ? r.composicao : null
     const m = c?.memoria ?? null
     push(
       'B2A2A-M admissão/ano 2027 (funcionamento genérico): set vazia → 759,30 provisório, mesma aritmética',
-      `ok=${r.ok} erro=${c?.erroCalculo ?? '—'} total=${m?.totalPrimeiraParcelaCentavos} avos=${m?.avos} ` +
+      `ok=${r.ok} erro=${c?.erroCalculo ?? '—'} total=${m?.totalPrimeiraParcelaCentavos} avos=${m?.avosUtilizados} ` +
         `pendExigivel=${c?.pendenciaExigivel}`,
       r.ok &&
         !!c &&
         c.erroCalculo === null &&
         m?.totalPrimeiraParcelaCentavos === cent(759.3) &&
-        m?.avos === 7 &&
+        m?.avosUtilizados === 7 &&
         c.pendenciaExigivel === true,
     )
   }
@@ -474,8 +474,6 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
 
   return out
 }
-
-import { comporSegundaParcela13o } from './ccDecimoTerceiroComposicao'
 
 /** Lançamento da grade (cc_lancamentos) — só o que a extração usa. */
 const lancS = (
@@ -654,7 +652,13 @@ export function runCenariosDecimoTerceiroComposicaoSegunda(): ResultadoCenario[]
         c.memoria !== null &&
         c.memoria.rubricas.fixaCentavos === nayaraEsperado.fixa &&
         c.memoria.rubricas.comissaoCentavos === nayaraEsperado.comissao &&
-        c.memoria.dsrCentavos === nayaraEsperado.dsr,
+        c.memoria.rubricas.dsrCentavos === nayaraEsperado.dsr &&
+        c.memoria.decimoTerceiroBrutoCentavos === nayaraEsperado.bruto &&
+        // set preenchido (zero real) integra as VARIÁVEIS, sem avo:
+        set?.usadaNoCalculo === true &&
+        set?.fonte === 'zero_real' &&
+        c.pendenciasImpeditivas.length === 0 &&
+        c.conclusaoRemuneratoria === 'completo',
     )
   }
 
