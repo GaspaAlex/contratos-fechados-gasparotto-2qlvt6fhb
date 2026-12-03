@@ -32,6 +32,8 @@ import CadastroFuncionalDialog, {
   type ParticipanteAlvo,
 } from '@/components/contracheques/CadastroFuncionalDialog'
 import ContrachequeMensal from '@/components/contracheques/ContrachequeMensal'
+import DecimoTerceiro from '@/components/contracheques/DecimoTerceiro'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -109,6 +111,7 @@ export default function Contracheques() {
     } | null,
   )
 
+  const [aba, setAba] = useState('mensal')
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
   const [funcionarios, setFuncionarios] = useState<ParticipanteResolvido[]>([])
@@ -383,219 +386,248 @@ export default function Contracheques() {
             Vigências salariais dos participantes do módulo. Área exclusiva do escritório.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => setDialogParticipantes(true)}>
-          <UserCog className="h-4 w-4 mr-1.5" aria-hidden />
-          Gerenciar participantes
-        </Button>
+        {aba === 'mensal' && (
+          <Button variant="outline" size="sm" onClick={() => setDialogParticipantes(true)}>
+            <UserCog className="h-4 w-4 mr-1.5" aria-hidden />
+            Gerenciar participantes
+          </Button>
+        )}
       </div>
 
-      {carregando ? (
-        <div className="flex items-center gap-2 py-10 text-sm text-[#78818E] dark:text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Carregando…
-        </div>
-      ) : erro ? (
-        <Card>
-          <CardContent className="py-8 text-center space-y-3">
-            <p className="text-sm text-destructive">{erro}</p>
-            <Button variant="outline" size="sm" onClick={() => void carregar()}>
-              Tentar novamente
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 items-start">
-          {funcionarios.map((f) => {
-            const funcId = f.funcionarioId ?? f.colaboradorId ?? ''
-            const lista = salariosPorFuncionario.get(funcId) ?? []
-            const emVigor = vigenciaEmVigor(salarios, funcId)
-            const cad = cadastros.find((c) => c.id === f.vinculoId) ?? null
-            return (
-              <Card key={f.vinculoId}>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-start justify-between gap-2">
-                    <span>{f.nome}</span>
-                    {emVigor ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-                        <BadgeDollarSign className="h-3.5 w-3.5" aria-hidden />
-                        {formatarSalario(emVigor.valor)}
-                      </span>
-                    ) : (
-                      <span className="text-xs font-medium text-[#C9922A] whitespace-nowrap">
-                        Sem salário cadastrado
-                      </span>
-                    )}
-                  </CardTitle>
-                  {(cad?.cargo || cad?.departamento || cad?.admissao) && (
-                    <p className="text-xs text-[#78818E] dark:text-muted-foreground">
-                      {cad?.cargo || '—'}
-                      {cad?.departamento ? ` · ${cad.departamento}` : ''}
-                      {cad?.admissao ? ` · Admissão: ${dataBR(cad.admissao)}` : ''}
-                    </p>
-                  )}
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="space-y-1.5">
-                    {lista.length === 0 ? (
-                      <p className="text-xs text-[#78818E] dark:text-muted-foreground">
-                        Nenhuma vigência salarial no histórico.
-                      </p>
-                    ) : (
-                      lista.map((s) => (
-                        <div
-                          key={s.id}
-                          className="flex items-center justify-between gap-2 rounded border px-2 py-1.5 text-xs"
-                        >
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <CalendarDays
-                              className="h-3.5 w-3.5 shrink-0 text-[#78818E]"
-                              aria-hidden
-                            />
-                            <span className="truncate">
-                              {dataBR(s.vigencia_inicio)}
-                              {' → '}
-                              {s.vigencia_fim ? dataBR(s.vigencia_fim) : 'em vigor'}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1 shrink-0">
-                            <span className="font-semibold">{formatarSalario(s.valor)}</span>
-                            {!s.vigencia_fim && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 px-2 text-xs"
-                                onClick={() => {
-                                  setEncerrando(s)
-                                  setDataEncerramento(HOJE_YMD())
-                                }}
-                              >
-                                Encerrar
-                              </Button>
-                            )}
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-6 w-6 p-0"
-                              aria-label={`Excluir vigência de ${dataBR(s.vigencia_inicio)}`}
-                              onClick={() => void excluir(s)}
+      <Tabs value={aba} onValueChange={setAba} className="space-y-4">
+        <TabsList className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex">
+          <TabsTrigger value="mensal">Contracheque mensal</TabsTrigger>
+          <TabsTrigger value="decimo">13º Salário</TabsTrigger>
+        </TabsList>
+        {/* Mantém o mensal montado: não perder rascunhos locais ao alternar. */}
+        <TabsContent value="mensal" forceMount className="space-y-6 data-[state=inactive]:hidden">
+          {carregando ? (
+            <div className="flex items-center gap-2 py-10 text-sm text-[#78818E] dark:text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Carregando…
+            </div>
+          ) : erro ? (
+            <Card>
+              <CardContent className="py-8 text-center space-y-3">
+                <p className="text-sm text-destructive">{erro}</p>
+                <Button variant="outline" size="sm" onClick={() => void carregar()}>
+                  Tentar novamente
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 items-start">
+              {funcionarios.map((f) => {
+                const funcId = f.funcionarioId ?? f.colaboradorId ?? ''
+                const lista = salariosPorFuncionario.get(funcId) ?? []
+                const emVigor = vigenciaEmVigor(salarios, funcId)
+                const cad = cadastros.find((c) => c.id === f.vinculoId) ?? null
+                return (
+                  <Card key={f.vinculoId}>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-base flex items-start justify-between gap-2">
+                        <span>{f.nome}</span>
+                        {emVigor ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                            <BadgeDollarSign className="h-3.5 w-3.5" aria-hidden />
+                            {formatarSalario(emVigor.valor)}
+                          </span>
+                        ) : (
+                          <span className="text-xs font-medium text-[#C9922A] whitespace-nowrap">
+                            Sem salário cadastrado
+                          </span>
+                        )}
+                      </CardTitle>
+                      {(cad?.cargo || cad?.departamento || cad?.admissao) && (
+                        <p className="text-xs text-[#78818E] dark:text-muted-foreground">
+                          {cad?.cargo || '—'}
+                          {cad?.departamento ? ` · ${cad.departamento}` : ''}
+                          {cad?.admissao ? ` · Admissão: ${dataBR(cad.admissao)}` : ''}
+                        </p>
+                      )}
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="space-y-1.5">
+                        {lista.length === 0 ? (
+                          <p className="text-xs text-[#78818E] dark:text-muted-foreground">
+                            Nenhuma vigência salarial no histórico.
+                          </p>
+                        ) : (
+                          lista.map((s) => (
+                            <div
+                              key={s.id}
+                              className="flex items-center justify-between gap-2 rounded border px-2 py-1.5 text-xs"
                             >
-                              <X className="h-3.5 w-3.5" aria-hidden />
-                            </Button>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="w-full"
-                    onClick={() => iniciarCadastro({ id: funcId, nome: f.nome, ativo: true })}
-                  >
-                    <Plus className="h-4 w-4 mr-1" aria-hidden /> Cadastrar salário
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="w-full"
-                    onClick={() => setAlvoCadastro({ vinculoId: f.vinculoId, nome: f.nome })}
-                  >
-                    <UserCog className="h-4 w-4 mr-1" aria-hidden /> Cadastro funcional
-                  </Button>
-                </CardContent>
-              </Card>
-            )
-          })}
-          {funcionarios.length === 0 && (
-            <p className="text-sm text-[#78818E] dark:text-muted-foreground md:col-span-2 xl:col-span-3">
-              Nenhum participante no módulo. Use “Gerenciar participantes” para incluir quem deve
-              aparecer aqui (o Cartão de Ponto não é alterado).
-            </p>
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <CalendarDays
+                                  className="h-3.5 w-3.5 shrink-0 text-[#78818E]"
+                                  aria-hidden
+                                />
+                                <span className="truncate">
+                                  {dataBR(s.vigencia_inicio)}
+                                  {' → '}
+                                  {s.vigencia_fim ? dataBR(s.vigencia_fim) : 'em vigor'}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <span className="font-semibold">{formatarSalario(s.valor)}</span>
+                                {!s.vigencia_fim && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-6 px-2 text-xs"
+                                    onClick={() => {
+                                      setEncerrando(s)
+                                      setDataEncerramento(HOJE_YMD())
+                                    }}
+                                  >
+                                    Encerrar
+                                  </Button>
+                                )}
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-6 w-6 p-0"
+                                  aria-label={`Excluir vigência de ${dataBR(s.vigencia_inicio)}`}
+                                  onClick={() => void excluir(s)}
+                                >
+                                  <X className="h-3.5 w-3.5" aria-hidden />
+                                </Button>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => iniciarCadastro({ id: funcId, nome: f.nome, ativo: true })}
+                      >
+                        <Plus className="h-4 w-4 mr-1" aria-hidden /> Cadastrar salário
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => setAlvoCadastro({ vinculoId: f.vinculoId, nome: f.nome })}
+                      >
+                        <UserCog className="h-4 w-4 mr-1" aria-hidden /> Cadastro funcional
+                      </Button>
+                    </CardContent>
+                  </Card>
+                )
+              })}
+              {funcionarios.length === 0 && (
+                <p className="text-sm text-[#78818E] dark:text-muted-foreground md:col-span-2 xl:col-span-3">
+                  Nenhum participante no módulo. Use “Gerenciar participantes” para incluir quem
+                  deve aparecer aqui (o Cartão de Ponto não é alterado).
+                </p>
+              )}
+            </div>
           )}
-        </div>
-      )}
 
-      {/* Contracheque mensal (C2-A): seleção + demonstrativo + rascunhos */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Competência do contracheque</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="cc-sel-colaborador">Colaborador</Label>
-            <Select
-              value={selColaborador}
-              onValueChange={(v) => setSelColaborador(v)}
-              disabled={funcionarios.length === 0}
-            >
-              <SelectTrigger id="cc-sel-colaborador">
-                <SelectValue placeholder="Selecione…" />
-              </SelectTrigger>
-              <SelectContent>
-                {funcionarios.map((f) => {
-                  const id = f.funcionarioId ?? f.colaboradorId ?? ''
-                  return (
-                    <SelectItem key={f.vinculoId} value={id}>
-                      {f.nome}
-                    </SelectItem>
-                  )
-                })}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="cc-sel-mes">Mês</Label>
-            <Select value={String(selMes)} onValueChange={(v) => setSelMes(Number(v))}>
-              <SelectTrigger id="cc-sel-mes">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {MESES_NOMES.map((nome, idx) => (
-                  <SelectItem key={idx + 1} value={String(idx + 1)}>
-                    {nome}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="cc-sel-ano">Ano</Label>
-            <Select value={String(selAno)} onValueChange={(v) => setSelAno(Number(v))}>
-              <SelectTrigger id="cc-sel-ano">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {anosDisponiveis.map((a) => (
-                  <SelectItem key={a} value={String(a)}>
-                    {a}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
+          {/* Contracheque mensal (C2-A): seleção + demonstrativo + rascunhos */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Competência do contracheque</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="cc-sel-colaborador">Colaborador</Label>
+                <Select
+                  value={selColaborador}
+                  onValueChange={(v) => setSelColaborador(v)}
+                  disabled={funcionarios.length === 0}
+                >
+                  <SelectTrigger id="cc-sel-colaborador">
+                    <SelectValue placeholder="Selecione…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {funcionarios.map((f) => {
+                      const id = f.funcionarioId ?? f.colaboradorId ?? ''
+                      return (
+                        <SelectItem key={f.vinculoId} value={id}>
+                          {f.nome}
+                        </SelectItem>
+                      )
+                    })}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="cc-sel-mes">Mês</Label>
+                <Select value={String(selMes)} onValueChange={(v) => setSelMes(Number(v))}>
+                  <SelectTrigger id="cc-sel-mes">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MESES_NOMES.map((nome, idx) => (
+                      <SelectItem key={idx + 1} value={String(idx + 1)}>
+                        {nome}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="cc-sel-ano">Ano</Label>
+                <Select value={String(selAno)} onValueChange={(v) => setSelAno(Number(v))}>
+                  <SelectTrigger id="cc-sel-ano">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {anosDisponiveis.map((a) => (
+                      <SelectItem key={a} value={String(a)}>
+                        {a}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
 
-      {selColaborador ? (
-        <ContrachequeMensal
-          key={`${selColaborador}-${selAno}-${selMes}`}
-          colaboradorId={selColaborador}
-          colaboradorNome={colaboradorNome}
-          mes={selMes}
-          ano={selAno}
-          salarioBase={salarioVigente ? { valor: salarioVigente.valor } : null}
-          salarioCentavosGravado={snapshotCentavos}
-          lancamentosRecordKey={0}
-          onLancamentosAlterados={recarregarSnapshot}
-          admissao={admissaoDoColaborador}
-        />
-      ) : (
-        !carregando &&
-        !erro && (
-          <p className="text-sm text-[#78818E] dark:text-muted-foreground">
-            Selecione um colaborador para montar o contracheque da competência.
-          </p>
-        )
-      )}
+          {selColaborador ? (
+            <ContrachequeMensal
+              key={`${selColaborador}-${selAno}-${selMes}`}
+              colaboradorId={selColaborador}
+              colaboradorNome={colaboradorNome}
+              mes={selMes}
+              ano={selAno}
+              salarioBase={salarioVigente ? { valor: salarioVigente.valor } : null}
+              salarioCentavosGravado={snapshotCentavos}
+              lancamentosRecordKey={0}
+              onLancamentosAlterados={recarregarSnapshot}
+              admissao={admissaoDoColaborador}
+            />
+          ) : (
+            !carregando &&
+            !erro && (
+              <p className="text-sm text-[#78818E] dark:text-muted-foreground">
+                Selecione um colaborador para montar o contracheque da competência.
+              </p>
+            )
+          )}
+        </TabsContent>
+        <TabsContent value="decimo">
+          {carregando ? (
+            <p role="status" className="text-sm text-muted-foreground py-4">
+              Carregando participantes…
+            </p>
+          ) : erro ? (
+            <div className="space-y-2">
+              <p role="alert" className="text-sm text-destructive">
+                {erro}
+              </p>
+              <Button variant="outline" size="sm" onClick={() => void carregar()}>
+                Tentar novamente
+              </Button>
+            </div>
+          ) : (
+            <DecimoTerceiro participantes={funcionarios} />
+          )}
+        </TabsContent>
+      </Tabs>
 
       {/* Dialog: gerenciar participantes (seleção privada do módulo) */}
       <GerenciarParticipantesDialog
