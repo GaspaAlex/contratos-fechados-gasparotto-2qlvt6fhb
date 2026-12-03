@@ -32,7 +32,8 @@
  *
  * A composição da SEGUNDA PARCELA (Build B2a.2B.1) está na seção ao final.
  *
- * FORA DO ESCOPO (próximas builds): tributação, ajuste posterior,
+ * A integração tributária (Build B2a.2B.2) está ao final.
+ * FORA DO ESCOPO (próximas builds): ajuste posterior,
  * carregarBase13o (leitura do banco), interface e persistência.
  *
  * ========================================================================
@@ -61,7 +62,14 @@ import {
   type CompetenciaClassificada,
   type ContrachequeEntrada,
 } from './ccDecimoTerceiroIntegracao'
-import { salarioVigenteNaCompetencia, type SalarioVigencia } from './ccContracheque'
+import { deCentavos, salarioVigenteNaCompetencia, type SalarioVigencia } from './ccContracheque'
+import {
+  calcularTributosSegundaParcela13o,
+  type AdiantamentoTributos13o,
+  type MemoriaTributosSegundaParcela,
+  type PendenciaCalculo13o,
+  type TabelaTributos13o,
+} from './ccTributosDecimo'
 
 /** Mês de pagamento da 1ª parcela: padrão novembro; permitido fev–nov. */
 export const MES_PAGAMENTO_PADRAO = 11
@@ -587,6 +595,114 @@ export function comporSegundaParcela13o(
         : naoDefinitivo
           ? 'provisorio'
           : 'completo',
+    },
+  }
+}
+
+/** B2a.2B.2 — integração tributária pura; nenhum pagamento é presumido. */
+export interface EntradaComposicaoSegundaComTributos extends EntradaComposicaoSegunda {
+  tabelasTributos: TabelaTributos13o[]
+  /** Valores em reais, exclusivamente hipotéticos. Ausência não confirma pagamento zero. */
+  adiantamentosSimulados?: AdiantamentoTributos13o[] | null
+  dependentes?: number
+  outrasDeducoesIrrf?: number
+}
+
+export interface ComposicaoSegundaComTributos13o {
+  remuneracao: ComposicaoSegunda13o
+  memoriaTributaria: MemoriaTributosSegundaParcela | null
+  brutoCentavos: number | null
+  inssCentavos: number | null
+  irrfCentavos: number | null
+  totalAdiantamentosSimuladosCentavos: number | null
+  liquidoSemAdiantamentosCentavos: number | null
+  /** null sem adiantamentos explicitamente informados, mesmo que o bruto e os tributos existam. */
+  saldoLiquidoSimuladoCentavos: number | null
+  adiantamentosInformados: boolean
+  saldoNegativo: boolean
+  pendencias: PendenciaCalculo13o[]
+  erroTributos: string | null
+  matematicamenteCompleto: boolean
+  /** Completo significa apenas cálculo matemático; não representa pagamento ou homologação. */
+  modo: 'simulacao'
+}
+
+export type ResultadoComposicaoSegundaComTributos =
+  | { ok: true; erro: null; composicao: ComposicaoSegundaComTributos13o }
+  | { ok: false; erro: string; composicao: null }
+
+/** Reutiliza B2a.2B.1 e B1c, sem recalcular tributos nem deduzir adiantamentos duas vezes. */
+export function comporSegundaParcela13oComTributos(
+  entrada: EntradaComposicaoSegundaComTributos,
+): ResultadoComposicaoSegundaComTributos {
+  const base = comporSegundaParcela13o(entrada)
+  if (!base.ok) return { ok: false, erro: base.erro, composicao: null }
+
+  const remuneracao = base.composicao
+  const bruto = remuneracao.memoria?.decimoTerceiroBrutoCentavos ?? null
+  const adiantamentosInformados = Array.isArray(entrada.adiantamentosSimulados)
+  const pendencias: PendenciaCalculo13o[] = remuneracao.pendenciasImpeditivas.map((p) => ({
+    competencia: p.competencia,
+    motivo: p.motivo,
+  }))
+  // Uma competência futura de jan–nov necessária ao bruto ainda impede a
+  // conclusão, embora não seja atraso. Dezembro não entra nesta lista.
+  for (const p of remuneracao.pendenciasInformativas) {
+    if (p.futura && p.competencia <= comp(11, remuneracao.ano)) {
+      pendencias.push({ competencia: p.competencia, motivo: p.motivo })
+    }
+  }
+  // Preservar pendências adicionais do motor, sem duplicar a competência.
+  for (const p of remuneracao.memoria?.pendencias ?? []) {
+    if (!pendencias.some((existente) => existente.competencia === p.competencia)) {
+      pendencias.push(p)
+    }
+  }
+
+  let memoriaTributaria: MemoriaTributosSegundaParcela | null = null
+  let erroTributos: string | null = null
+  if (bruto !== null) {
+    if (entrada.adiantamentosSimulados != null && !adiantamentosInformados) {
+      erroTributos = 'Adiantamentos simulados devem ser uma lista de valores em reais.'
+    } else {
+      const tributos = calcularTributosSegundaParcela13o({
+        anoReferencia: remuneracao.ano,
+        // Única conversão na fronteira: o motor tributário recebe reais.
+        decimoBruto: deCentavos(bruto),
+        adiantamentos: entrada.adiantamentosSimulados,
+        dependentes: entrada.dependentes,
+        outrasDeducoesIrrf: entrada.outrasDeducoesIrrf,
+        tabelasTributos: entrada.tabelasTributos,
+        pendenciasCalculoBruto: pendencias,
+      })
+      if (tributos.ok) memoriaTributaria = tributos.memoria
+      else erroTributos = tributos.erro
+    }
+  }
+  if (erroTributos) pendencias.push({ competencia: null, motivo: erroTributos })
+
+  const saldo = memoriaTributaria?.saldoLiquidoCentavos ?? null
+  const totalAdiantamentos = memoriaTributaria?.totalAdiantamentosCentavos ?? null
+  return {
+    ok: true,
+    erro: null,
+    composicao: {
+      remuneracao,
+      memoriaTributaria,
+      brutoCentavos: bruto,
+      inssCentavos: memoriaTributaria?.inss?.totalInssCentavos ?? null,
+      irrfCentavos: memoriaTributaria?.irrf?.irrfFinalCentavos ?? null,
+      totalAdiantamentosSimuladosCentavos: adiantamentosInformados ? totalAdiantamentos : null,
+      // Recupera o líquido antes dos adiantamentos a partir do saldo do motor.
+      liquidoSemAdiantamentosCentavos:
+        saldo !== null && totalAdiantamentos !== null ? saldo + totalAdiantamentos : null,
+      saldoLiquidoSimuladoCentavos: adiantamentosInformados ? saldo : null,
+      adiantamentosInformados,
+      saldoNegativo: adiantamentosInformados && (memoriaTributaria?.saldoNegativo ?? false),
+      pendencias: memoriaTributaria?.pendencias ?? pendencias,
+      erroTributos,
+      matematicamenteCompleto: !remuneracao.naoDefinitivo && memoriaTributaria?.definitivo === true,
+      modo: 'simulacao',
     },
   }
 }

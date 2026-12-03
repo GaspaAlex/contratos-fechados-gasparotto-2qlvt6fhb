@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-12-03T13:54:13.074Z",
+  "executadoEm": "2026-12-03T14:10:58.570Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -2070,6 +2070,108 @@
       "cenario": "B2A2B1-K recusas: entrada nula, admissão inválida, ano anterior à admissão (ok:false, nunca valor errado)",
       "detalhe": "r1=Entrada ausente ou inválida. r2=Data de admissão inválida. r3=Sem vínculo no ano de referência.",
       "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2B2",
+      "cenario": "B2A2B2-A Kaique: bruto 1.528,16; saldo simulado 669,03",
+      "ok": true,
+      "detalhe": "bruto=152816 INSS=11461 IRRF=0 adiantamentos=74452 líquido sem adiantamentos=141355 saldo simulado=66903 completo=true pendências=[] erroTributos=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2B2",
+      "cenario": "B2A2B2-B Beatriz: bruto 1.049,63; saldo simulado 496,21",
+      "ok": true,
+      "detalhe": "bruto=104963 INSS=7872 IRRF=0 adiantamentos=47470 líquido sem adiantamentos=97091 saldo simulado=49621 completo=true pendências=[] erroTributos=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2B2",
+      "cenario": "B2A2B2-C Nayara: bruto 633,62; saldo simulado 329,22",
+      "ok": true,
+      "detalhe": "bruto=63362 INSS=4752 IRRF=0 adiantamentos=25688 líquido sem adiantamentos=58610 saldo simulado=32922 completo=true pendências=[] erroTributos=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2B2",
+      "cenario": "B2A2B2-D adiantamento não informado: líquido sem dedução disponível, saldo simulado nulo",
+      "ok": true,
+      "detalhe": "bruto=152816 INSS=11461 IRRF=0 adiantamentos=null líquido sem adiantamentos=141355 saldo simulado=null completo=true pendências=[] erroTributos=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2B2",
+      "cenario": "B2A2B2-E lista vazia explícita: simulação sem adiantamentos",
+      "ok": true,
+      "detalhe": "bruto=152816 INSS=11461 IRRF=0 adiantamentos=0 líquido sem adiantamentos=141355 saldo simulado=141355 completo=true pendências=[] erroTributos=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2B2",
+      "cenario": "B2A2B2-F múltiplos adiantamentos, deduzidos uma única vez",
+      "ok": true,
+      "detalhe": "bruto=152816 INSS=11461 IRRF=0 adiantamentos=74452 líquido sem adiantamentos=141355 saldo simulado=66903 completo=true pendências=[] erroTributos=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2B2",
+      "cenario": "B2A2B2-G saldo negativo válido e apenas informativo",
+      "ok": true,
+      "detalhe": "bruto=152816 INSS=11461 IRRF=0 adiantamentos=160000 líquido sem adiantamentos=141355 saldo simulado=-18645 completo=true pendências=[] erroTributos=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2B2",
+      "cenario": "B2A2B2-H setembro vazio: mesmo saldo, pendência impede conclusão matemática",
+      "ok": true,
+      "detalhe": "bruto=152816 INSS=11461 IRRF=0 adiantamentos=74452 líquido sem adiantamentos=141355 saldo simulado=66903 completo=false pendências=[{\"competencia\":\"2026-09\",\"motivo\":\"Competência vazia ou ausente — variável não confirmada.\"}] erroTributos=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2B2",
+      "cenario": "B2A2B2-I novembro futuro: pendência não é atraso e não se perde na tributação",
+      "ok": true,
+      "detalhe": "bruto=146294 INSS=10972 IRRF=0 adiantamentos=null líquido sem adiantamentos=135322 saldo simulado=null completo=false pendências=[{\"competencia\":\"2026-11\",\"motivo\":\"Competência futura — aguardando fechamento.\"}] erroTributos=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2B2",
+      "cenario": "B2A2B2-J tabela de 2026 não se estende a 2027: bruto disponível, tributos/saldos nulos",
+      "ok": true,
+      "detalhe": "bruto=152816 INSS=null IRRF=null adiantamentos=74452 líquido sem adiantamentos=null saldo simulado=null completo=false pendências=[{\"competencia\":\"2027-12\",\"motivo\":\"Nenhuma tabela de tributos do 13º vigente para a competência 2027-12 — pendência explícita: a tabela vigente NÃO é estendida automaticamente a períodos sem confirmação; cálculo NÃO definitivo.\"}] erroTributos=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2B2",
+      "cenario": "B2A2B2-K salário de dezembro ausente: sem bruto e sem tributos",
+      "ok": true,
+      "detalhe": "bruto=null INSS=null IRRF=null adiantamentos=null líquido sem adiantamentos=null saldo simulado=null completo=false pendências=[{\"competencia\":\"2026-12\",\"motivo\":\"Salário contratual de dezembro ausente ou inválido.\"}] erroTributos=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2B2",
+      "cenario": "B2A2B2-L adiantamento negativo recusado; bruto preservado",
+      "ok": true,
+      "detalhe": "bruto=152816 INSS=null IRRF=null adiantamentos=null líquido sem adiantamentos=null saldo simulado=null completo=false pendências=[{\"competencia\":null,\"motivo\":\"Adiantamento inválido (valor maior ou igual a zero).\"}] erroTributos=Adiantamento inválido (valor maior ou igual a zero)."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2B2",
+      "cenario": "B2A2B2-M vínculo anterior ao ano, IRRF positivo e redutor: bruto 6.500",
+      "ok": true,
+      "detalhe": "bruto=650000 INSS=71150 IRRF=56993 adiantamentos=100000 líquido sem adiantamentos=521857 saldo simulado=421857 completo=true pendências=[] erroTributos=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2B2",
+      "cenario": "B2A2B2-N dependentes e outras deduções chegam ao motor em reais",
+      "ok": true,
+      "detalhe": "bruto=650000 INSS=71150 IRRF=41065 adiantamentos=100000 líquido sem adiantamentos=537785 saldo simulado=437785 completo=true pendências=[] erroTributos=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2B2",
+      "cenario": "B2A2B2-O bruto zero válido: admissão em dezembro com menos de 15 dias",
+      "ok": true,
+      "detalhe": "bruto=0 INSS=0 IRRF=0 adiantamentos=0 líquido sem adiantamentos=0 saldo simulado=0 completo=true pendências=[] erroTributos=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2B2",
+      "cenario": "B2A2B2-P dezembro com variáveis não altera tributos da segunda parcela regular",
+      "ok": true,
+      "detalhe": "bruto=152816 INSS=11461 IRRF=0 adiantamentos=74452 líquido sem adiantamentos=141355 saldo simulado=66903 completo=true pendências=[] erroTributos=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A2B2",
+      "cenario": "B2A2B2-Q deduções inválidas: sem tributos, sem saldo simulado",
+      "ok": true,
+      "detalhe": "bruto=152816 INSS=null IRRF=null adiantamentos=null líquido sem adiantamentos=null saldo simulado=null completo=false pendências=[{\"competencia\":null,\"motivo\":\"Quantidade de dependentes inválida (inteiro maior ou igual a zero).\"}] erroTributos=Quantidade de dependentes inválida (inteiro maior ou igual a zero)."
     }
   ]
 }

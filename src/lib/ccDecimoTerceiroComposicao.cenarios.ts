@@ -33,7 +33,13 @@
  *   B2A2A-O mês de pagamento default = novembro
  */
 import type { ResultadoCenario } from './comissoes.cenarios'
-import { comporPrimeiraParcela13o, comporSegundaParcela13o } from './ccDecimoTerceiroComposicao'
+import {
+  comporPrimeiraParcela13o,
+  comporSegundaParcela13o,
+  comporSegundaParcela13oComTributos,
+  type EntradaComposicaoSegundaComTributos,
+} from './ccDecimoTerceiroComposicao'
+import { TABELA_TRIBUTOS_13O_2026 } from './ccTributosDecimo'
 import type { ContrachequeEntrada, LancamentoEntrada } from './ccDecimoTerceiroIntegracao'
 import type { SalarioVigencia } from './ccContracheque'
 
@@ -864,5 +870,224 @@ export function runCenariosDecimoTerceiroComposicaoSegunda(): ResultadoCenario[]
     )
   }
 
+  return out
+}
+
+/** B2a.2B.2 — composição ponta a ponta: classificação, bruto e tributos. */
+export function runCenariosDecimoTerceiroComposicaoSegundaTributos(): ResultadoCenario[] {
+  const out: ResultadoCenario[] = []
+  const base = kaiqueEntradaS([lancS('Comissão', 0)])
+  const tabelas = [TABELA_TRIBUTOS_13O_2026]
+  const adiantamento = (valor: number) => [{ descricao: 'Simulação', valor }]
+  const entrada = (extras: Partial<EntradaComposicaoSegundaComTributos> = {}) => ({
+    ...base,
+    tabelasTributos: tabelas,
+    ...extras,
+  })
+  const verificar = (
+    cenario: string,
+    dados: EntradaComposicaoSegundaComTributos,
+    teste: (
+      c: NonNullable<ReturnType<typeof comporSegundaParcela13oComTributos>['composicao']>,
+    ) => boolean,
+  ) => {
+    const r = comporSegundaParcela13oComTributos(dados)
+    const c = r.composicao
+    out.push({
+      cenario: `B2A2B2-${cenario}`,
+      ok: r.ok && c !== null && teste(c),
+      detalhe: c
+        ? `bruto=${c.brutoCentavos} INSS=${c.inssCentavos} IRRF=${c.irrfCentavos} ` +
+          `adiantamentos=${c.totalAdiantamentosSimuladosCentavos} líquido sem adiantamentos=${c.liquidoSemAdiantamentosCentavos} ` +
+          `saldo simulado=${c.saldoLiquidoSimuladoCentavos} completo=${c.matematicamenteCompleto} ` +
+          `pendências=${JSON.stringify(c.pendencias)} erroTributos=${c.erroTributos}`
+        : `recusado: ${r.erro}`,
+    })
+  }
+  const valores =
+    (bruto: number, inss: number, irrf: number, adi: number, semAdi: number, saldo: number) =>
+    (c: NonNullable<ReturnType<typeof comporSegundaParcela13oComTributos>['composicao']>) =>
+      c.brutoCentavos === bruto &&
+      c.inssCentavos === inss &&
+      c.irrfCentavos === irrf &&
+      c.totalAdiantamentosSimuladosCentavos === adi &&
+      c.liquidoSemAdiantamentosCentavos === semAdi &&
+      c.saldoLiquidoSimuladoCentavos === saldo &&
+      c.adiantamentosInformados &&
+      c.matematicamenteCompleto &&
+      c.modo === 'simulacao' &&
+      c.memoriaTributaria?.baseIntegralCentavos === bruto &&
+      c.memoriaTributaria?.tabelaAplicavel?.id === TABELA_TRIBUTOS_13O_2026.id &&
+      c.remuneracao.memoria?.totalAdiantamentosCentavos === 0 &&
+      c.pendencias.length === 0 &&
+      c.erroTributos === null
+
+  verificar(
+    'A Kaique: bruto 1.528,16; saldo simulado 669,03',
+    entrada({ adiantamentosSimulados: adiantamento(744.52) }),
+    valores(152816, 11461, 0, 74452, 141355, 66903),
+  )
+  verificar(
+    'B Beatriz: bruto 1.049,63; saldo simulado 496,21',
+    entrada({ ...beatrizEntrada, adiantamentosSimulados: adiantamento(474.7) }),
+    valores(104963, 7872, 0, 47470, 97091, 49621),
+  )
+  verificar(
+    'C Nayara: bruto 633,62; saldo simulado 329,22',
+    entrada({ ...nayaraEntrada, adiantamentosSimulados: adiantamento(256.88) }),
+    valores(63362, 4752, 0, 25688, 58610, 32922),
+  )
+  verificar(
+    'D adiantamento não informado: líquido sem dedução disponível, saldo simulado nulo',
+    entrada(),
+    (c) =>
+      c.brutoCentavos === 152816 &&
+      c.inssCentavos === 11461 &&
+      c.irrfCentavos === 0 &&
+      c.liquidoSemAdiantamentosCentavos === 141355 &&
+      c.saldoLiquidoSimuladoCentavos === null &&
+      c.totalAdiantamentosSimuladosCentavos === null &&
+      !c.adiantamentosInformados &&
+      c.matematicamenteCompleto &&
+      c.modo === 'simulacao',
+  )
+  verificar(
+    'E lista vazia explícita: simulação sem adiantamentos',
+    entrada({ adiantamentosSimulados: [] }),
+    valores(152816, 11461, 0, 0, 141355, 141355),
+  )
+  verificar(
+    'F múltiplos adiantamentos, deduzidos uma única vez',
+    entrada({
+      adiantamentosSimulados: [
+        { descricao: 'A', valor: 300 },
+        { descricao: 'B', valor: 444.52 },
+      ],
+    }),
+    (c) =>
+      valores(152816, 11461, 0, 74452, 141355, 66903)(c) &&
+      c.memoriaTributaria?.adiantamentos.length === 2,
+  )
+  verificar(
+    'G saldo negativo válido e apenas informativo',
+    entrada({ adiantamentosSimulados: adiantamento(1600) }),
+    (c) => valores(152816, 11461, 0, 160000, 141355, -18645)(c) && c.saldoNegativo,
+  )
+  verificar(
+    'H setembro vazio: mesmo saldo, pendência impede conclusão matemática',
+    entrada({ ...kaiqueEntradaS(null), adiantamentosSimulados: adiantamento(744.52) }),
+    (c) =>
+      c.brutoCentavos === 152816 &&
+      c.saldoLiquidoSimuladoCentavos === 66903 &&
+      !c.matematicamenteCompleto &&
+      c.memoriaTributaria?.definitivo === false &&
+      c.pendencias.filter((p) => p.competencia === '2026-09').length === 1 &&
+      !c.pendencias.some((p) => p.competencia === '2026-12'),
+  )
+  verificar(
+    'I novembro futuro: pendência não é atraso e não se perde na tributação',
+    entrada({
+      dataReferenciaYmd: '2026-10-31',
+      contracheques: base.contracheques.filter((c) => c.competencia_mes < 11),
+    }),
+    (c) =>
+      !c.matematicamenteCompleto &&
+      c.memoriaTributaria?.definitivo === false &&
+      c.pendencias.some((p) => p.competencia === '2026-11' && p.motivo.includes('futura')) &&
+      c.remuneracao.pendenciasInformativas.some(
+        (p) => p.competencia === '2026-11' && p.futura && !p.exigivel,
+      ) &&
+      !c.pendencias.some((p) => p.competencia === '2026-12'),
+  )
+  verificar(
+    'J tabela de 2026 não se estende a 2027: bruto disponível, tributos/saldos nulos',
+    entrada({
+      ano: 2027,
+      admissaoYmd: '2027-06-15',
+      dataReferenciaYmd: '2027-12-01',
+      salarios: [vig('sal-2027', base.funcionarioId, 2350, '2027-06-01')],
+      contracheques: base.contracheques.map((c) => ({ ...c, competencia_ano: 2027 })),
+      adiantamentosSimulados: adiantamento(744.52),
+    }),
+    (c) =>
+      c.brutoCentavos === 152816 &&
+      c.inssCentavos === null &&
+      c.irrfCentavos === null &&
+      c.liquidoSemAdiantamentosCentavos === null &&
+      c.saldoLiquidoSimuladoCentavos === null &&
+      c.totalAdiantamentosSimuladosCentavos === 74452 &&
+      !c.matematicamenteCompleto &&
+      c.memoriaTributaria?.tabelaAplicavel === null &&
+      c.pendencias.some((p) => p.competencia === '2027-12'),
+  )
+  verificar(
+    'K salário de dezembro ausente: sem bruto e sem tributos',
+    entrada({ salarios: [] }),
+    (c) =>
+      c.brutoCentavos === null &&
+      c.memoriaTributaria === null &&
+      c.inssCentavos === null &&
+      c.irrfCentavos === null &&
+      c.saldoLiquidoSimuladoCentavos === null &&
+      !c.matematicamenteCompleto &&
+      c.remuneracao.conclusaoRemuneratoria === 'erro_que_impossibilita' &&
+      c.pendencias.length > 0,
+  )
+  verificar(
+    'L adiantamento negativo recusado; bruto preservado',
+    entrada({ adiantamentosSimulados: adiantamento(-1) }),
+    (c) =>
+      c.brutoCentavos === 152816 &&
+      c.memoriaTributaria === null &&
+      c.saldoLiquidoSimuladoCentavos === null &&
+      !!c.erroTributos &&
+      !c.matematicamenteCompleto,
+  )
+  const alta: Partial<EntradaComposicaoSegundaComTributos> = {
+    admissaoYmd: '2024-01-01',
+    salarios: [vig('sal-alto', base.funcionarioId, 6500, '2024-01-01')],
+    contracheques: Array.from({ length: 11 }, (_, i) => ccS(i + 1, [lancS('Comissão', 0)])),
+    adiantamentosSimulados: adiantamento(1000),
+  }
+  verificar(
+    'M vínculo anterior ao ano, IRRF positivo e redutor: bruto 6.500',
+    entrada(alta),
+    (c) =>
+      valores(650000, 71150, 56993, 100000, 521857, 421857)(c) &&
+      c.remuneracao.avos === 12 &&
+      c.memoriaTributaria?.irrf?.reducao.aplicadaCentavos === 11318,
+  )
+  verificar(
+    'N dependentes e outras deduções chegam ao motor em reais',
+    entrada({ ...alta, dependentes: 2, outrasDeducoesIrrf: 200 }),
+    (c) =>
+      valores(650000, 71150, 41065, 100000, 537785, 437785)(c) &&
+      c.memoriaTributaria?.irrf?.deducoesLegais.dependentesQuantidade === 2 &&
+      c.memoriaTributaria?.irrf?.deducoesLegais.outrasCentavos === 20000 &&
+      c.memoriaTributaria?.irrf?.criterioEscolhido === 'legais',
+  )
+  verificar(
+    'O bruto zero válido: admissão em dezembro com menos de 15 dias',
+    entrada({ admissaoYmd: '2026-12-18', contracheques: [], adiantamentosSimulados: [] }),
+    (c) => valores(0, 0, 0, 0, 0, 0)(c) && c.remuneracao.avos === 0,
+  )
+  verificar(
+    'P dezembro com variáveis não altera tributos da segunda parcela regular',
+    entrada({
+      ...kaiqueEntradaS([lancS('Comissão', 0)], [lancS('Comissão', 999.99)]),
+      adiantamentosSimulados: adiantamento(744.52),
+    }),
+    valores(152816, 11461, 0, 74452, 141355, 66903),
+  )
+  verificar(
+    'Q deduções inválidas: sem tributos, sem saldo simulado',
+    entrada({ dependentes: -1, adiantamentosSimulados: adiantamento(744.52) }),
+    (c) =>
+      c.brutoCentavos === 152816 &&
+      c.memoriaTributaria === null &&
+      !!c.erroTributos &&
+      !c.matematicamenteCompleto &&
+      c.saldoLiquidoSimuladoCentavos === null,
+  )
   return out
 }
