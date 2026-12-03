@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T19:18:51.601Z",
+  "generatedAt": "2026-12-03T20:33:16.910Z",
   "collections": [
     {
       "name": "users",
@@ -2856,6 +2856,68 @@
       "indexes": [
         "CREATE UNIQUE INDEX idx_cc_feriados_unico ON cc_feriados (nome COLLATE NOCASE, dia, mes, ano)",
         "CREATE INDEX idx_cc_feriados_data ON cc_feriados (mes, dia)"
+      ]
+    },
+    {
+      "name": "cc_tabelas_tributos_13o",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
+        "view": "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
+        "create": "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "chave",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "versao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "competencia_inicio",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "competencia_fim",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "dados",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_cc_tt13_chave ON cc_tabelas_tributos_13o (chave)",
+        "CREATE UNIQUE INDEX idx_cc_tt13_versao ON cc_tabelas_tributos_13o (versao)",
+        "CREATE INDEX idx_cc_tt13_vigencia ON cc_tabelas_tributos_13o (competencia_inicio, competencia_fim)"
       ]
     }
   ]
