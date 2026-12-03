@@ -14,16 +14,23 @@
  *   - calcularPrimeiraParcela13o (B1a) — TODA a matemática (avos, médias,
  *     rubricas; reais na entrada, centavos na saída).
  *
- * Fixtures (referência; a composição é genérica — nenhum nome/id influencia):
+ * Fixtures AUTORITATIVAS (referência; a composição é genérica — nenhum
+ * nome/id influencia):
  *   KAIQUE  (adm. 15/06/2026, salário 2.350): jun 120/0 · jul 300/28,83 ·
- *           ago 150/14,42 · set registro SEM lançamentos (vazia) · out 400/0
- *   BEATRIZ (adm. 10/08/2026, salário 950): ago 45/4,32 · set 360/36 ·
- *           out 880/169,23 (valor corrigido, ver correção autorizada B2a.1)
- *   NAYARA  (adm. 25/09/2026, salário 1.900): nov 1.100/334,78
+ *           ago 150/14,42 · set registro SEM lançamentos (vazia) OU com ZERO
+ *           real · out 400/0 · nov 550/167,39
+ *   BEATRIZ (adm. 26/08/2026, salário 2.350): ago 45/4,32 · set 360/36 ·
+ *           out 880/169,23 · nov 1.100/334,78 (ago integra as médias mas não
+ *           gera avo: dia 26 → 6 dias de vínculo < 15)
+ *   NAYARA  (adm. 25/09/2026, salário 1.900): set vencimento fixo SEM
+ *           comissão/DSR · out 260/50 · nov 1.100/334,78 (set integra as
+ *           médias mas não gera avo: dia 25 → 6 dias de vínculo)
  *
  * Cobertura:
- *   B2A2A-A  Kaique set VAZIO → 759,30 PROVISÓRIO (set insuficiente, pendência)
- *   B2A2A-B  Kaique set com ZERO REAL → 744,52 definitivo (7/12)
+ *   B2A2A-A  Kaique set VAZIO → 759,30 PROVISÓRIO (set insuficiente, pendência;
+ *            dez exigível ausente também pende)
+ *   B2A2A-B  Kaique set com ZERO REAL → 744,52; NÃO definitivo (dez/2026
+ *            exigível na ref. 01/12 e ainda sem registro)
  *   B2A2A-C  Kaique avos ADQUIRIDOS (set zero real) → 6/12 = 638,16
  *   B2A2A-D  Beatriz 4/12 projetados → 474,70
  *   B2A2A-E  Beatriz 3/12 adquiridos → 356,02
@@ -34,11 +41,12 @@
  *   B2A2A-I  seleção do salário pela vigência aplicável (reajuste em julho)
  *   B2A2A-J  ausência de salário de referência → pendência exigível, erro,
  *            total null (nunca um valor errado)
- *   B2A2A-K  competências futuras (ref. out/2026, set vazio): nunca remuneração
- *            zero confirmada; pendência futura; avos adquiridos não contam
- *            competência após a referência
- *   B2A2A-L  propagação de pendências: exigível vs futura; zero real não gera
- *            pendência; pendenciaExigivel/não definitivo corretos
+ *   B2A2A-K  competências futuras (ref. out/2026, pagamento out/2026): nunca
+ *            remuneração zero confirmada; pendência futura; avos adquiridos =
+ *            min(mês do pagamento, mês da referência) = out → 5 avos (jun
+ *            parcial com 16 dias de vínculo computa como avo)
+ *   B2A2A-L  propagação de pendências: exigível (set ausente sem registro) vs
+ *            futura; zero real não gera pendência; pendenciaExigivel corretos
  *   B2A2A-M  colaborador admitido em ano posterior (2027): funcionamento
  *            genérico (nenhum ano fixado no código)
  *   B2A2A-N  recusas de validação: critério de avos inválido, mês de pagamento
@@ -93,6 +101,8 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     cc(8, [lanc('Comissão', 150), lanc('DSR sobre comissões', 14.42)]),
     cc(9, set === null ? [] : set), // null → registro EXISTE, zero lançamentos
     cc(10, [lanc('Comissão', 400)]),
+    // Nov preenchido: fora do corte das médias (out) — entra na classificação.
+    cc(11, [lanc('Comissão', 550), lanc('DSR sobre comissões', 167.39)]),
   ]
   const kaiqueSalarios = (): SalarioVigencia[] => [
     {
@@ -138,12 +148,15 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     )
   }
 
-  // ---- B2A2A-B — Kaique set com ZERO REAL → 744,52 definitivo --------------
+  // ---- B2A2A-B — Kaique set com ZERO REAL → 744,52 (não definitivo) --------
   {
+    // O zero real NÃO pende por si. Mas com ref. 01/12/2026 o dez/2026 é
+    // exigível e ainda não tem registro → pendência exigível de competência
+    // DISTINTA → ok, porém naoDefinitivo=true.
     const r = compor(kaiqueEntrada([lanc('Comissão', 0)]))
     const c = r.composicao
     push(
-      'B2A2A-B Kaique set com ZERO REAL (lançamento Comissão 0) → 744,52 definitivo (7/12 avos)',
+      'B2A2A-B Kaique set com ZERO REAL (lançamento Comissão 0) → 744,52 (7/12 avos; não definitivo: dez exigível ainda sem registro)',
       `ok=${r.ok} total=${c?.totalPrimeiraParcelaCentavos ?? null} avos=${c?.memoria?.avosUtilizados} ` +
         `divisorComissao=${c?.memoria?.medias.comissao.divisor} pendenciaExigivel=${c?.pendenciaExigivel} ` +
         `naoDefinitivo=${c?.naoDefinitivo}`,
@@ -152,14 +165,16 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
         c.totalPrimeiraParcelaCentavos === cent(744.52) &&
         c.memoria?.avosUtilizados === 7 &&
         c.memoria.medias.comissao.divisor === 5 &&
-        c.pendenciaExigivel === false &&
-        c.naoDefinitivo === false &&
-        c.erroCalculo === null,
+        c.pendenciaExigivel === true &&
+        c.naoDefinitivo === true &&
+        c.erroCalculo === null &&
+        c.pendencias.some((p) => p.competencia === '2026-12' && p.exigivel && !p.futura),
     )
   }
 
   // ---- B2A2A-C — Kaique avos ADQUIRIDOS com set zero real → 638,16 ---------
   {
+    // Idem B quanto à pendência de dez/2026 (exigível ausente).
     const r = compor({ ...kaiqueEntrada([lanc('Comissão', 0)]), criterioAvos: 'adquiridos' })
     const c = r.composicao
     push(
@@ -171,8 +186,8 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
         c.totalPrimeiraParcelaCentavos === cent(638.16) &&
         c.memoria?.avosUtilizados === 6 &&
         c.competenciaAvos.competencia === '2026-11' &&
-        c.pendenciaExigivel === false &&
-        c.naoDefinitivo === false,
+        c.pendenciaExigivel === true &&
+        c.naoDefinitivo === true,
     )
   }
 
@@ -180,13 +195,13 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
   {
     const entrada = {
       ano: 2026,
-      admissaoYmd: '2026-08-10',
+      admissaoYmd: '2026-08-26',
       dataReferenciaYmd: '2026-12-01' as string | null,
       salarios: [
         {
           id: 'sal-beatriz',
           funcionario: 'fix-beatriz',
-          valor: 950,
+          valor: 2350,
           vigencia_inicio: '2026-08-01',
           vigencia_fim: '',
         },
@@ -204,15 +219,18 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     const rAdq = compor({ ...entrada, criterioAvos: 'adquiridos' })
     const cProj = rProj.composicao
     const cAdq = rAdq.composicao
+    // Com ref. 01/12/2026, dez/2026 é exigível e não tem registro → pendência
+    // exigível (ok=true, porém naoDefinitivo=true) nos dois critérios.
     push(
-      'B2A2A-D Beatriz 4/12 projetados → 474,70 (ago parcial na média, sem avo)',
+      'B2A2A-D Beatriz 4/12 projetados → 474,70 (ago na média, sem avo: dia 26 → 6 dias de vínculo)',
       `ok=${rProj.ok} total=${cProj?.totalPrimeiraParcelaCentavos ?? null} avos=${cProj?.memoria?.avosUtilizados}`,
       rProj.ok &&
         !!cProj &&
         cProj.totalPrimeiraParcelaCentavos === cent(474.7) &&
         cProj.memoria?.avosUtilizados === 4 &&
-        cProj.pendenciaExigivel === false &&
-        cProj.naoDefinitivo === false,
+        cProj.pendenciaExigivel === true &&
+        cProj.naoDefinitivo === true &&
+        cProj.pendencias.some((p) => p.competencia === '2026-12' && p.exigivel && !p.futura),
     )
     push(
       'B2A2A-E Beatriz 3/12 adquiridos (ref. nov/2026) → 356,02',
@@ -222,7 +240,8 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
         cAdq.totalPrimeiraParcelaCentavos === cent(356.02) &&
         cAdq.memoria?.avosUtilizados === 3 &&
         cAdq.competenciaAvos.competencia === '2026-11' &&
-        cAdq.naoDefinitivo === false,
+        cAdq.pendenciaExigivel === true &&
+        cAdq.naoDefinitivo === true,
     )
   }
 
@@ -242,23 +261,33 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
         },
       ] as SalarioVigencia[],
       funcionarioId: 'fix-nayara',
-      contracheques: [cc(11, [lanc('Comissão', 1100), lanc('DSR sobre comissões', 334.78)])],
+      contracheques: [
+        // Set com vencimento fixo (sem comissão/DSR): caracteriza contracheque
+        // preenchido; o reconhecimento de "variável" da B2a.1 não o conta →
+        // preenchida_sem_variaveis (zero real, sem avo: dia 25 → 6 dias).
+        cc(9, [lanc('Salário Contratual', 1900)]),
+        cc(10, [lanc('Comissão', 260), lanc('DSR sobre comissões', 50)]),
+        cc(11, [lanc('Comissão', 1100), lanc('DSR sobre comissões', 334.78)]),
+      ],
       mesPagamento: 11,
     }
     const rProj = compor({ ...entrada, criterioAvos: 'projetados' })
     const rAdq = compor({ ...entrada, criterioAvos: 'adquiridos' })
     const cProj = rProj.composicao
     const cAdq = rAdq.composicao
+    // Com ref. 01/12/2026, dez/2026 é exigível e não tem registro → pendência
+    // exigível (ok=true, porém naoDefinitivo=true) nos dois critérios.
     push(
-      'B2A2A-F Nayara 3/12 projetados → 256,88 (set parcial, zero real)',
+      'B2A2A-F Nayara 3/12 projetados → 256,88 (set preenchida sem comissão/DSR; dia 25 → sem avo)',
       `ok=${rProj.ok} total=${cProj?.totalPrimeiraParcelaCentavos ?? null} avos=${cProj?.memoria?.avosUtilizados} ` +
         `pendExigivel=${cProj?.pendenciaExigivel}`,
       rProj.ok &&
         !!cProj &&
         cProj.totalPrimeiraParcelaCentavos === cent(256.88) &&
         cProj.memoria?.avosUtilizados === 3 &&
-        cProj.pendenciaExigivel === false &&
-        cProj.naoDefinitivo === false,
+        cProj.pendenciaExigivel === true &&
+        cProj.naoDefinitivo === true &&
+        cProj.pendencias.some((p) => p.competencia === '2026-12' && p.exigivel && !p.futura),
     )
     push(
       'B2A2A-G Nayara 2/12 adquiridos (ref. nov/2026) → 171,24',
@@ -268,7 +297,8 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
         cAdq.totalPrimeiraParcelaCentavos === cent(171.24) &&
         cAdq.memoria?.avosUtilizados === 2 &&
         cAdq.competenciaAvos.competencia === '2026-11' &&
-        cAdq.naoDefinitivo === false,
+        cAdq.pendenciaExigivel === true &&
+        cAdq.naoDefinitivo === true,
     )
   }
 
@@ -348,8 +378,16 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
   // ---- B2A2A-K — competências futuras: nunca remuneração zero --------------
   {
     // Referência OUT/2026 (now parametrizado): nov/2026 e dez/2026 são futuras
-    // e NÃO entram como zero (avos adquiridos param na referência; médias
-    // corte set/2026 pelo pagamento em out).
+    // e NÃO entram como zero (médias corte set/2026 pelo pagamento em out).
+    // Avos adquiridos: limite = min(mês do pagamento, mês da referência
+    // disponível) = min(10, 10) = out/2026 → janela jun–out/2026; a fração
+    // parcial de junho (adm. 15/06 → 16 dias ≥ 15) COMPUTA como avo, logo
+    // 5 avos (jun, jul, ago, set, out). Corte das médias = set (pagamento
+    // out); set vazia → insuficiente, fora do divisor (3: jun, jul, ago).
+    // Total: fixa ARRED(2.350 × 5 ÷ 24) = 489,58; comissão (120+300+150=570,
+    // ÷3=190 ×5÷24) = 39,58; DSR (43,25 ÷3 ×5÷24) = 3,00 → 532,16.
+    // A classificação mostra nov com os valores da grade VISÍVEIS (550/167,39),
+    // porém como competência futura NÃO utilizada no cálculo.
     const r = compor({
       ...kaiqueEntrada(null),
       mesPagamento: 10,
@@ -359,19 +397,27 @@ export function runCenariosDecimoTerceiroComposicao(): ResultadoCenario[] {
     const c = r.composicao
     const nov = c.classificacao.competencias.find((x) => x.mes === 11)
     const dez = c.classificacao.competencias.find((x) => x.mes === 12)
+    const novUtilizada = c.competenciasUtilizadas.find((x) => x.mes === 11)
     push(
-      'B2A2A-K competências futuras (nov/dez com ref. out/2026): nunca zero confirmado, pendência futura, avos até a referência',
+      'B2A2A-K competências futuras (nov/dez com ref. out/2026): nunca zero confirmado, pendência futura, avos adquiridos = min(pagamento, referência) = 5 (jun parcial computa)',
       `ok=${r.ok} nov=${nov?.classificacao} dez=${dez?.classificacao} ` +
         `avos=${c.memoria?.avosUtilizados} futuras=${c.pendencias.filter((p) => p.futura).length}`,
       r.ok &&
         !!c &&
         nov?.classificacao === 'futura' &&
         dez?.classificacao === 'futura' &&
-        nov.comissao === 0 &&
-        nov.dsr === 0 &&
+        // Valores da grade de novembro VISÍVEIS na classificação (futura):
+        nov.comissao === 550 &&
+        nov.dsr === 167.39 &&
+        // ...mas a competência futura NÃO é utilizada no cálculo:
+        novUtilizada?.classificacao === 'futura' &&
+        novUtilizada.usadaNoCalculo === false &&
+        novUtilizada.fonte === 'nao_utilizada' &&
         c.pendencias.some((p) => p.competencia === '2026-11' && p.futura && !p.exigivel) &&
         c.memoria !== null &&
-        c.memoria.avosUtilizados === 4,
+        c.memoria.avosUtilizados === 5 &&
+        c.memoria.medias.comissao.divisor === 3 &&
+        c.totalPrimeiraParcelaCentavos === cent(532.16),
     )
   }
 
