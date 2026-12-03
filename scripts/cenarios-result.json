@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-12-03T18:52:59.250Z",
+  "executadoEm": "2026-12-03T19:27:20.107Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -2460,6 +2460,126 @@
       "cenario": "B2A2C-T IRRF positivo com diferenças sobre a base integral",
       "ok": true,
       "detalhe": "dez=preenchida_com_variaveis brutoOriginal=650000 ajuste=10000 revisado=660000 INSS=72550 IRRF=60690 difINSS=1400 difIRRF=3697 líquido=4903 completo=true pendências=[] erro=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-A — tabela 2026 aceita sem alteração",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-B — catálogo vazio válido sem tabela presumida",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-C — vigência com mês inválido",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-D — vigência invertida",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-E — ausência de referência",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-F — teto fracionário rejeitado",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-G — faixa INSS fora de ordem",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-H — INSS sem cobertura do teto",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-I — faixa aberta INSS antes da última",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-J — alíquota não inteira rejeitada",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-K — IRRF sem última faixa aberta",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-L — dedução negativa rejeitada",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-M — denominador zero rejeitado",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-N — vigências sobrepostas inclusive nas pontas",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-O — id duplicado rejeitado",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-P — versão duplicada rejeitada",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-Q — vigências adjacentes e seleção explícita",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-R — tabela 2026 validada preserva cálculo de referência",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-S — catálogo rejeita tabela incompleta em vez de ignorá-la",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2C1",
+      "cenario": "B2C1-T — parâmetros de redução invertidos rejeitados",
+      "ok": true,
+      "detalhe": "Critério confirmado."
     }
   ]
 }

@@ -66,6 +66,8 @@ const FILES = [
   'src/lib/ccDecimoTerceiro.cenarios.ts',
   'src/lib/ccTributosDecimo.ts',
   'src/lib/ccTributosDecimo.cenarios.ts',
+  'src/lib/ccTabelasTributos13o.ts',
+  'src/lib/ccTabelasTributos13o.cenarios.ts',
   'src/lib/ccDecimoTerceiroIntegracao.ts',
   'src/lib/ccDecimoTerceiroIntegracao.cenarios.ts',
   'src/lib/ccDecimoTerceiroBase.ts',
@@ -163,6 +165,8 @@ import { runCenariosDecimoTerceiroComposicaoSegunda } from './${OUT_NAME('src/li
 import { runCenariosDecimoTerceiroComposicaoSegundaTributos } from './${OUT_NAME('src/lib/ccDecimoTerceiroComposicao.cenarios.ts')}'
 import { runCenariosDecimoTerceiroComposicaoAjuste } from './${OUT_NAME('src/lib/ccDecimoTerceiroComposicao.cenarios.ts')}'
 
+import { runCenariosTabelasTributos13o } from './${OUT_NAME('src/lib/ccTabelasTributos13o.cenarios.ts')}'
+
 const falhas = []
 const resultados = []
 for (const [suite, run] of [
@@ -188,6 +192,7 @@ for (const [suite, run] of [
   ['CONTRACHEQUES_B2A2B1', runCenariosDecimoTerceiroComposicaoSegunda],
   ['CONTRACHEQUES_B2A2B2', runCenariosDecimoTerceiroComposicaoSegundaTributos],
   ['CONTRACHEQUES_B2A2C', runCenariosDecimoTerceiroComposicaoAjuste],
+  ['CONTRACHEQUES_B2C1', runCenariosTabelasTributos13o],
 ]) {
   let lista = []
   try {
