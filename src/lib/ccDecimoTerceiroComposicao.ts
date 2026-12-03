@@ -50,6 +50,7 @@
 import {
   calcularPrimeiraParcela13o,
   calcularSegundaParcela13o,
+  DIAS_MINIMOS_AVO,
   type MemoriaPrimeiraParcela,
   type MemoriaSegundaParcela,
 } from './ccDecimoTerceiro'
@@ -396,6 +397,196 @@ export function comporPrimeiraParcela13o(entrada: EntradaComposicao): ResultadoC
       naoDefinitivo: pendenciaExigivel || totalPrimeiraParcelaCentavos == null,
       erroCalculo,
       totalPrimeiraParcelaCentavos,
+    },
+  }
+}
+
+/** Segunda parcela: não depende do mês ou critério de avos da primeira. */
+export type EntradaComposicaoSegunda = Omit<EntradaComposicao, 'criterioAvos' | 'mesPagamento'>
+
+export interface PendenciaComposicaoSegunda extends PendenciaComposicao {
+  impeditiva: boolean
+}
+
+export interface ComposicaoSegunda13o {
+  ano: number
+  admissaoYmd: string
+  dataReferenciaYmd: string
+  /** Início efetivo da janela anual passada ao motor; não altera a admissão real. */
+  inicioJanelaMotorYmd: string
+  avos: number
+  salarioDezembro: number | null
+  corteVariaveis: { mes: number; ano: number }
+  classificacao: Classificacao13o
+  competenciasUtilizadas: CompetenciaUtilizada[]
+  memoria: MemoriaSegundaParcela | null
+  pendenciasImpeditivas: PendenciaComposicaoSegunda[]
+  pendenciasInformativas: PendenciaComposicaoSegunda[]
+  pendenciaExigivel: boolean
+  naoDefinitivo: boolean
+  erroCalculo: string | null
+  conclusaoRemuneratoria: 'completo' | 'provisorio' | 'erro_que_impossibilita'
+}
+
+export type ResultadoComposicaoSegunda =
+  | { ok: true; erro: null; composicao: ComposicaoSegunda13o }
+  | { ok: false; erro: string; composicao: null }
+
+/** Composição remuneratória pura, sem tributos, adiantamentos ou banco. */
+export function comporSegundaParcela13o(
+  entrada: EntradaComposicaoSegunda,
+): ResultadoComposicaoSegunda {
+  if (entrada === null || typeof entrada !== 'object') {
+    return { ok: false, erro: 'Entrada ausente ou inválida.', composicao: null }
+  }
+  const { ano, funcionarioId } = entrada
+  if (typeof ano !== 'number' || !Number.isInteger(ano) || ano < 1900 || ano > 2999) {
+    return { ok: false, erro: 'Ano de referência inválido.', composicao: null }
+  }
+  const admissaoYmd = String(entrada.admissaoYmd ?? '').trim()
+  const [adAno, adMes, adDia] = admissaoYmd.split('-').map(Number)
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(admissaoYmd) ||
+    adAno < 1900 ||
+    adMes < 1 ||
+    adMes > 12 ||
+    adDia < 1 ||
+    adDia > new Date(adAno, adMes, 0).getDate()
+  ) {
+    return { ok: false, erro: 'Data de admissão inválida.', composicao: null }
+  }
+  if (adAno > ano) {
+    return { ok: false, erro: 'Sem vínculo no ano de referência.', composicao: null }
+  }
+  if (typeof funcionarioId !== 'string' || !funcionarioId.trim()) {
+    return { ok: false, erro: 'Identificador do colaborador ausente.', composicao: null }
+  }
+  const classif = classificarCompetencias({
+    ano,
+    admissaoYmd,
+    dataReferenciaYmd: entrada.dataReferenciaYmd,
+    contracheques: Array.isArray(entrada.contracheques) ? entrada.contracheques : [],
+    salarios: [],
+  })
+  if (!classif.ok) return { ok: false, erro: classif.erro, composicao: null }
+  const classificacao = classif.classificacao
+  const corteVariaveis = { mes: 11, ano }
+  const vigencia = salarioVigenteNaCompetencia(
+    Array.isArray(entrada.salarios) ? entrada.salarios : [],
+    funcionarioId,
+    12,
+    ano,
+  )
+  const salarioDezembro = vigencia ? vigencia.valor : null
+
+  // O motor B1b recebe avos prontos. A regra de vínculo usa a constante do
+  // motor B1a, mas não chama o cálculo da primeira parcela (que recusa zero avo).
+  const inicioMes = adAno === ano ? adMes : 1
+  const avos =
+    adAno < ano
+      ? 12
+      : 12 - adMes + (new Date(adAno, adMes, 0).getDate() - adDia + 1 >= DIAS_MINIMOS_AVO ? 1 : 0)
+  // B1b inicia sua janela na data passada. Limitar a janeiro do ano evita
+  // pendências de anos anteriores. A admissão REAL permanece acima e na saída.
+  const inicioJanelaMotorYmd = adAno < ano ? `${ano}-01-01` : admissaoYmd
+  const dentroDaJanela = (c: CompetenciaClassificada) => c.mes >= inicioMes && c.mes <= 11
+  const competenciasUtilizadas: CompetenciaUtilizada[] = classificacao.competencias.map((c) => ({
+    competencia: c.competencia,
+    mes: c.mes,
+    ano: c.ano,
+    classificacao: c.classificacao,
+    fonte: dentroDaJanela(c) ? fonteDa(c) : 'nao_utilizada',
+    comissao: c.comissao,
+    dsr: c.dsr,
+    usadaNoCalculo: dentroDaJanela(c) && isZeroReal(c),
+  }))
+  const pendenciasImpeditivas: PendenciaComposicaoSegunda[] = []
+  const pendenciasInformativas: PendenciaComposicaoSegunda[] = []
+  let futuraNecessaria = false
+  for (const c of classificacao.competencias) {
+    if (c.mes < inicioMes) continue
+    if (isFutura(c)) {
+      if (dentroDaJanela(c)) futuraNecessaria = true
+      pendenciasInformativas.push({
+        competencia: c.competencia,
+        motivo: 'Competência futura — aguardando fechamento.',
+        exigivel: false,
+        futura: true,
+        impeditiva: false,
+      })
+    } else if (c.pendenciaExigivel) {
+      const impeditiva = dentroDaJanela(c)
+      const pendencia = {
+        competencia: c.competencia,
+        motivo: impeditiva
+          ? 'Competência vazia ou ausente — variável não confirmada.'
+          : 'Contracheque de dezembro pendente — relevante apenas para o ajuste posterior.',
+        exigivel: true,
+        futura: false,
+        impeditiva,
+      }
+      ;(impeditiva ? pendenciasImpeditivas : pendenciasInformativas).push(pendencia)
+    }
+  }
+  let memoria: MemoriaSegundaParcela | null = null
+  let erroCalculo: string | null = null
+  if (salarioDezembro == null || !Number.isFinite(salarioDezembro) || salarioDezembro <= 0) {
+    erroCalculo = 'Salário contratual de dezembro ausente ou inválido.'
+  } else {
+    const motor = calcularSegundaParcela13o({
+      admissaoYmd: inicioJanelaMotorYmd,
+      anoReferencia: ano,
+      salarioDezembro,
+      avos,
+      corteVariaveis,
+      variaveis: classificacao.competencias
+        .filter((c) => dentroDaJanela(c) && !isFutura(c) && !isPreAdmissao(c))
+        .map((c) => ({
+          mes: c.mes,
+          ano: c.ano,
+          comissao: c.comissao,
+          dsr: c.dsr,
+          insuficiente: c.pendenciaExigivel,
+        })),
+    })
+    if (motor.ok) memoria = motor.memoria
+    else erroCalculo = motor.erro
+  }
+  if (erroCalculo) {
+    pendenciasImpeditivas.push({
+      competencia: comp(12, ano),
+      motivo: erroCalculo,
+      exigivel: true,
+      futura: false,
+      impeditiva: true,
+    })
+  }
+  const naoDefinitivo =
+    !memoria || !memoria.definitivo || pendenciasImpeditivas.length > 0 || futuraNecessaria
+  return {
+    ok: true,
+    erro: null,
+    composicao: {
+      ano,
+      admissaoYmd,
+      dataReferenciaYmd: classificacao.dataReferenciaYmd,
+      inicioJanelaMotorYmd,
+      avos,
+      salarioDezembro,
+      corteVariaveis,
+      classificacao,
+      competenciasUtilizadas,
+      memoria,
+      pendenciasImpeditivas,
+      pendenciasInformativas,
+      pendenciaExigivel: pendenciasImpeditivas.some((p) => p.exigivel),
+      naoDefinitivo,
+      erroCalculo,
+      conclusaoRemuneratoria: !memoria
+        ? 'erro_que_impossibilita'
+        : naoDefinitivo
+          ? 'provisorio'
+          : 'completo',
     },
   }
 }
