@@ -30,10 +30,29 @@
  * Recusas do motor e ausência de salário NÃO derrubam a resposta: a resposta
  * sai ok=true com erroCalculo, total null e naoDefinitivo=true.
  *
- * FORA DO ESCOPO (próximas builds): segunda parcela, tributação, ajuste
- * posterior, carregarBase13o (leitura do banco), interface e persistência.
+ * A composição da SEGUNDA PARCELA (Build B2a.2B.1) está na seção ao final.
+ *
+ * FORA DO ESCOPO (próximas builds): tributação, ajuste posterior,
+ * carregarBase13o (leitura do banco), interface e persistência.
+ *
+ * ========================================================================
+ * SEGUNDA PARCELA (Build B2a.2B.1) — `comporSegundaParcela13o`:
+ * classificação (B2a.1) + salário VIGENTE EM DEZEMBRO (ccContracheque) +
+ * motor da 2ª parcela (B1b). Diferenças centrais da 1ª parcela:
+ *   - avos DEVIDOS até DEZEMBRO (nunca limitados aos adquiridos até nov);
+ *   - salário de dezembro NUNCA é o de referência da 1ª parcela;
+ *   - variáveis EXCLUSIVAMENTE até novembro (corte nov/ano) — o mês parcial
+ *     de admissão entra nas variáveis mesmo sem gerar avo;
+ *   - contracheque de DEZEMBRO ausente NÃO impede a conclusão (não é
+ *     pendência impeditiva) — a conclusão é matemático-remuneratória e
+ *     NÃO representa homologação financeira.
  */
-import { calcularPrimeiraParcela13o, type MemoriaPrimeiraParcela } from './ccDecimoTerceiro'
+import {
+  calcularPrimeiraParcela13o,
+  calcularSegundaParcela13o,
+  type MemoriaPrimeiraParcela,
+  type MemoriaSegundaParcela,
+} from './ccDecimoTerceiro'
 import {
   classificarCompetencias,
   type Classificacao13o,

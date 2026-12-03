@@ -156,6 +156,7 @@ import { runCenariosDecimoTerceiro } from './${OUT_NAME('src/lib/ccDecimoTerceir
 import { runCenariosTributosDecimo } from './${OUT_NAME('src/lib/ccTributosDecimo.cenarios.ts')}'
 import { runCenariosDecimoTerceiroIntegracao } from './${OUT_NAME('src/lib/ccDecimoTerceiroIntegracao.cenarios.ts')}'
 import { runCenariosDecimoTerceiroComposicao } from './${OUT_NAME('src/lib/ccDecimoTerceiroComposicao.cenarios.ts')}'
+import { runCenariosDecimoTerceiroComposicaoSegunda } from './${OUT_NAME('src/lib/ccDecimoTerceiroComposicao.cenarios.ts')}'
  
 const falhas = []
 const resultados = []
@@ -178,6 +179,7 @@ for (const [suite, run] of [
  ['CONTRACHEQUES_B1C', runCenariosTributosDecimo],
 ['CONTRACHEQUES_B2A1', runCenariosDecimoTerceiroIntegracao],
  ['CONTRACHEQUES_B2A2A', runCenariosDecimoTerceiroComposicao],
+['CONTRACHEQUES_B2A2B1', runCenariosDecimoTerceiroComposicaoSegunda],
   ]) {
   let lista = []
   try {
