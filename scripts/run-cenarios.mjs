@@ -70,6 +70,8 @@ const FILES = [
   'src/lib/ccDecimoTerceiroIntegracao.cenarios.ts',
   'src/lib/ccDecimoTerceiroComposicao.ts',
   'src/lib/ccDecimoTerceiroComposicao.cenarios.ts',
+  'src/lib/ccDecimoTerceiroBase.ts',
+  'src/lib/ccDecimoTerceiroBase.cenarios.ts',
 ]
 
 // Stub do cliente PocketBase: comissoes.ts importa 2 helpers puros de
@@ -159,6 +161,7 @@ import { runCenariosDecimoTerceiroComposicao } from './${OUT_NAME('src/lib/ccDec
 import { runCenariosDecimoTerceiroComposicaoSegunda } from './${OUT_NAME('src/lib/ccDecimoTerceiroComposicao.cenarios.ts')}'
 import { runCenariosDecimoTerceiroComposicaoSegundaTributos } from './${OUT_NAME('src/lib/ccDecimoTerceiroComposicao.cenarios.ts')}'
 import { runCenariosDecimoTerceiroComposicaoAjuste } from './${OUT_NAME('src/lib/ccDecimoTerceiroComposicao.cenarios.ts')}'
+import { runCenariosDecimoTerceiroBase } from './${OUT_NAME('src/lib/ccDecimoTerceiroBase.cenarios.ts')}'
  
 const falhas = []
 const resultados = []
@@ -184,10 +187,11 @@ for (const [suite, run] of [
 ['CONTRACHEQUES_B2A2B1', runCenariosDecimoTerceiroComposicaoSegunda],
 ['CONTRACHEQUES_B2A2B2', runCenariosDecimoTerceiroComposicaoSegundaTributos],
 ['CONTRACHEQUES_B2A2C', runCenariosDecimoTerceiroComposicaoAjuste],
+['CONTRACHEQUES_B2A3', runCenariosDecimoTerceiroBase],
   ]) {
   let lista = []
   try {
-    lista = run()
+    lista = await run()
   } catch (erro) {
     // A exceção NÃO mata a execução: vira evidência ([EXCECAO]) e a suíte
     // seguinte roda normalmente; o build continua falhando no final se a

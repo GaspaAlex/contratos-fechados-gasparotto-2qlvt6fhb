@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-12-03T14:42:31.586Z",
+  "executadoEm": "2026-12-03T16:37:16.153Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -2292,6 +2292,126 @@
       "cenario": "B2A2C-T IRRF positivo com diferenças sobre a base integral",
       "ok": true,
       "detalhe": "dez=preenchida_com_variaveis brutoOriginal=650000 ajuste=10000 revisado=660000 INSS=72550 IRRF=60690 difINSS=1400 difIRRF=3697 líquido=4903 completo=true pendências=[] erro=null"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-A vínculo distinto da identidade financeira",
+      "ok": true,
+      "detalhe": "Leitura simulada e verificação da base."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-B cadastro próprio sem cartão de ponto",
+      "ok": true,
+      "detalhe": "Leitura simulada e verificação da base."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-C salários da identidade correta, datas civis e valores em reais",
+      "ok": true,
+      "detalhe": "Leitura simulada e verificação da base."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-D somente folhas do ano e grades correspondentes, ordenadas",
+      "ok": true,
+      "detalhe": "Leitura simulada e verificação da base."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-E grade inteira, descontos, origem e snapshots preservados",
+      "ok": true,
+      "detalhe": "Leitura simulada e verificação da base."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-F rascunho com zero real versus folha vazia",
+      "ok": true,
+      "detalhe": "Leitura simulada e verificação da base."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-G competência ausente não é criada",
+      "ok": true,
+      "detalhe": "Leitura simulada e verificação da base."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-H competência futura não soma, referência preservada",
+      "ok": true,
+      "detalhe": "Leitura simulada e verificação da base."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-I primeira parcela usa salário contratual, não snapshot",
+      "ok": true,
+      "detalhe": "1a parcela centavos=74452; salário contratual reais=2350"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-J segunda parcela e tributos sem presumir adiantamento",
+      "ok": true,
+      "detalhe": "2a parcela bruto=152816; INSS=11461; saldo simulado=null (centavos)"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-K ajuste posterior usa fechamento explicitamente informado",
+      "ok": true,
+      "detalhe": "Ajuste líquido simulado=4317 centavos"
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-L ausência de salário e folhas é lacuna legítima",
+      "ok": true,
+      "detalhe": "Leitura simulada e verificação da base."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-M entrada inválida recusada antes da leitura",
+      "ok": true,
+      "detalhe": "Leitura simulada e verificação da base."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-N vínculo não encontrado ou identidade ambígua",
+      "ok": true,
+      "detalhe": "Leitura simulada e verificação da base."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-O admissão ausente ou inválida não tem fallback",
+      "ok": true,
+      "detalhe": "Leitura simulada e verificação da base."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-P falhas nas cinco fontes não viram zero",
+      "ok": true,
+      "detalhe": "Leitura simulada e verificação da base."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-Q falha em grade posterior invalida base parcial",
+      "ok": true,
+      "detalhe": "Leitura simulada e verificação da base."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-R duplicidade de folha não soma duas vezes",
+      "ok": true,
+      "detalhe": "Leitura simulada e verificação da base."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-S folha ou lançamento de outra identidade rejeitado",
+      "ok": true,
+      "detalhe": "Leitura simulada e verificação da base."
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A3",
+      "cenario": "B2A3-T vigências históricas preservadas para novo ano",
+      "ok": true,
+      "detalhe": "Leitura simulada e verificação da base."
     }
   ]
 }
