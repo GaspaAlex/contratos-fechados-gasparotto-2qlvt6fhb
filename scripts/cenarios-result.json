@@ -1,2012 +1,2018 @@
 {
-  "executadoEm": "2026-12-03T11:25:09.440Z",
+  "executadoEm": "2026-12-03T11:25:22.115Z",
   "resultados": {
-    "executadoEm": "2026-12-03T10:42:44.987Z",
-    "resultados": [
-      {
-        "suite": "COMISSOES",
-        "cenario": "A caso único gera 1 comissão",
-        "ok": true,
-        "detalhe": "elegíveis=1"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "B continuação em outro mês não gera nova",
-        "ok": true,
-        "detalhe": "nov=1 dez=0 dup=1"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "C continuação em outro ano não gera nova",
-        "ok": true,
-        "detalhe": "elegíveis=0"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "D administrativo→judicial não duplica",
-        "ok": true,
-        "detalhe": "elegíveis=1"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "E novo ajuizamento após extinção não duplica",
-        "ok": true,
-        "detalhe": "elegíveis=0"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "F contratos distintos do mesmo cliente independentes",
-        "ok": true,
-        "detalhe": "elegíveis=2"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "G R. Docs suspenso não conta como comissão",
-        "ok": true,
-        "detalhe": "suspenso-sozinho=0 suspensos=1 comR.Docs-com-p1=1"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "G ao sair de R. Docs disputa a primeira liberação",
-        "ok": true,
-        "detalhe": "dez=1"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "H formulário herda dcontrato",
-        "ok": null,
-        "detalhe": "verificação manual — efeito de prefill em ProtocoloDialogs.tsx (linha ~230)"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "I dcalculo vazio na continuação não gera comissão",
-        "ok": true,
-        "detalhe": "elegíveis=1"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "J indicadores financeiros inalterados",
-        "ok": null,
-        "detalhe": "verificação manual — este build não altera projeção/ticket/distribuição"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "D-A 100 casos independentes → distribuição fixa",
-        "ok": true,
-        "detalhe": "mensal=100 acum=100 basico=5000 bia=2000 nayara=2000 kaique=1000 nataly=2000"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "D-B continuação em outro mês → comissão única no acumulado",
-        "ok": true,
-        "detalhe": "acum=1 basico=50 dezElegiveis=0"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "D-C continuação em outro ano → comissão única no acumulado",
-        "ok": true,
-        "detalhe": "acum=1 basico=50 2027Elegiveis=0"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "D-D R. Docs sem liberação elegível não contabiliza",
-        "ok": true,
-        "detalhe": "mensal=0 acum=0 basico=0"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "D-E dois contratos independentes → duas comissões",
-        "ok": true,
-        "detalhe": "mensal=2 acum=2"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "D-F responsável não interfere nos valores",
-        "ok": true,
-        "detalhe": "acum invariante=true bia=20 nayara=20 kaique=10 nataly=20"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "D-G Nataly potencial fora do total básico",
-        "ok": true,
-        "detalhe": "basico=50 nataly=20 potencial=70"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "D-H consistência mensal × acumulada",
-        "ok": true,
-        "detalhe": "somaMensal=150 acumulado=150 casos=3"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "E-A meta 50 com 52 ativos e 25 casos → Nataly R$ 500, total R$ 1.750",
-        "ok": true,
-        "detalhe": "ativos=52 situação=atingida Nataly=R$ 500 básico=R$ 1.250 total=R$ 1.750"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "E-B meta 50 com 43 ativos → Nataly R$ 0, total R$ 1.250",
-        "ok": true,
-        "detalhe": "ativos=43 situação=nao atingida Nataly incluída=R$ 0 total=R$ 1.250"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "E-C meta não definida → Nataly fora do total",
-        "ok": true,
-        "detalhe": "situação=nao definida Nataly incluída=R$ 0 total=R$ 1.250"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "E-D contratos arquivados não contam na meta",
-        "ok": true,
-        "detalhe": "ativos=1 (3 no mês, 2 arquivados) situação=nao atingida"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "E-E R. Docs conta na meta comercial mas sem comissão",
-        "ok": true,
-        "detalhe": "meta: ativos=2 situação=atingida; comissão: elegíveis=0 suspensos=1"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "E-F dcontrato novembro conta na meta de novembro",
-        "ok": true,
-        "detalhe": "nov ativos=1 (atingida) · dez ativos=0 (nao atingida)"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "E-G dcalculo novembro → comissão em novembro",
-        "ok": true,
-        "detalhe": "nov elegíveis=1 · dez elegíveis=0 (dup=1) · básico nov=R$ 50"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "E-H metas independentes nov=50 / dez=60",
-        "ok": true,
-        "detalhe": "nov ativos=50 (atingida) · dez ativos=59 (nao atingida)"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "E-I mesmo cliente, contratos distintos → contagem individual",
-        "ok": true,
-        "detalhe": "ativos=2 situação=atingida total=R$ 140"
-      },
-      {
-        "suite": "COMISSOES",
-        "cenario": "E-J nenhum caso elegível → total R$ 0",
-        "ok": true,
-        "detalhe": "meta atingida com 60 ativos, porém total=R$ 0"
-      },
-      {
-        "suite": "INDICADORES",
-        "cenario": "A",
-        "ok": true,
-        "detalhe": "1 caso, 1 oportunidade, honorários 30.000 (30%), ticket 30.000 — obtido: 1 ação(ões), R$ 30000"
-      },
-      {
-        "suite": "INDICADORES",
-        "cenario": "B",
-        "ok": true,
-        "detalhe": "cadeia req→judicial: 1 oportunidade pela judicial vigente (R$ 30.000, não 54.000) — obtido: 1 ação(ões), R$ 30000"
-      },
-      {
-        "suite": "INDICADORES",
-        "cenario": "C",
-        "ok": true,
-        "detalhe": "vigente = p2 (último da cadeia, mesmo com dprotocolo anterior): 1 ação, R$ 36.000 — obtido: 1 ação(ões), R$ 36000"
-      },
-      {
-        "suite": "INDICADORES",
-        "cenario": "D",
-        "ok": true,
-        "detalhe": "anterior Improcedente + continuação ativa: 1 oportunidade pela vigente — obtido: 1 ação(ões), R$ 30000"
-      },
-      {
-        "suite": "INDICADORES",
-        "cenario": "E",
-        "ok": true,
-        "detalhe": "vigente Improcedente: 0 ação, R$ 0, ticket 0, caso marcado como decisão desfavorável — obtido: 0 ação(ões), R$ 0, ticket 0"
-      },
-      {
-        "suite": "INDICADORES",
-        "cenario": "F",
-        "ok": true,
-        "detalhe": "vigente R. Docs: 0 ação, R$ 0, ticket 0, caso marcado como suspenso — obtido: 0 ação(ões), R$ 0, ticket 0"
-      },
-      {
-        "suite": "INDICADORES",
-        "cenario": "G",
-        "ok": true,
-        "detalhe": "continuação sem valor: 1 ação ativa, R$ 0 (não presume valor da anterior), ticket 0 — obtido: 1 ação(ões), R$ 0, sem valor: 1"
-      },
-      {
-        "suite": "INDICADORES",
-        "cenario": "H",
-        "ok": true,
-        "detalhe": "2 contratos distintos: 2 oportunidades independentes, R$ 60.000 — obtido: 2 ação(ões), R$ 60000"
-      },
-      {
-        "suite": "INDICADORES",
-        "cenario": "I",
-        "ok": true,
-        "detalhe": "sem relation e sem cadeia: 2 casos independentes mesmo com mesmo nome/fone — obtido: 2 ação(ões)"
-      },
-      {
-        "suite": "INDICADORES",
-        "cenario": "J",
-        "ok": true,
-        "detalhe": "nenhuma oportunidade ativa: tudo zerado, ticket 0 (sem divisão inválida) — obtido: 0 ação(ões), R$ 0, ticket 0"
-      },
-      {
-        "suite": "INDICADORES",
-        "cenario": "K",
-        "ok": true,
-        "detalhe": "cadeia de 3: só a vigente (p3, Calculado) conta — 1 ação, R$ 30.000 — obtido: 1 ação(ões), R$ 30000"
-      },
-      {
-        "suite": "INDICADORES",
-        "cenario": "P",
-        "ok": true,
-        "detalhe": "parceiro na vigente: 15% (R$ 15.000) — obtido: R$ 15000"
-      },
-      {
-        "suite": "INDICADORES",
-        "cenario": "C1",
-        "ok": true,
-        "detalhe": "extinta (Calculado) + novo ajuizamento ativo: a vigente é a nova — 1 ação, R$ 36.000, ticket 36.000 — obtido: 1 ação(ões), R$ 36000, ticket 36000"
-      },
-      {
-        "suite": "INDICADORES",
-        "cenario": "C2",
-        "ok": true,
-        "detalhe": "anterior Procedente + vigente extinta: 0 ação, R$ 0 (sem recuperar a anterior) — obtido: 0 ação(ões), R$ 0, ticket 0"
-      },
-      {
-        "suite": "INDICADORES",
-        "cenario": "C3",
-        "ok": true,
-        "detalhe": "vigente extinta: decisão desfavorável=1, suspenso=0, sem valor=0, 0 ação, R$ 0 — obtido: desfavorável=1, suspenso=0, sem valor=0"
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "F-A Novo colaborador com vigência futura não paga em competências anteriores",
-        "detalhe": "2026-12: 1 regra(s) vigente(s); 2027-01: 1 regra(s); nov/2026: 0 linha(s)",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "F-B R$20→R$25: fallback nov R$150 (3 casos × 50), dez sem caso, jan sem regra (histórico imutável)",
-        "detalhe": "nov: 150 (fallback); dez: 0 (sem dcalculo em dez); jan: fallback, 0 linha(s)",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "F-C vigência encerrada em 2026-12 não vale em 2027-01",
-        "detalhe": "dez: 20/caso; jan: 30/caso",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "F-D regra mais recente prevalece durante a vigência; depois volta a anterior",
-        "detalhe": "nov: 20; dez: 25; jan: 20",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "F-E inativo: competência corrente/histórica paga; competência futura não",
-        "detalhe": "nov: 40 confirmado; dez: motivo=Colaborador inativo — participação encerrada para competências futuras",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "F-F início anterior a nov/2026 é recusado",
-        "detalhe": "Competência anterior a nov/2026 está fora do novo controle de comissões por colaborador.",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "F-G vigencia_fim anterior ao início é recusado",
-        "detalhe": "Vigência inválida: o encerramento (2026-10) não pode ser anterior ao início (2026-11).",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "F-H sobreposição de vigências é recusada",
-        "detalhe": "Conflito de vigência: já existe regra sobreposta para este colaborador (2026-11 a em vigor). Para alterar valores futuros, feche a vigência anterior (vigencia_fim) e crie uma NOVA regra.",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "F-I regra iniciada: mudar valor é recusado; adiantar fim é permitido",
-        "detalhe": "valor: recusado; fim: recusado",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "F-J regra futura válida é aceita",
-        "detalhe": "válida",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "A equipe padrão → 4 linhas com valores por caso corretos",
-        "detalhe": "Bia=20 (fixa); Kaique=10 (fixa); Nataly=20 (condicionada_meta); Nayara=20 (fixa)",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "B 25 casos + meta atingida → Bia 500, Nayara 500, Kaique 250, Nataly 500; TOTAL R$ 1.750",
-        "detalhe": "Bia=500 Nayara=500 Kaique=250 Nataly=500 total=R$ 1.750,00 ativos=50/50",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "C 25 casos + meta não atingida → Nataly R$ 0, TOTAL R$ 1.250",
-        "detalhe": "Nataly=0 (motivo: Condicionada à meta — meta não atingida); total=R$ 1.250,00",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "D meta não definida → Nataly R$ 0 fora do total; TOTAL R$ 1.250",
-        "detalhe": "situação=nao definida; Nataly=0; total=R$ 1.250,00",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "E novo colaborador com vigência 2027-01 não aparece em nov/2026",
-        "detalhe": "linhas nov=Bia, Kaique, Nataly, Nayara",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "F alteração de valor 2027-01: nov/2026 continua R$ 20/caso (sem retroatividade)",
-        "detalhe": "Bia nov=20/caso; Bia jan=30/caso",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "G desativação preserva competência corrente (nov/2026 continua pago)",
-        "detalhe": "Bia nov=500 confirmado (integra=true)",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "H dcalculo em nov com dprotocolo em dez → comissão na competência nov/2026",
-        "detalhe": "elegíveis=1 em Nov 2026; linhas=Bia=20,Kaique=10,Nataly=20,Nayara=20; total=R$ 70,00 (potencial R$ 70,00, meta atingida)",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "I continuação em dez/2026 não gera nova comissão (caso único, 1ª liberação)",
-        "detalhe": "nov: elegíveis=1, dup=0; dez: elegíveis=0, dup=1",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "J R. Docs suspenso na comissão; contrato ativo conta na meta",
-        "detalhe": "elegíveis=0; suspensos=1; meta=atingida (1 ativos); total=R$ 0,00",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "K equipe padrão 2× → nada a gravar na 2ª execução (idempotente)",
-        "detalhe": "1º plano: criar 4 colaborador(es): Bia, Nayara, Kaique, Nataly; 2º plano: já configurado(s): Bia, Nayara, Kaique, Nataly",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "L configuração parcial → modo dinâmico incompleto, sem fallback",
-        "detalhe": "modo=dinamico; estado=incompleta; avisos=1; linhas=Bia; total=R$ 500,00",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "M cadastro vazio → fallback com aviso explícito (não silencioso)",
-        "detalhe": "modo=fallback; estado=sem cadastro; aviso=\"Nenhum colaborador comissionado cadastrado — usando a distri…\"",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "N total = soma das comissões incluídas (meta não definida: sem Nataly)",
-        "detalhe": "soma linhas=R$ 1.250,00; total=R$ 1.250,00; potencial=R$ 1.750,00",
-        "ok": true
-      },
-      {
-        "suite": "COMISSOES_F",
-        "cenario": "O out/2026 fora do novo controle → fallback, sem meta e sem linhas dinâmicas",
-        "detalhe": "modo=fallback; noControle=false; meta=null; linhas=0",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C1",
-        "cenario": "CC-A vigências subsequentes OK (2026-01-01→2026-05-31 e 2026-06-01→em vigor)",
-        "detalhe": "aceita; salário anterior preservado no histórico",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C1",
-        "cenario": "CC-B sobreposição parcial recusada (novo início 2026-05-15 dentro de vigência até 2026-05-31)",
-        "detalhe": "recusada: Conflito de vigência: já existe salário vigente no período (…",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C1",
-        "cenario": "CC-C vigência aberta (sem fim) conflita com nova vigência posterior",
-        "detalhe": "recusada: Conflito de vigência: já existe salário vigente no período (…",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C1",
-        "cenario": "CC-D vigência incompatível recusada (fim 2026-05-31 < início 2026-06-01)",
-        "detalhe": "recusada: Vigência incompatível: o fim (2026-05-31) não pode ser anter…",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C1",
-        "cenario": "CC-E histórico imutável: alterar valor recusado; encerrar vigência (adiantar fim) permitido",
-        "detalhe": "alterar valor: recusado; encerrar: permitido",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C1",
-        "cenario": "CC-F mesmo funcionário, meses distintos (ago/2026 e set/2026) coexistem",
-        "detalhe": "aceita",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C1",
-        "cenario": "CC-G funcionários diferentes com vigência idêntica não conflitam",
-        "detalhe": "aceita",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C1",
-        "cenario": "CC-H vigência futura: encerramento permitido e sobreposição real recusada",
-        "detalhe": "encerrar: permitido; sobrepor (f7, 2026-12-15 dentro de 2026-12-01→em vigor): recusada",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "quatro participantes ativos aparecem na listagem",
-        "detalhe": "Beatriz Yumi Aizawa Yamashita / Kaique Gotardo de Carvalho dos Santos / Nataly Tayna Figueiredo da Silva / Nayara Vitória de Morais",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "retirada planeja desativar o vínculo (nunca excluir)",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "vínculo retirado permanece na coleção (histórico preservado)",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "participante retirado sai da listagem",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "readicionar quem foi retirado REATIVA o mesmo vínculo (sem duplicar)",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "após reativação, os 4 participantes voltam",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "nome já participante ativo → existente_ativo (nada é criado)",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "mesmo nome sem acento/caixa colide (dedupe)",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "espaços extras não enganam o dedupe",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "Nataly ativa não gera segunda participação",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "nome aproximado → aviso_aproximado (nada é criado sozinho)",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "nome inédito → criar cadastro próprio (cc_colaboradores)",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "nome sem sobrenome é recusado (invalido)",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "validação devolve mensagem clara",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "nome vazio é recusado",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "funcionário do Cartão de Ponto sem vínculo → reusar_funcionario (não duplica pessoa)",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "colaborador próprio sem vínculo → reusar_cadastro",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "homônimo com vínculo ativo não sugere reusar cadastro nem criar outro",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "colaborador próprio (sem Cartão de Ponto) aparece na listagem",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "colaborador próprio não depende de existir em funcionarios",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "Cartão de Ponto intocado: 6 funcionários na massa",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "registro duplicado da Nataly não provoca segunda participação",
-        "detalhe": "1 Nataly na listagem",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_P",
-        "cenario": "canonicalizarNome remove acento/caixa/espaços extras",
-        "detalhe": "",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2",
-        "cenario": "C2-1 salário vigente em nov/2026 = 1.800,00 (vigência aberta de 2026-06-01)",
-        "detalhe": "encontrado: 1800",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2",
-        "cenario": "C2-2 competência mar/2026 usa o salário HISTÓRICO (1.500,00, não o atual)",
-        "detalhe": "encontrado: 1500",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2",
-        "cenario": "C2-3 competência dez/2025 (antes do histórico) → salário não cadastrado",
-        "detalhe": "sem salário — aviso exibido",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2",
-        "cenario": "C2-4 aumento em 15/03/2026: competência mar/2026 usa a vigência mais recente (2.200,00)",
-        "detalhe": "encontrado: 2200",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2",
-        "cenario": "C2-5 total de vencimentos = 1.800 + 350 + 725,40 = 2.875,40",
-        "detalhe": "total: 287540 centavos",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2",
-        "cenario": "C2-6 descontos 300+150,50 = 450,50; líquido = 2.000 − 450,50 = 1.549,50",
-        "detalhe": "descontos: 45050; líquido: 154950",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2",
-        "cenario": "C2-7 edição (350→500) e remoção do desconto recalculam totais imediatamente",
-        "detalhe": "antes 215000/10000; após edição 230000/10000; após remoção 230000/0",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2",
-        "cenario": "C2-8 sem salário na competência: rascunho salvo como incompleto (flag gravada)",
-        "detalhe": "salario_base: 0; flag salario_nao_cadastrado: true; status: rascunho",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2",
-        "cenario": "C2-9 precisão monetária em centavos: 0,10 + 0,20 = 0,30 exato",
-        "detalhe": "total: 30 centavos",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2",
-        "cenario": "C2-10 duplicidade acidental detectada (Gratificação 350 × 2) e sinalizada",
-        "detalhe": "duplicado sinalizado: Gratificação",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2",
-        "cenario": "C2-11 lançamentos inválidos recusados: NaN, zero (vencimento), sem natureza e negativo",
-        "detalhe": "NaN: recusado; zero: recusado; sem natureza: recusado; negativo: recusado",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2",
-        "cenario": "C2-11b desconto R$ 0,00 aceito e não altera totais/líquido; vencimento zero e negativos/NaN recusados",
-        "detalhe": "desconto zero: aceito; desc. com/sem: 0/0; líquido com/sem: 300000/300000",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2",
-        "cenario": "C2-12 salvar repetidamente abre o MESMO demonstrativo (um por colaborador/competência)",
-        "detalhe": "primeiro: demo1; segundo: demo1",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2",
-        "cenario": "C2-13 demonstrativo salvo PRESERVA o salário-base gravado (não troca silenciosamente)",
-        "detalhe": "gravado: 150000 centavos; cadastro hoje indicaria: 2500",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2",
-        "cenario": "C2-14 chave de competência e fim de mês corretos (ano bissexto incluso)",
-        "detalhe": "chave: 2026-03; fim fev/2028: 2028-02-29",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-1 competência anterior de nov/2026 = out/2026",
-        "detalhe": "10/2026",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-2 virada de ano: anterior de jan/2027 = dez/2026",
-        "detalhe": "12/2026",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-3 filtro: só lançamentos manuais (sem salário-base, sem comissao/dsr_comissao)",
-        "detalhe": "1 itens (esperado 1)",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-4 cópia out→nov/2026 traz os 5 lançamentos de Nataly",
-        "detalhe": "5 copiados, 0 pulados, soma exata",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-5 seleção individual: só Comissões e INSS entram",
-        "detalhe": "2 copiados (Comissão, INSS)",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-6 nenhum item selecionado → nada copiado e nada pulado",
-        "detalhe": "0 copiados, 0 pulados",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-7 origem inexistente → lista vazia (UI avisa, nada a copiar)",
-        "detalhe": "0 itens",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-8 duplicidade: INSS 374,49 idêntico no destino é pulado; demais 4 copiados",
-        "detalhe": "4 copiados, pulado: 1 lançamento já existia no contracheque atual e não foi copiado: INSS — R$ 374,49.",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-9 origem intocado: cópia não altera os lançamentos de outubro",
-        "detalhe": "lista idêntica após 2 cópias",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-10 edição pós-cópia: Comissões 880→1.000,00 recalcula vencimentos",
-        "detalhe": "vencimentos 2.969,23",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-11 salvar cria 5 linhas novas; salvar de novo sem mudança não duplica",
-        "detalhe": "plano1: 5 criar/0 atualizar/0 excluir; plano2 idem",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-12 totais pós-cópia (salário 1.800 + copiados): venc. 2.849,23 / desc. 1.337,06 / líquido 1.512,17",
-        "detalhe": "venc 2.849,23 · desc 1.337,06 · liq 1.512,17",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-13 parcela copiada LITERAL: \"Parcela 01/21\" não vira \"02/21\"",
-        "detalhe": "Parcela 01/21",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-14 item repetido na mesma seleção: entra uma vez, a segunda via é pulada",
-        "detalhe": "1 copiado(s), 1 pulado(s)",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-15 diálogo na ordem GRAVADA da origem (venc. e desc. separados); copiar todos mantém a sequência",
-        "detalhe": "l2, l1, l4, l3 → copiados: l2, l1, l4, l3",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-16 seleção parcial: subconjunto chega ao destino na MESMA ordem relativa da origem",
-        "detalhe": "l1, l4, l3",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-17 destino ocupado: cópias após os existentes da seção, posições únicas 1..N sem duplicar",
-        "detalhe": "venc gravados: e1=1, e2=2, e3=1; novos: 3, 2, 3",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-18 ordem prévia do destino preservada: cópia só acrescenta ao fim, sem sobrescrever",
-        "detalhe": "tela ordenada: e2, e1, e3 · gravados: e2=1, e1=2, e3=1 · novos: 3,2",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-19 registros antigos sem ordem: sequência de criação preservada (sem atualização em massa)",
-        "detalhe": "a2, a1, a3 → copiados: a2, a1, a3",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-20 salvar+reabrir: ordem idêntica (venc 2 gravados + cópia; desc existente + 2 cópias)",
-        "detalhe": "e1, e2, novo-2, d1, novo-4, novo-5, novo-6",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-21 cópia em memória: nada gravado antes do salvar; após salvar+reabrir, a ordem do diálogo é reproduzida",
-        "detalhe": "pré-salvar: 5 criar (plano, não banco); reaberto: Comissão, DSR, INSS, Empréstimo, Parcela",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2B",
-        "cenario": "C2B-22 desconto R$ 0,00 copiado literalmente e planejado para gravação com valor 0",
-        "detalhe": "cópia: 0 centavos; criar: valor 0",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-1 OUTUBRO/2026 (calendário real: 26 úteis, 5 repouso): 44 × R$ 20 = R$ 880,00 → DSR R$ 169,23",
-        "detalhe": "úteis: 26; repouso: 5; comissão: R$ 880,00; DSR: R$ 169,23",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-2 NOVEMBRO/2026 (calendário real: 23 úteis, 7 repouso; 15/11 domingo+feriado 1×): 44 × R$ 20 → DSR R$ 267,83",
-        "detalhe": "úteis: 23; repouso: 7; comissão: R$ 880,00; DSR: R$ 267,83",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-2b 15/11/2026 é domingo E feriado nacional, marcado repouso (não duplicado)",
-        "detalhe": "diaSemana: 0 (0=domingo); feriado: Feriado nacional; util: false; repouso: true",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-3 DSR sobre dias informados (26 úteis / 5 repouso): R$ 880,00 → R$ 169,23",
-        "detalhe": "fração: 5/26; DSR: R$ 169,23",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-4 comissão zero → DSR zero (inclui 0 casos × valor)",
-        "detalhe": "DSR direto: 0; snapshot (0 casos): 0",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-5 modalidade valor_direto (R$ 880,00) = modalidade casos (44 × R$ 20,00)",
-        "detalhe": "casos: 88000; direto: 88000",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-6 feriado cadastrado em dia útil (07/10/2026) remove 1 dia útil",
-        "detalhe": "sem cadastro: 26 úteis; com cadastro: 25 úteis / 6 repouso",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-7 feriado duplicado no cadastro (07/10 duas vezes) remove só 1 dia útil",
-        "detalhe": "úteis: 25; repouso: 6",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-8 feriado cadastrado em domingo (04/10/2026) NÃO duplica o repouso",
-        "detalhe": "sem cadastro: 26/5; com cadastro: 26/5",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-9 mudar a quantidade (44→50 casos) recalcula comissão e DSR em cadeia",
-        "detalhe": "antes: R$ 880,00 / DSR R$ 169,23; depois: R$ 1000,00 / DSR R$ 192,31",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-10 mudar o valor unitário (R$ 20,00→25,50) recalcula comissão e DSR em cadeia",
-        "detalhe": "antes: R$ 880,00; depois: R$ 1122,00 / DSR R$ 215,77",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-11 entradas inválidas recusadas (NaN, negativos, qtd fracionária, modalidade desconhecida)",
-        "detalhe": "6/6 recusadas; modalidade inválida: recusada",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-12 arredondamento half-up em centavos (3333 / 6667 / 1 / conversão 2001)",
-        "detalhe": "1/3: 3333; 2/3: 6667; meio centavo: 1; reaisParaCentavos(20,005): 2001",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-13 mesma comissão em meses diferentes → DSRs diferentes (calendários independentes)",
-        "detalhe": "out: 26/5 → R$ 169,23; nov: 23/7 → R$ 267,83",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-14 ajuste manual justificado (24/7) sobrescreve o calendário (26/5) e grava o motivo",
-        "detalhe": "úteis: 24 (calendário: 26); repouso: 7 (calendário: 5); motivo: Fechado na quinta pelo recesso do escritório",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-15 ajuste manual sem motivo (ou motivo < 3 caracteres) é recusado",
-        "detalhe": "sem motivo: recusado — O ajuste manual dos dias exige um motivo (mín. 3 caracteres).; motivo curto: recusado",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-16 sem comissão informada: snapshot ok, DSR zero, nenhuma rubrica planejada",
-        "detalhe": "comissaoAtiva: false; DSR: 0; comissao.acao: nada; dsr.acao: nada",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-17 plano de lançamentos: cria quando vazio, atualiza quando já existe, detecta manual e pede decisão",
-        "detalhe": "a: criar/true; b: atualizar (ids l1/l2); c: precisaDecisao=true, acoes nada/nada",
-        "ok": true
-      },
-      {
-        "suite": "COMISSAO_DSR",
-        "cenario": "C3-18 mapa de feriados de nov/2026 completo (02, 15, 20) sem duplicidade; 15/11 = domingo",
-        "detalhe": "feriados: 2026-11-02, 2026-11-15, 2026-11-20; diaSemana(15/11): 0",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-1 conferência Nataly nov/2026: venc. R$ 4.304,35, desc. R$ 1.812,78, líquido R$ 2.491,57",
-        "ok": true,
-        "detalhe": "venc=R$ 4.304,35, desc=R$ 1.812,78, líquido=R$ 2.491,57"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-2 salário-base aparece UMA única vez",
-        "ok": true,
-        "detalhe": "ocorrências de \"Salário-base\": 1"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-2b valor do salário-base R$ 1.000,00 impresso uma vez",
-        "ok": true,
-        "detalhe": "ocorrências do valor: 1"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-3 vencimentos e descontos completos (todas as linhas)",
-        "ok": true,
-        "detalhe": "6 lançamentos impressos"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-4 descrição: presente quando informada, vazia quando não (caixa alta)",
-        "ok": true,
-        "detalhe": "GRATIFICAÇÃO sem descrição; FALTA EM 05/11"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-5 cabeçalho: colaborador, competência NOVEMBRO/2026 (não dezembro), admissão",
-        "ok": true,
-        "detalhe": "nome + Novembro/2026 + admissão 01/03/2024 + marca"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-5b data de admissão no cabeçalho cadastral, padrão visual do recibo",
-        "ok": true,
-        "detalhe": "bloco \"identificacao\" com Admissão 15/06/2023"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-5c sem admissão cadastrada: campo impresso como traço (nada inventado)",
-        "ok": true,
-        "detalhe": "Admissão —"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-6 resumo: Total de vencimentos, Total de descontos, Valor líquido",
-        "ok": true,
-        "detalhe": "três rótulos presentes"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-7 valores em R$ padrão brasileiro",
-        "ok": true,
-        "detalhe": "formato moeda pt-BR (R$ 4.304,35)"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-8 rodapé: declaração + linha centralizada + nome do colaborador + data automática",
-        "ok": true,
-        "detalhe": "bloco do recibo: frase, traço, nome (Nataly) e data da emissão (29/11/2026), centralizado"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-8b rodapé antigo \"valores sujeitos à conferência\" removido",
-        "ok": true,
-        "detalhe": "texto antigo ausente"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-9 nenhum elemento administrativo no documento",
-        "ok": true,
-        "detalhe": "nenhum termo administrativo"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-10b sem data/hora nem \"Emissão:\" no topo do corpo",
-        "ok": true,
-        "detalhe": "corpo sem \"Emissão:\"; data só no rodapé do recibo"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-10 sem declaração de pagamento/quitação antes do bloco de recibo",
-        "ok": true,
-        "detalhe": "nenhuma declaração antes do recibo"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-11 escape de HTML (nome/natureza/descrição)",
-        "ok": true,
-        "detalhe": "HTML escapado no corpo do documento"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-12 sem contracheque salvo → impressão bloqueada",
-        "ok": true,
-        "detalhe": "sem demonstrativo salvo"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-13 alterações não salvas → impressão bloqueada",
-        "ok": true,
-        "detalhe": "alterações pendentes"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-14 rascunho salvo → impressão permitida",
-        "ok": true,
-        "detalhe": "sem pendências"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-15 quebra de página controlada (linhas inteiras, cabeçalho de tabela repetido)",
-        "ok": true,
-        "detalhe": "CSS de página presente"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-16 <title> com competência; \"Emissão:\" removida do corpo; título âmbar no papel",
-        "ok": true,
-        "detalhe": "<title>Contracheque - Novembro/2026</title>; título âmbar no corpo"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-17 cabeçalho do documento restaurado: marca + CONTRACHEQUE âmbar + DEMONSTRATIVO INTERNO",
-        "ok": true,
-        "detalhe": "marca, título âmbar (.main-title #C9922A) e subtítulo menor na ordem"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-18 vencimentos na ordem GRAVADA (DSR antes de Comissões)",
-        "ok": true,
-        "detalhe": "índice DSR=5183 < índice Comissões=5205"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-19 descontos na ordem GRAVADA (parcela 08/10 antes das demais)",
-        "ok": true,
-        "detalhe": "índice Parcela 08/10=5773 < índice Empréstimo=5863"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-20 salário-base primeiro; seções separadas (sem mistura)",
-        "ok": true,
-        "detalhe": "SALÁRIO-BASE após o título Vencimentos e antes da seção Descontos, sem desconto intercalado"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-21 sem ordem gravada: sequência ORIGINAL (Comissões antes de DSR; descontos na ordem de criação)",
-        "ok": true,
-        "detalhe": "vencimentos e descontos na sequência de criação, como sempre"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-22 totais e valores idênticos com ordem gravada",
-        "ok": true,
-        "detalhe": "venc=R$ 4.304,35, desc=R$ 1.812,78, líquido=R$ 2.491,57"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-23 lançamento sem ordem no mapa fica depois do posicionado",
-        "ok": true,
-        "detalhe": "DSR (ordem 1) antes de Comissões (sem posição)"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-24 desconto R$ 0,00 impresso com natureza/descrição e sem alterar totais",
-        "ok": true,
-        "detalhe": "linha \"0,00\" presente (1×); desc=R$ 1.812,78; líquido=R$ 2.491,57"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-25 proporcional com referência manual: descrição dos parâmetros salvos em caixa alta",
-        "ok": true,
-        "detalhe": "impresso: PROPORCIONAL SOBRE A REFERÊNCIA INFORMADA (15 DIAS ÷ 30)"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-26 proporcional sem referência manual: descrição dos dias proporcionais em caixa alta",
-        "ok": true,
-        "detalhe": "impresso: Proporcional (20 dias ÷ 30)"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-27 integral com ajuste: descrição da referência informada em caixa alta",
-        "ok": true,
-        "detalhe": "impresso: Salário de referência informado"
-      },
-      {
-        "suite": "CONTRACHEQUES_C2C",
-        "cenario": "C2C-28 integral sem ajuste: descrição nula mantém a apresentação atual",
-        "ok": true,
-        "detalhe": "descrição nula; linha do salário-base sem texto adicional"
-      },
-      {
-        "suite": "CONTRACHEQUES_D1",
-        "cenario": "D1-A Kaique: 2.350,00 × 15/30 → 1.175,00",
-        "detalhe": "calculado 1175",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D1",
-        "cenario": "D1-B integral: 2.350,00 com 30 dias → 2.350,00",
-        "detalhe": "calculado 2350",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D1",
-        "cenario": "D1-C integral: 1.980,50 com 31 dias → 1.980,50",
-        "detalhe": "calculado 1980.5",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D1",
-        "cenario": "D1-D divisor não aplicável (ausente): 3.000,00 com 12 dias → 3.000,00",
-        "detalhe": "calculado 3000",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D1",
-        "cenario": "D1-E dias 5/20/29 com divisor 30 (2350 → 391,67 / 1.566,67 / 2.271,67)",
-        "detalhe": "todos corretos (half-up em centavos)",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D1",
-        "cenario": "D1-F centavos: 2.333,33 × 10/30 → 777,78",
-        "detalhe": "calculado 777.78",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D1",
-        "cenario": "D1-G centavos: 2.333,33 × 5/30 → 388,89",
-        "detalhe": "calculado 388.89",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D1",
-        "cenario": "D1-H competência jun/2026 com aumento em 16/06 usa o salário novo (2.350,00)",
-        "detalhe": "vigência nova selecionada; proporcional 15 dias: 1175",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D1",
-        "cenario": "D1-I dias inválidos (0, negativos, 32, 100, 15.5, NaN) → erro/null",
-        "detalhe": "todos recusados",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D1",
-        "cenario": "D1-J salário ausente (undefined), negativo, zero e NaN → erro/null",
-        "detalhe": "todos recusados",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D1",
-        "cenario": "D1-K objeto do salário preservado (sem mutação entre chamadas)",
-        "detalhe": "valor intacto após 2 cálculos",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D1",
-        "cenario": "D1-L precisão: 0,30 × 15/30 → 0,15 (sem ruído de float)",
-        "detalhe": "calculado 15",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D1",
-        "cenario": "D1-M competência sem vigência cobrindo (jun/2026) → erro explícito",
-        "detalhe": "erro devolvido: Salário não cadastrado para a competência 06/2026.",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D1",
-        "cenario": "D1-N resolverVigenciaDaCompetencia encontra vigência aberta de nov/2026",
-        "detalhe": "vigência resolvida",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D2B2",
-        "cenario": "SP-A registro antigo sem campos novos lê como integral",
-        "detalhe": "modalidade=integral; valor aplicado=235050 centavos; dias=null",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D2B2",
-        "cenario": "SP-B campos vazios/nulos leem como integral",
-        "detalhe": "modalidade=integral; dias=null",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D2B2",
-        "cenario": "SP-C proporcional salvo preserva dias/divisor/valor aplicado",
-        "detalhe": "dias=15; divisor=30; valor=58750 centavos",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D2B2",
-        "cenario": "SP-D leitura não recalcula nem corrige: dias inválidos → null, valor gravado preservado",
-        "detalhe": "dias=null; valor=58750 centavos (intacto)",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D2B2",
-        "cenario": "SP-E salvamento integral grava modalidade e limpa resíduos (dias/divisor)",
-        "detalhe": "payload={\"sal_modalidade\":\"integral\",\"sal_dias_remunerados\":null,\"sal_divisor\":null,\"salario_base\":2350.5}",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D2B2",
-        "cenario": "SP-F salvamento proporcional válido gera payload completo",
-        "detalhe": "payload={\"sal_modalidade\":\"proporcional\",\"sal_dias_remunerados\":15,\"sal_divisor\":30,\"salario_base\":587.5}",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D2B2",
-        "cenario": "SP-G salvamento proporcional recusa dias 0 e 32",
-        "detalhe": "dias=0 → Dias remunerados inválidos: informe um n…; dias=32 → Dias remunerados inválidos: informe um n…",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D2B2",
-        "cenario": "SP-H salvamento proporcional recusa divisor ≠ 30",
-        "detalhe": "Divisor inválido: o único critério aceito é 30.",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D2B2",
-        "cenario": "SP-I salvamento proporcional recusa valor aplicado ausente/zero",
-        "detalhe": "null → Valor proporcional ausente ou inválido: …; zero → Valor proporcional ausente ou inválido: …",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D2B2",
-        "cenario": "SP-J valor do motor preservado em salario_base sem recálculo/duplicação",
-        "detalhe": "motor=58750 centavos → salario_base=587.5 reais",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_D2B2",
-        "cenario": "SP-K ida e volta (salvar→ler) preserva modalidade/dias/divisor/valor",
-        "detalhe": "motor=156700; lido=156700; dias=20",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E1",
-        "cenario": "SE-A registro antigo sem campo novo lê como hoje (integral, sem ajuste manual)",
-        "detalhe": "modalidade=integral; ref. manual=null; aplicado=235050",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E1",
-        "cenario": "SE-B campo vazio/zero lê como SEM ajuste manual",
-        "detalhe": "zero→null; null→null",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E1",
-        "cenario": "SE-C salvamento proporcional com referência manual gera payload fiel",
-        "detalhe": "payload={\"sal_modalidade\":\"proporcional\",\"sal_dias_remunerados\":6,\"sal_divisor\":30,\"salario_base\":324.2,\"sal_referencia_manual\":1621}",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E1",
-        "cenario": "SE-D ida-e-volta proporcional c/ referência preserva os três valores",
-        "detalhe": "ref=162100; aplicado=48630; dias=9",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E1",
-        "cenario": "SE-E Beatriz 08/2026: ref. 1621,00 + 6 dias ÷30 → aplicado 324,20 gravado em salario_base",
-        "detalhe": "motor=32420 centavos; payload={\"sal_modalidade\":\"proporcional\",\"sal_dias_remunerados\":6,\"sal_divisor\":30,\"salario_base\":324.2,\"sal_referencia_manual\":1621}",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E1",
-        "cenario": "SE-F Beatriz ida-e-volta: 1621,00 / 6 dias / 30 / 324,20 recuperados idênticos",
-        "detalhe": "ref=162100; dias=6; divisor=30; aplicado=32420",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E1",
-        "cenario": "SE-G salvamento integral com referência manual: salario_base=aplicado, ref. no campo próprio",
-        "detalhe": "payload={\"sal_modalidade\":\"integral\",\"sal_dias_remunerados\":null,\"sal_divisor\":null,\"salario_base\":2350.5,\"sal_referencia_manual\":1621}",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E1",
-        "cenario": "SE-H referência manual ativa recusa zero e negativo (nada é gravado)",
-        "detalhe": "zero→Salário de referência manual ausente ou …; neg→Salário de referência manual ausente ou …",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E1",
-        "cenario": "SE-I referência ausente não entra no payload (valor gravado permanece)",
-        "detalhe": "payload={\"sal_modalidade\":\"proporcional\",\"sal_dias_remunerados\":6,\"sal_divisor\":30,\"salario_base\":324.2}",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E1",
-        "cenario": "SE-J ida-e-volta integral c/ referência preserva aplicado e referência",
-        "detalhe": "aplicado=235050; ref=162100; modalidade=integral",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E1",
-        "cenario": "SE-K motor recalcula a partir da referência manual (base alternativa, mesmo resultado)",
-        "detalhe": "motor=32420 centavos",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E2",
-        "cenario": "EF-A integral sem referência manual usa o salário do cadastro (comportamento atual)",
-        "detalhe": "base=235050; origem=gravado; refs=[null, null]",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E2",
-        "cenario": "EF-B integral com referência manual 1.621,00 usa a referência como vencimento",
-        "detalhe": "base=162100; origem=manual",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E2",
-        "cenario": "EF-C proporcional sem referência manual: 2.350,50 × 15 ÷30 pelo MOTOR",
-        "detalhe": "base=117525; origem=motor",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E2",
-        "cenario": "EF-D proporcional com referência manual: motor sobre 1.621,00 (9 ÷30)",
-        "detalhe": "base=48630; origem=motor",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E2",
-        "cenario": "EF-E Beatriz 08/2026: ref. 1.621,00 + 6 dias ÷30 → 324,20 pelo motor (exemplo não fixado no código)",
-        "detalhe": "refCentavos=162100; base=32420; origem=motor",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E2",
-        "cenario": "EF-F Beatriz salvar→reabrir: 1621,00 / 6 dias / 30 / 324,20 recuperados idênticos",
-        "detalhe": "ref=162100; dias=6; divisor=30; aplicado=32420; ui=[true; 1.621,00]",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E2",
-        "cenario": "EF-G remover ajuste: campo null gravado; valor aplicado volta ao contratual",
-        "detalhe": "payload={\"sal_modalidade\":\"integral\",\"sal_dias_remunerados\":null,\"sal_divisor\":null,\"salario_base\":2350.5,\"sal_referencia_manual\":null}; baseDepois=235050",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E2",
-        "cenario": "EF-H trocar de competência: registro de outro mês lê SEM ajuste e usa o cadastro local",
-        "detalhe": "ref=null; aplicado=null; base=235050",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E2",
-        "cenario": "EF-I contracheque antigo sem campo novo lê intacto (valor GRAVADO, sem recálculo, sem ajuste na UI)",
-        "detalhe": "ref=null; base=117525; origem=gravado; ui=[false]",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E2",
-        "cenario": "EF-J salvar com referência manual ativa em ZERO recusa e não grava nada",
-        "detalhe": "ok=false; erro=Salário de referência manual ausente ou inválido: informe um valor maior que zero.; payload={}",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E2",
-        "cenario": "EF-K parseValorMonetario (máscara 2 casas) nos formatos digitados",
-        "detalhe": "todos ok",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E2",
-        "cenario": "EF-L parseDias aceita 1..31 e recusa vazio/fora de faixa/fracionário",
-        "detalhe": "todos ok",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E2",
-        "cenario": "EF-M centavosParaTexto/centavos↔texto idempotentes (1.621,00)",
-        "detalhe": "1.621,00",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_E2",
-        "cenario": "EF-N desalinhamento: referência digitada ≠ gravada marca alteração não salva",
-        "detalhe": "texto=1.621,00; desalinhadoMudou=true; desalinhadoIgual=false; removendo=true",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_F2",
-        "cenario": "F2-A mover vencimento para cima/baixo reordena somente vencimentos",
-        "detalhe": "cima=[Horas extras > Gratificação > Comissão > INSS > Adiantamento salarial]; baixo=[Gratificação > Comissão > Horas extras > INSS > Adiantamento salarial]",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_F2",
-        "cenario": "F2-B mover desconto para cima/baixo reordena somente descontos",
-        "detalhe": "baixo=[Adiantamento salarial > INSS]; cima=[Adiantamento salarial > INSS]",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_F2",
-        "cenario": "F2-C mover 1º desconto para cima não o sobe para os vencimentos",
-        "detalhe": "vencimentos=[Gratificação > Horas extras > Comissão]",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_F2",
-        "cenario": "F2-C salário-base fixo: totais idênticos após reordenar (ordem não altera valor)",
-        "detalhe": "total=400050 (235050+500+250+900=400050)",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_F2",
-        "cenario": "F2-D numeração 1..N por seção após mover",
-        "detalhe": "venc=[Horas extras:1,Gratificação:2,Comissão:3]; gravar=[[\"lanc-extra\",1],[\"lanc-grat\",2],[\"lanc-comissao\",3],[\"lanc-inss\",1],[\"lanc-adiant\",2]]",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_F2",
-        "cenario": "F2-D lançamento novo recebe a próxima ordem da seção",
-        "detalhe": "proxima=4 (esperado 4)",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_F2",
-        "cenario": "F2-E salvar e reabrir restaura exatamente a ordem escolhida",
-        "detalhe": "salvo=[Horas extras > Gratificação > Comissão > INSS > Adiantamento salarial]; reaberto=[Horas extras > Gratificação > Comissão > INSS > Adiantamento salarial]",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_F2",
-        "cenario": "F2-F contracheque antigo sem ordem abre na ordem de criação (venc., desc.)",
-        "detalhe": "[Gratificação > Horas extras > Comissão > INSS > Adiantamento salarial]",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_F2",
-        "cenario": "F2-G cópia do mês anterior preserva a ordem original dos itens",
-        "detalhe": "copiados=[Comissão > Gratificação > INSS]",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_F2",
-        "cenario": "F2-H PDF na ordem salva (salário fixo no topo + vencimentos + descontos)",
-        "detalhe": "venc=[Horas extras > Gratificação > Comissão]; desc=[INSS > Adiantamento salarial]",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_F2",
-        "cenario": "F2-I mover o primeiro para cima / último para baixo não muda nada",
-        "detalhe": "listas idênticas às de entrada",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-A Kaique 7/12 avos (projetados): fixa 685,42 + comissões 56,58 + DSR 2,52 → 744,52",
-        "detalhe": "fixa=685.42 comissões=56.58 DSR=2.52 total=744.52",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-B Kaique 6/12 avos (adquiridos até nov/2026): TOTAL 638,16",
-        "detalhe": "avos=6 total=638.16",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-C Beatriz 4/12 avos: ago parcial (6 dias) na média, sem avo → 474,70",
-        "detalhe": "avos=4 ago.dias=6 ago.computado=false total=474.7",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-D Beatriz 3/12 avos (adquiridos até nov/2026): TOTAL 356,02",
-        "detalhe": "avos=3 total=356.02",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-E Nayara 3/12 avos: set parcial (6 dias) com ZERO REAL na média → 256,88",
-        "detalhe": "avos=3 total=256.88",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-F Nayara 2/12 avos (adquiridos até nov/2026): TOTAL 171,24",
-        "detalhe": "avos=2 total=171.24",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-G mês parcial de admissão (20/05, 12 dias) entra na média mas não gera avo",
-        "detalhe": "mai.dias=12 mai.computado=false avosUtilizados=7",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-H competência válida com zero real (jan e mar) integra o divisor",
-        "detalhe": "divisor=4 totalComissao=600",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-I competência ausente (mar) marcada como PENDÊNCIA, não zero",
-        "detalhe": "mar.status=pendente pendências=1 divisor=3",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-J competência marcada insuficiente (fev) → pendência, fora do divisor",
-        "detalhe": "fev.status=pendente divisor=2",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-K fronteira de meio centavo: fixa 6ct; DSR 600,5ct → 601 (sobe); total 607ct",
-        "detalhe": "avos=12 fixa=6 mediaDsr=1201 dsr=601 total=607",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-L ajuste manual de 5 avos com justificativa substitui base e fica na memória",
-        "detalhe": "criterio=ajuste_manual avos=5 just=\"Reconhecimento de vínculo anterior não anotado.\" fixa=489.58 comissoes=40.42 DSR=1.8 total=531.8",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-M admissão fev/2027 (novo colaborador) — motor genérico, sem ano fixo",
-        "detalhe": "avos=11 fixa=1145.83 comissoes=183.33 DSR=18.33 total=1347.49",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-N motor independente de nome/identificador (API sem parâmetro de identidade)",
-        "detalhe": "sem campo de nome/id na entrada=true; determinístico=true",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-O memória completa: admissão, critério, competências com valores, divisor, médias, rubricas",
-        "detalhe": "admissao=2026-06-15 criterio=\"Avos projetados até dez/2026 — meses com pelo menos 15 dias de vínculo (7 avo(s)).\" competencias=5 divisor=5 mediaCom=194 mediaDsr=8.65 pendencias=0",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-P recusas: admissão posterior, salário zero, ajuste sem justificativa, adquiridos sem competência",
-        "detalhe": "todas recusadas com erro explícito",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-Q Kaique 2ª parcela: fixa 1.370,83 + comissões 138,18 + DSR 19,15 → bruto 1.528,16; adiant. 744,52 → saldo 783,64",
-        "detalhe": "fixa=1370.83 comissões=138.18 DSR=19.15 bruto=1528.16 adiantamentos=744.52 saldo=783.64 definitivo=true",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-R Beatriz 2ª parcela: fixa 783,33 + comissões 216,82 + DSR 49,48 → bruto 1.049,63; adiant. 474,70 → saldo 574,93",
-        "detalhe": "fixa=783.33 comissões=216.82 DSR=49.48 bruto=1049.63 saldo=574.93",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-S Nayara 2ª parcela: fixa 475,00 + comissões 123,64 + DSR 34,98 → bruto 633,62; adiant. 256,88 → saldo 376,74",
-        "detalhe": "fixa=475.00 comissões=123.64 DSR=34.98 bruto=633.62 saldo=376.74",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-T Kaique ajuste posterior: definitivos 172,50 e 31,50; diferenças +34,32 e +12,35; ajuste bruto 46,67",
-        "detalhe": "revisados=172.50 e 31.50 diferenças=3432ct e 1235ct ajuste=4667ct definitivo=true",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-U saldo zero (633,62 pago) e saldo negativo (−66,38) reportados sem compensação",
-        "detalhe": "saldoZero=0.00 saldoNegativo=-66.38",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-V sem adiantamentos (saldo = bruto 1.049,63) e múltiplos somados (474,70 → saldo 574,93)",
-        "detalhe": "sem.adiantamentos=0.00 sem.saldo=1049.63 multi=474.70 saldo=574.93",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-W ano completo 12 avos: fixa 2.000,00; reflexos 100,00 e 11,00 (divisor 11 fixo)",
-        "detalhe": "fixa=2000.00 comissões=100.00 DSR=11.00 bruto=2111.00 consideradas=2",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-X admissão mar/2027 (genérico): fixa 2.583,33 + comissões 90,91 + DSR 9,09 → bruto 2.683,33",
-        "detalhe": "fixa=2583.33 comissões=90.91 DSR=9.09 bruto=2683.33",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-Y reajuste no ano: fixa usa o salário de dezembro (12 avos × 2.800/12 = 2.800,00)",
-        "detalhe": "fixa=2800.00 salarioDezembro=2800.00",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-Z nov ausente → pendência e não definitivo; zero real integra e segue definitivo",
-        "detalhe": "pendências=1 1ª=2026-11 definitivo=false comissões=260.00",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-AA ajuste posterior negativo: definitivos 95,83 e 9,58; diferenças −4,17 e −0,42; ajuste −4,59",
-        "detalhe": "revisados=95.83 e 9.58 diferenças=-417ct e -42ct ajuste=-459ct",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1",
-        "cenario": "B1-AB dezembro ausente → pendência/não definitivo; dezembro com zero real → informado/definitivo",
-        "detalhe": "semDez: def=false dezInformado=false | dezZero: def=false dezInformado=true dezZero=true",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-A Kaique: INSS 114,61 (trunc. por faixa), IRRF 0 (simplificado, isento), saldo 669,03",
-        "detalhe": "INSS=114.61 IRRF=0.00 saldo=669.03 negativo=false definitivo=true",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-B Beatriz: INSS 78,72, IRRF 0, saldo líquido 496,21",
-        "detalhe": "INSS=78.72 IRRF=0.00 saldo=496.21",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-C Nayara: INSS 47,52, IRRF 0, saldo líquido 329,22",
-        "detalhe": "INSS=47.52 IRRF=0.00 saldo=329.22",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-D ajuste posterior Kaique (+46,67): INSS revisado 118,11, Δ +3,50, IRRF 0, líquido 43,17",
-        "detalhe": "ok=true revisado=1574.83 INSSrev=118.11 ΔINSS=3.50 ΔIRRF=0.00 líquido=43.17",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-E ajuste posterior NEGATIVO aceito (−150,00): ΔINSS −7,82 informada, líquido −142,18",
-        "detalhe": "ok=true erro=\"\" revisado=1850.00 ΔINSS=-7.82 ΔIRRF=0.00 líquido=-142.18 definitivo=true",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-F ajuste que zera/estoura o bruto revisado (100 − 200) segue recusado com erro explícito",
-        "detalhe": "ok=false erro=\"13º revisado negativo (ajuste maior que o bruto original) — verifique o ajuste informado.\"",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-G INSS progressivo truncado por faixa (10 bases, do limite ao teto)",
-        "detalhe": "todas as bases conferem",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-H memória INSS acima do teto: 4 faixas, última 57.697,92→57.697 (truncada), base cortada",
-        "detalhe": "faixas=4 última.base=412128 última.contrib=57697 truncada=true total=98807 baseTruncada=true teto=847555",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-I base zero → INSS zero, sem faixas",
-        "detalhe": "faixas=0 total=0 baseTruncada=false",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-J IRRF sem dependentes: 6.500→569,93; 6.900→717,79; 7.350→884,13 (redução linear → 0 na fronteira)",
-        "detalhe": "casos conferem",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-K fronteiras da redução: 5.000,00 limitada (312,89); 5.000,01 linear (312,89); 7.350,00 → 0; 7.350,01 sem redução",
-        "detalhe": "faixa1=ate-5000 calc=312.89 apl=312.89 irrf=0.00 | linear.calc=312.89 irrf=0.00 | fim.calc=0.00 irrf=884.13 | sem.faixa=sem antes=884.14 irrf=884.14",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-L redução limitada ao imposto apurado (nunca negativa): imposto 0 → aplicada 0",
-        "detalhe": "base=1821.60 isento=true calc=312.89 apl=0.00 limitada=true irrf=0.00",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-M deduções legais (801,27) vs simplificado (607,20): o mais benéfico vence, sem acumular",
-        "detalhe": "legais.criterio=legais legais.total=801.27 base=2298.73 irrf=0.00 | simpl.criterio=simplificado base=2492.80 antes=4.80 apl=4.80 irrf=0.00",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-N outras deduções (1.000,00) somam às legais: base 3.672,67, redução zera o imposto",
-        "detalhe": "criterio=legais total=1327.33 base=3672.67 antes=156.74 apl=156.74 limitada=true irrf=0.00",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-O base zero (simplificado iguala o bruto): isenta, IRRF 0, sem faixa",
-        "detalhe": "base=0.00 isento=true aliquota=null irrf=0.00",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-P saldo negativo (−113,90) mantém definitivo e indica saldoNegativo, sem pendência artificial",
-        "detalhe": "saldo=-113.90 negativo=true definitivo=true pendências=0",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-Q saldo zero (adiantamento 586,10 = bruto − INSS): definitivo, não negativo",
-        "detalhe": "saldo=0.00 negativo=false definitivo=true",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-R dados remuneratórios incompletos (NaN, negativo, ano fracionário) → recusa explícita",
-        "detalhe": "r1=\"13º bruto ausente ou inválido (dados remuneratórios incompletos): informe o valor integral do 13º (maior ou igual a zero).\" r2=\"13º bruto ausente ou inválido (dados remuneratórios incompletos): informe o valor integral do 13º (maior ou igual a zero).\" r3=\"Ano de referência inválido.\"",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-S 13º/2027 sem tabela 2027: pendência explícita, tributos/saldo null, não definitivo",
-        "detalhe": "tabela=null inss=null saldo=null definitivo=false pendência=\"Nenhuma tabela de tributos do 13º vigente para a competência…\"",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-T tabela futura (2027) por parâmetro: INSS 117,01 (7,2%), IRRF 0, saldo 666,63, definitivo",
-        "detalhe": "tabela=tributos-13o-2027-fixture INSS=110.02 IRRF=0.00 saldo=673.62 definitivo=true",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-U duas vigências coexistem: seleção por competência e histórico 2026 reproduzível",
-        "detalhe": "2026=114.61 2027=110.02 seleção=tributos-13o-2027-fixture",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-V memória de cálculo completa: base, competência, tabela, 2 faixas, deduções, critério, adiantamentos, saldo",
-        "detalhe": "base=2000.00 comp=2026-12 faixas=2 INSS=155.68 critério=simplificado adiant=744.52 saldo=1099.80",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-X composição: saldo = bruto − adiantamentos − INSS − IRRF (1.528,16−744,52−114,61−0 = 669,03)",
-        "detalhe": "saldo=669.03 esperado=669.03 inss=114.61 irrf=0.00",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-Y ajuste muda a faixa (2.000,00 → 2.500,00): INSS revisado 200,68, Δ +50,68, líquido 449,32",
-        "detalhe": "revisado=2500.00 INSSrev=200.68 faixas=2 ΔINSS=50.68 líquido=449.32",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-Z ajuste 2027 sem tabela: pendência explícita, líquido null, não definitivo",
-        "detalhe": "ok=true tabela=null líquido=null definitivo=false pendência=2027-12",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B1C",
-        "cenario": "B1C-W fração de centavo truncada na entrada (1.528,161 → base 152.816ct): mesmo INSS/saldo",
-        "detalhe": "base=1528.16 INSS=114.61 saldo=669.03",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A1",
-        "cenario": "B2A1-A Kaique jun–nov: totais comissão 1.520,00 e DSR 210,64 (só grade)",
-        "detalhe": "comissao=1520 dsr=210.64 jun=preenchida_com_variaveis set=vazia resumo={\"preenchida_com_variaveis\":5,\"preenchida_sem_variaveis\":0,\"vazia\":1,\"ausente\":1,\"anterior_admissao\":5,\"futura\":0}",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A1",
-        "cenario": "B2A1-B Kaique set: registro existente, zero lançamentos → vazia (pendente exigível, sem valor, sem alerta de snapshot)",
-        "detalhe": "classificacao=vazia comissao=0 dsr=0 pendenciaExigivel=true avisos=[] notas=1",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A1",
-        "cenario": "B2A1-C Beatriz: comissão 2.385,00 e DSR 544,33 (soma exata das fixtures); jun/jul anterior_admissao",
-        "detalhe": "comissao=2385 dsr=544.33 jun=anterior_admissao jul=anterior_admissao ago=preenchida_com_variaveis",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A1",
-        "cenario": "B2A1-D Nayara: nov 1.100,00/334,78; jan–ago anterior_admissao; set/out ausentes (exigíveis)",
-        "detalhe": "comissao=1100 dsr=334.78 nov=preenchida_com_variaveis set=ausente",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A1",
-        "cenario": "B2A1-E lançamentos de outras naturezas sem comissão/DSR → preenchida_sem_variaveis (não soma)",
-        "detalhe": "mar=preenchida_sem_variaveis abr=preenchida_sem_variaveis totais=0/0",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A1",
-        "cenario": "B2A1-F registro sem NENHUM lançamento → vazia, com ou sem salário definido",
-        "detalhe": "fev=vazia mar=vazia abr=vazia",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A1",
-        "cenario": "B2A1-G ref. out/2026: nov e dez futuras (com lançamentos!) e NÃO somam; ref. dez/2026: exigíveis e somam",
-        "detalhe": "antes nov=futura dez=futura total=0 | depois nov=preenchida_com_variaveis total=1400",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A1",
-        "cenario": "B2A1-H comissao_ativa=false (snapshot zerado) → valores da grade intactos e só nota \"fonte: grade\", sem aviso",
-        "detalhe": "comissao=200 dsr=20 notas=[\"Snapshot de comissão inativo na competência 2026-05 — fonte: grade.\"] avisos=[]",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A1",
-        "cenario": "B2A1-I snapshot ativo divergente → aviso informativo; comissão/DSR extraídos da grade SEM alteração",
-        "detalhe": "comissao=250 dsr=25 avisos=[\"Snapshot divergente na competência 2026-06: comissao_total (999,00) difere da grade (250,00) — prevalece a grade.\"]",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A1",
-        "cenario": "B2A1-J snapshot ativo conforme a grade → nenhum aviso, valores da grade",
-        "detalhe": "comissao=300 dsr=28.83 avisos=[]",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A1",
-        "cenario": "B2A1-K status rascunho/fechado/pago NÃO classifica e NÃO exclui registro",
-        "detalhe": "fev=preenchida_com_variaveis mar=preenchida_com_variaveis abr=preenchida_com_variaveis mai=vazia total=300",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A1",
-        "cenario": "B2A1-L variações de caixa/acento/espaço: comissão 180,00 (3 lançamentos) e DSR 20,00",
-        "detalhe": "comissao=180 dsr=20",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A1",
-        "cenario": "B2A1-M origem diversa (dsr-automatico/manual/grade-manual) NÃO filtra: comissão 200,00 e DSR 20,00",
-        "detalhe": "comissao=200 dsr=20",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A1",
-        "cenario": "B2A1-N data de referência omitida → aceita (default: agora), formato AAAA-MM-DD",
-        "detalhe": "ok dataReferenciaYmd=2026-12-03",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A1",
-        "cenario": "B2A1-O recusas: ano inválido, competência 13 e data de referência fora do formato",
-        "detalhe": "r1=Ano de referência inválido. r2=Contracheque com competência inválida (2026-13). r3=Data de referência inválida: informe uma data AAAA-MM-DD.",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A2A",
-        "cenario": "B2A2A-A Kaique set VAZIO → 759,30 PROVISÓRIO (set insuficiente: pendência, sem avo, fora do divisor)",
-        "detalhe": "ok=true total=75930 avos=7 divisorComissao=4 pendenciaExigivel=true naoDefinitivo=true",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A2A",
-        "cenario": "B2A2A-B Kaique set com ZERO REAL (lançamento Comissão 0) → 744,52 (7/12 avos; não definitivo: dez exigível ainda sem registro)",
-        "detalhe": "ok=true total=74452 avos=7 divisorComissao=5 pendenciaExigivel=true naoDefinitivo=true",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A2A",
-        "cenario": "B2A2A-C Kaique avos ADQUIRIDOS (ref. nov/2026, set zero real) → 6/12 = 638,16",
-        "detalhe": "ok=true total=63816 avos=6 competenciaAvos={\"criterio\":\"adquiridos\",\"competencia\":\"2026-11\"}",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A2A",
-        "cenario": "B2A2A-D Beatriz 4/12 projetados → 474,70 (ago na média, sem avo: dia 26 → 6 dias de vínculo)",
-        "detalhe": "ok=true total=47470 avos=4",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A2A",
-        "cenario": "B2A2A-E Beatriz 3/12 adquiridos (ref. nov/2026) → 356,02",
-        "detalhe": "ok=true total=35602 avos=3",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A2A",
-        "cenario": "B2A2A-F Nayara 3/12 projetados → 256,88 (set preenchida sem comissão/DSR; dia 25 → sem avo)",
-        "detalhe": "ok=true total=25688 avos=3 pendExigivel=true",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A2A",
-        "cenario": "B2A2A-G Nayara 2/12 adquiridos (ref. nov/2026) → 171,24",
-        "detalhe": "ok=true total=17124 avos=2",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A2A",
-        "cenario": "B2A2A-H pagamento OUT/2026 → corte das médias e salário ref. = SET/2026 (mês anterior)",
-        "detalhe": "ok=true corte={\"mes\":9,\"ano\":2026} salarioRef=2350 competenciaRef=2026-09 avos=7",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A2A",
-        "cenario": "B2A2A-I reajuste no ano: salário de referência = vigência do corte out/2026 (2.350,00, não a inicial 2.000,00)",
-        "detalhe": "ok=true salarioRef=2350 corte=2026-10",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A2A",
-        "cenario": "B2A2A-J ausência de salário de referência → pendência EXIGÍVEL, erroCalculo e total null",
-        "detalhe": "ok=true salarioRef=null erro=Salário de referência ausente: nenhuma vigência de salário cobre a competência de corte (2026-10). pendExigivel=true total=null",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A2A",
-        "cenario": "B2A2A-K competências futuras (nov/dez com ref. out/2026): nunca zero confirmado, pendência futura, avos adquiridos = min(pagamento, referência) = 5 (jun parcial computa)",
-        "detalhe": "ok=true nov=futura dez=futura avos=5 futuras=2",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A2A",
-        "cenario": "B2A2A-L propagação: set vazia exigível, nov/dez futuras, zero real NÃO gera pendência",
-        "detalhe": "ok=true exigiveis=[\"2026-09\"] futuras=[\"2026-11\",\"2026-12\"] pendenciaExigivel=true naoDefinitivo=true",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A2A",
-        "cenario": "B2A2A-M admissão/ano 2027 (funcionamento genérico): set vazia → 759,30 provisório, mesma aritmética",
-        "detalhe": "ok=true total=75930 avos=7 pendExigivel=true",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A2A",
-        "cenario": "B2A2A-N recusas: critério inválido, pagamento jan/dez/13, funcionárioId vazio (nunca valor errado)",
-        "detalhe": "r1=Critério dos avos inválido: use 'projetados' ou 'adquiridos'. r2=Mês de pagamento da primeira parcela inválido: use 2 (fevereiro) a 11 (novembro). r3=Mês de pagamento da primeira parcela inválido: use 2 (fevereiro) a 11 (novembro). r4=Mês de pagamento da primeira parcela inválido: use 2 (fevereiro) a 11 (novembro). r5=Identificador do colaborador ausente (necessário para resolver as vigências de salário).",
-        "ok": true
-      },
-      {
-        "suite": "CONTRACHEQUES_B2A2A",
-        "cenario": "B2A2A-O mês de pagamento default (null/omissor) = novembro (mesmo resultado do explícito)",
-        "detalhe": "null total=75930 corte={\"mes\":10,\"ano\":2026} undefined total=75930",
-        "ok": true
+    "executadoEm": "2026-12-03T11:25:20.621Z",
+    "resultados": {
+      "executadoEm": "2026-12-03T11:25:09.440Z",
+      "resultados": {
+        "executadoEm": "2026-12-03T10:42:44.987Z",
+        "resultados": [
+          {
+            "suite": "COMISSOES",
+            "cenario": "A caso único gera 1 comissão",
+            "ok": true,
+            "detalhe": "elegíveis=1"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "B continuação em outro mês não gera nova",
+            "ok": true,
+            "detalhe": "nov=1 dez=0 dup=1"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "C continuação em outro ano não gera nova",
+            "ok": true,
+            "detalhe": "elegíveis=0"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "D administrativo→judicial não duplica",
+            "ok": true,
+            "detalhe": "elegíveis=1"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "E novo ajuizamento após extinção não duplica",
+            "ok": true,
+            "detalhe": "elegíveis=0"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "F contratos distintos do mesmo cliente independentes",
+            "ok": true,
+            "detalhe": "elegíveis=2"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "G R. Docs suspenso não conta como comissão",
+            "ok": true,
+            "detalhe": "suspenso-sozinho=0 suspensos=1 comR.Docs-com-p1=1"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "G ao sair de R. Docs disputa a primeira liberação",
+            "ok": true,
+            "detalhe": "dez=1"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "H formulário herda dcontrato",
+            "ok": null,
+            "detalhe": "verificação manual — efeito de prefill em ProtocoloDialogs.tsx (linha ~230)"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "I dcalculo vazio na continuação não gera comissão",
+            "ok": true,
+            "detalhe": "elegíveis=1"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "J indicadores financeiros inalterados",
+            "ok": null,
+            "detalhe": "verificação manual — este build não altera projeção/ticket/distribuição"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "D-A 100 casos independentes → distribuição fixa",
+            "ok": true,
+            "detalhe": "mensal=100 acum=100 basico=5000 bia=2000 nayara=2000 kaique=1000 nataly=2000"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "D-B continuação em outro mês → comissão única no acumulado",
+            "ok": true,
+            "detalhe": "acum=1 basico=50 dezElegiveis=0"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "D-C continuação em outro ano → comissão única no acumulado",
+            "ok": true,
+            "detalhe": "acum=1 basico=50 2027Elegiveis=0"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "D-D R. Docs sem liberação elegível não contabiliza",
+            "ok": true,
+            "detalhe": "mensal=0 acum=0 basico=0"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "D-E dois contratos independentes → duas comissões",
+            "ok": true,
+            "detalhe": "mensal=2 acum=2"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "D-F responsável não interfere nos valores",
+            "ok": true,
+            "detalhe": "acum invariante=true bia=20 nayara=20 kaique=10 nataly=20"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "D-G Nataly potencial fora do total básico",
+            "ok": true,
+            "detalhe": "basico=50 nataly=20 potencial=70"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "D-H consistência mensal × acumulada",
+            "ok": true,
+            "detalhe": "somaMensal=150 acumulado=150 casos=3"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "E-A meta 50 com 52 ativos e 25 casos → Nataly R$ 500, total R$ 1.750",
+            "ok": true,
+            "detalhe": "ativos=52 situação=atingida Nataly=R$ 500 básico=R$ 1.250 total=R$ 1.750"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "E-B meta 50 com 43 ativos → Nataly R$ 0, total R$ 1.250",
+            "ok": true,
+            "detalhe": "ativos=43 situação=nao atingida Nataly incluída=R$ 0 total=R$ 1.250"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "E-C meta não definida → Nataly fora do total",
+            "ok": true,
+            "detalhe": "situação=nao definida Nataly incluída=R$ 0 total=R$ 1.250"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "E-D contratos arquivados não contam na meta",
+            "ok": true,
+            "detalhe": "ativos=1 (3 no mês, 2 arquivados) situação=nao atingida"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "E-E R. Docs conta na meta comercial mas sem comissão",
+            "ok": true,
+            "detalhe": "meta: ativos=2 situação=atingida; comissão: elegíveis=0 suspensos=1"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "E-F dcontrato novembro conta na meta de novembro",
+            "ok": true,
+            "detalhe": "nov ativos=1 (atingida) · dez ativos=0 (nao atingida)"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "E-G dcalculo novembro → comissão em novembro",
+            "ok": true,
+            "detalhe": "nov elegíveis=1 · dez elegíveis=0 (dup=1) · básico nov=R$ 50"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "E-H metas independentes nov=50 / dez=60",
+            "ok": true,
+            "detalhe": "nov ativos=50 (atingida) · dez ativos=59 (nao atingida)"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "E-I mesmo cliente, contratos distintos → contagem individual",
+            "ok": true,
+            "detalhe": "ativos=2 situação=atingida total=R$ 140"
+          },
+          {
+            "suite": "COMISSOES",
+            "cenario": "E-J nenhum caso elegível → total R$ 0",
+            "ok": true,
+            "detalhe": "meta atingida com 60 ativos, porém total=R$ 0"
+          },
+          {
+            "suite": "INDICADORES",
+            "cenario": "A",
+            "ok": true,
+            "detalhe": "1 caso, 1 oportunidade, honorários 30.000 (30%), ticket 30.000 — obtido: 1 ação(ões), R$ 30000"
+          },
+          {
+            "suite": "INDICADORES",
+            "cenario": "B",
+            "ok": true,
+            "detalhe": "cadeia req→judicial: 1 oportunidade pela judicial vigente (R$ 30.000, não 54.000) — obtido: 1 ação(ões), R$ 30000"
+          },
+          {
+            "suite": "INDICADORES",
+            "cenario": "C",
+            "ok": true,
+            "detalhe": "vigente = p2 (último da cadeia, mesmo com dprotocolo anterior): 1 ação, R$ 36.000 — obtido: 1 ação(ões), R$ 36000"
+          },
+          {
+            "suite": "INDICADORES",
+            "cenario": "D",
+            "ok": true,
+            "detalhe": "anterior Improcedente + continuação ativa: 1 oportunidade pela vigente — obtido: 1 ação(ões), R$ 30000"
+          },
+          {
+            "suite": "INDICADORES",
+            "cenario": "E",
+            "ok": true,
+            "detalhe": "vigente Improcedente: 0 ação, R$ 0, ticket 0, caso marcado como decisão desfavorável — obtido: 0 ação(ões), R$ 0, ticket 0"
+          },
+          {
+            "suite": "INDICADORES",
+            "cenario": "F",
+            "ok": true,
+            "detalhe": "vigente R. Docs: 0 ação, R$ 0, ticket 0, caso marcado como suspenso — obtido: 0 ação(ões), R$ 0, ticket 0"
+          },
+          {
+            "suite": "INDICADORES",
+            "cenario": "G",
+            "ok": true,
+            "detalhe": "continuação sem valor: 1 ação ativa, R$ 0 (não presume valor da anterior), ticket 0 — obtido: 1 ação(ões), R$ 0, sem valor: 1"
+          },
+          {
+            "suite": "INDICADORES",
+            "cenario": "H",
+            "ok": true,
+            "detalhe": "2 contratos distintos: 2 oportunidades independentes, R$ 60.000 — obtido: 2 ação(ões), R$ 60000"
+          },
+          {
+            "suite": "INDICADORES",
+            "cenario": "I",
+            "ok": true,
+            "detalhe": "sem relation e sem cadeia: 2 casos independentes mesmo com mesmo nome/fone — obtido: 2 ação(ões)"
+          },
+          {
+            "suite": "INDICADORES",
+            "cenario": "J",
+            "ok": true,
+            "detalhe": "nenhuma oportunidade ativa: tudo zerado, ticket 0 (sem divisão inválida) — obtido: 0 ação(ões), R$ 0, ticket 0"
+          },
+          {
+            "suite": "INDICADORES",
+            "cenario": "K",
+            "ok": true,
+            "detalhe": "cadeia de 3: só a vigente (p3, Calculado) conta — 1 ação, R$ 30.000 — obtido: 1 ação(ões), R$ 30000"
+          },
+          {
+            "suite": "INDICADORES",
+            "cenario": "P",
+            "ok": true,
+            "detalhe": "parceiro na vigente: 15% (R$ 15.000) — obtido: R$ 15000"
+          },
+          {
+            "suite": "INDICADORES",
+            "cenario": "C1",
+            "ok": true,
+            "detalhe": "extinta (Calculado) + novo ajuizamento ativo: a vigente é a nova — 1 ação, R$ 36.000, ticket 36.000 — obtido: 1 ação(ões), R$ 36000, ticket 36000"
+          },
+          {
+            "suite": "INDICADORES",
+            "cenario": "C2",
+            "ok": true,
+            "detalhe": "anterior Procedente + vigente extinta: 0 ação, R$ 0 (sem recuperar a anterior) — obtido: 0 ação(ões), R$ 0, ticket 0"
+          },
+          {
+            "suite": "INDICADORES",
+            "cenario": "C3",
+            "ok": true,
+            "detalhe": "vigente extinta: decisão desfavorável=1, suspenso=0, sem valor=0, 0 ação, R$ 0 — obtido: desfavorável=1, suspenso=0, sem valor=0"
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "F-A Novo colaborador com vigência futura não paga em competências anteriores",
+            "detalhe": "2026-12: 1 regra(s) vigente(s); 2027-01: 1 regra(s); nov/2026: 0 linha(s)",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "F-B R$20→R$25: fallback nov R$150 (3 casos × 50), dez sem caso, jan sem regra (histórico imutável)",
+            "detalhe": "nov: 150 (fallback); dez: 0 (sem dcalculo em dez); jan: fallback, 0 linha(s)",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "F-C vigência encerrada em 2026-12 não vale em 2027-01",
+            "detalhe": "dez: 20/caso; jan: 30/caso",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "F-D regra mais recente prevalece durante a vigência; depois volta a anterior",
+            "detalhe": "nov: 20; dez: 25; jan: 20",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "F-E inativo: competência corrente/histórica paga; competência futura não",
+            "detalhe": "nov: 40 confirmado; dez: motivo=Colaborador inativo — participação encerrada para competências futuras",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "F-F início anterior a nov/2026 é recusado",
+            "detalhe": "Competência anterior a nov/2026 está fora do novo controle de comissões por colaborador.",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "F-G vigencia_fim anterior ao início é recusado",
+            "detalhe": "Vigência inválida: o encerramento (2026-10) não pode ser anterior ao início (2026-11).",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "F-H sobreposição de vigências é recusada",
+            "detalhe": "Conflito de vigência: já existe regra sobreposta para este colaborador (2026-11 a em vigor). Para alterar valores futuros, feche a vigência anterior (vigencia_fim) e crie uma NOVA regra.",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "F-I regra iniciada: mudar valor é recusado; adiantar fim é permitido",
+            "detalhe": "valor: recusado; fim: recusado",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "F-J regra futura válida é aceita",
+            "detalhe": "válida",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "A equipe padrão → 4 linhas com valores por caso corretos",
+            "detalhe": "Bia=20 (fixa); Kaique=10 (fixa); Nataly=20 (condicionada_meta); Nayara=20 (fixa)",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "B 25 casos + meta atingida → Bia 500, Nayara 500, Kaique 250, Nataly 500; TOTAL R$ 1.750",
+            "detalhe": "Bia=500 Nayara=500 Kaique=250 Nataly=500 total=R$ 1.750,00 ativos=50/50",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "C 25 casos + meta não atingida → Nataly R$ 0, TOTAL R$ 1.250",
+            "detalhe": "Nataly=0 (motivo: Condicionada à meta — meta não atingida); total=R$ 1.250,00",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "D meta não definida → Nataly R$ 0 fora do total; TOTAL R$ 1.250",
+            "detalhe": "situação=nao definida; Nataly=0; total=R$ 1.250,00",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "E novo colaborador com vigência 2027-01 não aparece em nov/2026",
+            "detalhe": "linhas nov=Bia, Kaique, Nataly, Nayara",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "F alteração de valor 2027-01: nov/2026 continua R$ 20/caso (sem retroatividade)",
+            "detalhe": "Bia nov=20/caso; Bia jan=30/caso",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "G desativação preserva competência corrente (nov/2026 continua pago)",
+            "detalhe": "Bia nov=500 confirmado (integra=true)",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "H dcalculo em nov com dprotocolo em dez → comissão na competência nov/2026",
+            "detalhe": "elegíveis=1 em Nov 2026; linhas=Bia=20,Kaique=10,Nataly=20,Nayara=20; total=R$ 70,00 (potencial R$ 70,00, meta atingida)",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "I continuação em dez/2026 não gera nova comissão (caso único, 1ª liberação)",
+            "detalhe": "nov: elegíveis=1, dup=0; dez: elegíveis=0, dup=1",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "J R. Docs suspenso na comissão; contrato ativo conta na meta",
+            "detalhe": "elegíveis=0; suspensos=1; meta=atingida (1 ativos); total=R$ 0,00",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "K equipe padrão 2× → nada a gravar na 2ª execução (idempotente)",
+            "detalhe": "1º plano: criar 4 colaborador(es): Bia, Nayara, Kaique, Nataly; 2º plano: já configurado(s): Bia, Nayara, Kaique, Nataly",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "L configuração parcial → modo dinâmico incompleto, sem fallback",
+            "detalhe": "modo=dinamico; estado=incompleta; avisos=1; linhas=Bia; total=R$ 500,00",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "M cadastro vazio → fallback com aviso explícito (não silencioso)",
+            "detalhe": "modo=fallback; estado=sem cadastro; aviso=\"Nenhum colaborador comissionado cadastrado — usando a distri…\"",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "N total = soma das comissões incluídas (meta não definida: sem Nataly)",
+            "detalhe": "soma linhas=R$ 1.250,00; total=R$ 1.250,00; potencial=R$ 1.750,00",
+            "ok": true
+          },
+          {
+            "suite": "COMISSOES_F",
+            "cenario": "O out/2026 fora do novo controle → fallback, sem meta e sem linhas dinâmicas",
+            "detalhe": "modo=fallback; noControle=false; meta=null; linhas=0",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C1",
+            "cenario": "CC-A vigências subsequentes OK (2026-01-01→2026-05-31 e 2026-06-01→em vigor)",
+            "detalhe": "aceita; salário anterior preservado no histórico",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C1",
+            "cenario": "CC-B sobreposição parcial recusada (novo início 2026-05-15 dentro de vigência até 2026-05-31)",
+            "detalhe": "recusada: Conflito de vigência: já existe salário vigente no período (…",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C1",
+            "cenario": "CC-C vigência aberta (sem fim) conflita com nova vigência posterior",
+            "detalhe": "recusada: Conflito de vigência: já existe salário vigente no período (…",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C1",
+            "cenario": "CC-D vigência incompatível recusada (fim 2026-05-31 < início 2026-06-01)",
+            "detalhe": "recusada: Vigência incompatível: o fim (2026-05-31) não pode ser anter…",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C1",
+            "cenario": "CC-E histórico imutável: alterar valor recusado; encerrar vigência (adiantar fim) permitido",
+            "detalhe": "alterar valor: recusado; encerrar: permitido",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C1",
+            "cenario": "CC-F mesmo funcionário, meses distintos (ago/2026 e set/2026) coexistem",
+            "detalhe": "aceita",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C1",
+            "cenario": "CC-G funcionários diferentes com vigência idêntica não conflitam",
+            "detalhe": "aceita",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C1",
+            "cenario": "CC-H vigência futura: encerramento permitido e sobreposição real recusada",
+            "detalhe": "encerrar: permitido; sobrepor (f7, 2026-12-15 dentro de 2026-12-01→em vigor): recusada",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "quatro participantes ativos aparecem na listagem",
+            "detalhe": "Beatriz Yumi Aizawa Yamashita / Kaique Gotardo de Carvalho dos Santos / Nataly Tayna Figueiredo da Silva / Nayara Vitória de Morais",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "retirada planeja desativar o vínculo (nunca excluir)",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "vínculo retirado permanece na coleção (histórico preservado)",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "participante retirado sai da listagem",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "readicionar quem foi retirado REATIVA o mesmo vínculo (sem duplicar)",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "após reativação, os 4 participantes voltam",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "nome já participante ativo → existente_ativo (nada é criado)",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "mesmo nome sem acento/caixa colide (dedupe)",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "espaços extras não enganam o dedupe",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "Nataly ativa não gera segunda participação",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "nome aproximado → aviso_aproximado (nada é criado sozinho)",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "nome inédito → criar cadastro próprio (cc_colaboradores)",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "nome sem sobrenome é recusado (invalido)",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "validação devolve mensagem clara",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "nome vazio é recusado",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "funcionário do Cartão de Ponto sem vínculo → reusar_funcionario (não duplica pessoa)",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "colaborador próprio sem vínculo → reusar_cadastro",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "homônimo com vínculo ativo não sugere reusar cadastro nem criar outro",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "colaborador próprio (sem Cartão de Ponto) aparece na listagem",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "colaborador próprio não depende de existir em funcionarios",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "Cartão de Ponto intocado: 6 funcionários na massa",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "registro duplicado da Nataly não provoca segunda participação",
+            "detalhe": "1 Nataly na listagem",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_P",
+            "cenario": "canonicalizarNome remove acento/caixa/espaços extras",
+            "detalhe": "",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2",
+            "cenario": "C2-1 salário vigente em nov/2026 = 1.800,00 (vigência aberta de 2026-06-01)",
+            "detalhe": "encontrado: 1800",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2",
+            "cenario": "C2-2 competência mar/2026 usa o salário HISTÓRICO (1.500,00, não o atual)",
+            "detalhe": "encontrado: 1500",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2",
+            "cenario": "C2-3 competência dez/2025 (antes do histórico) → salário não cadastrado",
+            "detalhe": "sem salário — aviso exibido",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2",
+            "cenario": "C2-4 aumento em 15/03/2026: competência mar/2026 usa a vigência mais recente (2.200,00)",
+            "detalhe": "encontrado: 2200",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2",
+            "cenario": "C2-5 total de vencimentos = 1.800 + 350 + 725,40 = 2.875,40",
+            "detalhe": "total: 287540 centavos",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2",
+            "cenario": "C2-6 descontos 300+150,50 = 450,50; líquido = 2.000 − 450,50 = 1.549,50",
+            "detalhe": "descontos: 45050; líquido: 154950",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2",
+            "cenario": "C2-7 edição (350→500) e remoção do desconto recalculam totais imediatamente",
+            "detalhe": "antes 215000/10000; após edição 230000/10000; após remoção 230000/0",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2",
+            "cenario": "C2-8 sem salário na competência: rascunho salvo como incompleto (flag gravada)",
+            "detalhe": "salario_base: 0; flag salario_nao_cadastrado: true; status: rascunho",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2",
+            "cenario": "C2-9 precisão monetária em centavos: 0,10 + 0,20 = 0,30 exato",
+            "detalhe": "total: 30 centavos",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2",
+            "cenario": "C2-10 duplicidade acidental detectada (Gratificação 350 × 2) e sinalizada",
+            "detalhe": "duplicado sinalizado: Gratificação",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2",
+            "cenario": "C2-11 lançamentos inválidos recusados: NaN, zero (vencimento), sem natureza e negativo",
+            "detalhe": "NaN: recusado; zero: recusado; sem natureza: recusado; negativo: recusado",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2",
+            "cenario": "C2-11b desconto R$ 0,00 aceito e não altera totais/líquido; vencimento zero e negativos/NaN recusados",
+            "detalhe": "desconto zero: aceito; desc. com/sem: 0/0; líquido com/sem: 300000/300000",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2",
+            "cenario": "C2-12 salvar repetidamente abre o MESMO demonstrativo (um por colaborador/competência)",
+            "detalhe": "primeiro: demo1; segundo: demo1",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2",
+            "cenario": "C2-13 demonstrativo salvo PRESERVA o salário-base gravado (não troca silenciosamente)",
+            "detalhe": "gravado: 150000 centavos; cadastro hoje indicaria: 2500",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2",
+            "cenario": "C2-14 chave de competência e fim de mês corretos (ano bissexto incluso)",
+            "detalhe": "chave: 2026-03; fim fev/2028: 2028-02-29",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-1 competência anterior de nov/2026 = out/2026",
+            "detalhe": "10/2026",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-2 virada de ano: anterior de jan/2027 = dez/2026",
+            "detalhe": "12/2026",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-3 filtro: só lançamentos manuais (sem salário-base, sem comissao/dsr_comissao)",
+            "detalhe": "1 itens (esperado 1)",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-4 cópia out→nov/2026 traz os 5 lançamentos de Nataly",
+            "detalhe": "5 copiados, 0 pulados, soma exata",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-5 seleção individual: só Comissões e INSS entram",
+            "detalhe": "2 copiados (Comissão, INSS)",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-6 nenhum item selecionado → nada copiado e nada pulado",
+            "detalhe": "0 copiados, 0 pulados",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-7 origem inexistente → lista vazia (UI avisa, nada a copiar)",
+            "detalhe": "0 itens",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-8 duplicidade: INSS 374,49 idêntico no destino é pulado; demais 4 copiados",
+            "detalhe": "4 copiados, pulado: 1 lançamento já existia no contracheque atual e não foi copiado: INSS — R$ 374,49.",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-9 origem intocado: cópia não altera os lançamentos de outubro",
+            "detalhe": "lista idêntica após 2 cópias",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-10 edição pós-cópia: Comissões 880→1.000,00 recalcula vencimentos",
+            "detalhe": "vencimentos 2.969,23",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-11 salvar cria 5 linhas novas; salvar de novo sem mudança não duplica",
+            "detalhe": "plano1: 5 criar/0 atualizar/0 excluir; plano2 idem",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-12 totais pós-cópia (salário 1.800 + copiados): venc. 2.849,23 / desc. 1.337,06 / líquido 1.512,17",
+            "detalhe": "venc 2.849,23 · desc 1.337,06 · liq 1.512,17",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-13 parcela copiada LITERAL: \"Parcela 01/21\" não vira \"02/21\"",
+            "detalhe": "Parcela 01/21",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-14 item repetido na mesma seleção: entra uma vez, a segunda via é pulada",
+            "detalhe": "1 copiado(s), 1 pulado(s)",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-15 diálogo na ordem GRAVADA da origem (venc. e desc. separados); copiar todos mantém a sequência",
+            "detalhe": "l2, l1, l4, l3 → copiados: l2, l1, l4, l3",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-16 seleção parcial: subconjunto chega ao destino na MESMA ordem relativa da origem",
+            "detalhe": "l1, l4, l3",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-17 destino ocupado: cópias após os existentes da seção, posições únicas 1..N sem duplicar",
+            "detalhe": "venc gravados: e1=1, e2=2, e3=1; novos: 3, 2, 3",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-18 ordem prévia do destino preservada: cópia só acrescenta ao fim, sem sobrescrever",
+            "detalhe": "tela ordenada: e2, e1, e3 · gravados: e2=1, e1=2, e3=1 · novos: 3,2",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-19 registros antigos sem ordem: sequência de criação preservada (sem atualização em massa)",
+            "detalhe": "a2, a1, a3 → copiados: a2, a1, a3",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-20 salvar+reabrir: ordem idêntica (venc 2 gravados + cópia; desc existente + 2 cópias)",
+            "detalhe": "e1, e2, novo-2, d1, novo-4, novo-5, novo-6",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-21 cópia em memória: nada gravado antes do salvar; após salvar+reabrir, a ordem do diálogo é reproduzida",
+            "detalhe": "pré-salvar: 5 criar (plano, não banco); reaberto: Comissão, DSR, INSS, Empréstimo, Parcela",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2B",
+            "cenario": "C2B-22 desconto R$ 0,00 copiado literalmente e planejado para gravação com valor 0",
+            "detalhe": "cópia: 0 centavos; criar: valor 0",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-1 OUTUBRO/2026 (calendário real: 26 úteis, 5 repouso): 44 × R$ 20 = R$ 880,00 → DSR R$ 169,23",
+            "detalhe": "úteis: 26; repouso: 5; comissão: R$ 880,00; DSR: R$ 169,23",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-2 NOVEMBRO/2026 (calendário real: 23 úteis, 7 repouso; 15/11 domingo+feriado 1×): 44 × R$ 20 → DSR R$ 267,83",
+            "detalhe": "úteis: 23; repouso: 7; comissão: R$ 880,00; DSR: R$ 267,83",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-2b 15/11/2026 é domingo E feriado nacional, marcado repouso (não duplicado)",
+            "detalhe": "diaSemana: 0 (0=domingo); feriado: Feriado nacional; util: false; repouso: true",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-3 DSR sobre dias informados (26 úteis / 5 repouso): R$ 880,00 → R$ 169,23",
+            "detalhe": "fração: 5/26; DSR: R$ 169,23",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-4 comissão zero → DSR zero (inclui 0 casos × valor)",
+            "detalhe": "DSR direto: 0; snapshot (0 casos): 0",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-5 modalidade valor_direto (R$ 880,00) = modalidade casos (44 × R$ 20,00)",
+            "detalhe": "casos: 88000; direto: 88000",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-6 feriado cadastrado em dia útil (07/10/2026) remove 1 dia útil",
+            "detalhe": "sem cadastro: 26 úteis; com cadastro: 25 úteis / 6 repouso",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-7 feriado duplicado no cadastro (07/10 duas vezes) remove só 1 dia útil",
+            "detalhe": "úteis: 25; repouso: 6",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-8 feriado cadastrado em domingo (04/10/2026) NÃO duplica o repouso",
+            "detalhe": "sem cadastro: 26/5; com cadastro: 26/5",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-9 mudar a quantidade (44→50 casos) recalcula comissão e DSR em cadeia",
+            "detalhe": "antes: R$ 880,00 / DSR R$ 169,23; depois: R$ 1000,00 / DSR R$ 192,31",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-10 mudar o valor unitário (R$ 20,00→25,50) recalcula comissão e DSR em cadeia",
+            "detalhe": "antes: R$ 880,00; depois: R$ 1122,00 / DSR R$ 215,77",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-11 entradas inválidas recusadas (NaN, negativos, qtd fracionária, modalidade desconhecida)",
+            "detalhe": "6/6 recusadas; modalidade inválida: recusada",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-12 arredondamento half-up em centavos (3333 / 6667 / 1 / conversão 2001)",
+            "detalhe": "1/3: 3333; 2/3: 6667; meio centavo: 1; reaisParaCentavos(20,005): 2001",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-13 mesma comissão em meses diferentes → DSRs diferentes (calendários independentes)",
+            "detalhe": "out: 26/5 → R$ 169,23; nov: 23/7 → R$ 267,83",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-14 ajuste manual justificado (24/7) sobrescreve o calendário (26/5) e grava o motivo",
+            "detalhe": "úteis: 24 (calendário: 26); repouso: 7 (calendário: 5); motivo: Fechado na quinta pelo recesso do escritório",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-15 ajuste manual sem motivo (ou motivo < 3 caracteres) é recusado",
+            "detalhe": "sem motivo: recusado — O ajuste manual dos dias exige um motivo (mín. 3 caracteres).; motivo curto: recusado",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-16 sem comissão informada: snapshot ok, DSR zero, nenhuma rubrica planejada",
+            "detalhe": "comissaoAtiva: false; DSR: 0; comissao.acao: nada; dsr.acao: nada",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-17 plano de lançamentos: cria quando vazio, atualiza quando já existe, detecta manual e pede decisão",
+            "detalhe": "a: criar/true; b: atualizar (ids l1/l2); c: precisaDecisao=true, acoes nada/nada",
+            "ok": true
+          },
+          {
+            "suite": "COMISSAO_DSR",
+            "cenario": "C3-18 mapa de feriados de nov/2026 completo (02, 15, 20) sem duplicidade; 15/11 = domingo",
+            "detalhe": "feriados: 2026-11-02, 2026-11-15, 2026-11-20; diaSemana(15/11): 0",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-1 conferência Nataly nov/2026: venc. R$ 4.304,35, desc. R$ 1.812,78, líquido R$ 2.491,57",
+            "ok": true,
+            "detalhe": "venc=R$ 4.304,35, desc=R$ 1.812,78, líquido=R$ 2.491,57"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-2 salário-base aparece UMA única vez",
+            "ok": true,
+            "detalhe": "ocorrências de \"Salário-base\": 1"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-2b valor do salário-base R$ 1.000,00 impresso uma vez",
+            "ok": true,
+            "detalhe": "ocorrências do valor: 1"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-3 vencimentos e descontos completos (todas as linhas)",
+            "ok": true,
+            "detalhe": "6 lançamentos impressos"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-4 descrição: presente quando informada, vazia quando não (caixa alta)",
+            "ok": true,
+            "detalhe": "GRATIFICAÇÃO sem descrição; FALTA EM 05/11"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-5 cabeçalho: colaborador, competência NOVEMBRO/2026 (não dezembro), admissão",
+            "ok": true,
+            "detalhe": "nome + Novembro/2026 + admissão 01/03/2024 + marca"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-5b data de admissão no cabeçalho cadastral, padrão visual do recibo",
+            "ok": true,
+            "detalhe": "bloco \"identificacao\" com Admissão 15/06/2023"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-5c sem admissão cadastrada: campo impresso como traço (nada inventado)",
+            "ok": true,
+            "detalhe": "Admissão —"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-6 resumo: Total de vencimentos, Total de descontos, Valor líquido",
+            "ok": true,
+            "detalhe": "três rótulos presentes"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-7 valores em R$ padrão brasileiro",
+            "ok": true,
+            "detalhe": "formato moeda pt-BR (R$ 4.304,35)"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-8 rodapé: declaração + linha centralizada + nome do colaborador + data automática",
+            "ok": true,
+            "detalhe": "bloco do recibo: frase, traço, nome (Nataly) e data da emissão (29/11/2026), centralizado"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-8b rodapé antigo \"valores sujeitos à conferência\" removido",
+            "ok": true,
+            "detalhe": "texto antigo ausente"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-9 nenhum elemento administrativo no documento",
+            "ok": true,
+            "detalhe": "nenhum termo administrativo"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-10b sem data/hora nem \"Emissão:\" no topo do corpo",
+            "ok": true,
+            "detalhe": "corpo sem \"Emissão:\"; data só no rodapé do recibo"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-10 sem declaração de pagamento/quitação antes do bloco de recibo",
+            "ok": true,
+            "detalhe": "nenhuma declaração antes do recibo"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-11 escape de HTML (nome/natureza/descrição)",
+            "ok": true,
+            "detalhe": "HTML escapado no corpo do documento"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-12 sem contracheque salvo → impressão bloqueada",
+            "ok": true,
+            "detalhe": "sem demonstrativo salvo"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-13 alterações não salvas → impressão bloqueada",
+            "ok": true,
+            "detalhe": "alterações pendentes"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-14 rascunho salvo → impressão permitida",
+            "ok": true,
+            "detalhe": "sem pendências"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-15 quebra de página controlada (linhas inteiras, cabeçalho de tabela repetido)",
+            "ok": true,
+            "detalhe": "CSS de página presente"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-16 <title> com competência; \"Emissão:\" removida do corpo; título âmbar no papel",
+            "ok": true,
+            "detalhe": "<title>Contracheque - Novembro/2026</title>; título âmbar no corpo"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-17 cabeçalho do documento restaurado: marca + CONTRACHEQUE âmbar + DEMONSTRATIVO INTERNO",
+            "ok": true,
+            "detalhe": "marca, título âmbar (.main-title #C9922A) e subtítulo menor na ordem"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-18 vencimentos na ordem GRAVADA (DSR antes de Comissões)",
+            "ok": true,
+            "detalhe": "índice DSR=5183 < índice Comissões=5205"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-19 descontos na ordem GRAVADA (parcela 08/10 antes das demais)",
+            "ok": true,
+            "detalhe": "índice Parcela 08/10=5773 < índice Empréstimo=5863"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-20 salário-base primeiro; seções separadas (sem mistura)",
+            "ok": true,
+            "detalhe": "SALÁRIO-BASE após o título Vencimentos e antes da seção Descontos, sem desconto intercalado"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-21 sem ordem gravada: sequência ORIGINAL (Comissões antes de DSR; descontos na ordem de criação)",
+            "ok": true,
+            "detalhe": "vencimentos e descontos na sequência de criação, como sempre"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-22 totais e valores idênticos com ordem gravada",
+            "ok": true,
+            "detalhe": "venc=R$ 4.304,35, desc=R$ 1.812,78, líquido=R$ 2.491,57"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-23 lançamento sem ordem no mapa fica depois do posicionado",
+            "ok": true,
+            "detalhe": "DSR (ordem 1) antes de Comissões (sem posição)"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-24 desconto R$ 0,00 impresso com natureza/descrição e sem alterar totais",
+            "ok": true,
+            "detalhe": "linha \"0,00\" presente (1×); desc=R$ 1.812,78; líquido=R$ 2.491,57"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-25 proporcional com referência manual: descrição dos parâmetros salvos em caixa alta",
+            "ok": true,
+            "detalhe": "impresso: PROPORCIONAL SOBRE A REFERÊNCIA INFORMADA (15 DIAS ÷ 30)"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-26 proporcional sem referência manual: descrição dos dias proporcionais em caixa alta",
+            "ok": true,
+            "detalhe": "impresso: Proporcional (20 dias ÷ 30)"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-27 integral com ajuste: descrição da referência informada em caixa alta",
+            "ok": true,
+            "detalhe": "impresso: Salário de referência informado"
+          },
+          {
+            "suite": "CONTRACHEQUES_C2C",
+            "cenario": "C2C-28 integral sem ajuste: descrição nula mantém a apresentação atual",
+            "ok": true,
+            "detalhe": "descrição nula; linha do salário-base sem texto adicional"
+          },
+          {
+            "suite": "CONTRACHEQUES_D1",
+            "cenario": "D1-A Kaique: 2.350,00 × 15/30 → 1.175,00",
+            "detalhe": "calculado 1175",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D1",
+            "cenario": "D1-B integral: 2.350,00 com 30 dias → 2.350,00",
+            "detalhe": "calculado 2350",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D1",
+            "cenario": "D1-C integral: 1.980,50 com 31 dias → 1.980,50",
+            "detalhe": "calculado 1980.5",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D1",
+            "cenario": "D1-D divisor não aplicável (ausente): 3.000,00 com 12 dias → 3.000,00",
+            "detalhe": "calculado 3000",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D1",
+            "cenario": "D1-E dias 5/20/29 com divisor 30 (2350 → 391,67 / 1.566,67 / 2.271,67)",
+            "detalhe": "todos corretos (half-up em centavos)",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D1",
+            "cenario": "D1-F centavos: 2.333,33 × 10/30 → 777,78",
+            "detalhe": "calculado 777.78",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D1",
+            "cenario": "D1-G centavos: 2.333,33 × 5/30 → 388,89",
+            "detalhe": "calculado 388.89",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D1",
+            "cenario": "D1-H competência jun/2026 com aumento em 16/06 usa o salário novo (2.350,00)",
+            "detalhe": "vigência nova selecionada; proporcional 15 dias: 1175",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D1",
+            "cenario": "D1-I dias inválidos (0, negativos, 32, 100, 15.5, NaN) → erro/null",
+            "detalhe": "todos recusados",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D1",
+            "cenario": "D1-J salário ausente (undefined), negativo, zero e NaN → erro/null",
+            "detalhe": "todos recusados",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D1",
+            "cenario": "D1-K objeto do salário preservado (sem mutação entre chamadas)",
+            "detalhe": "valor intacto após 2 cálculos",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D1",
+            "cenario": "D1-L precisão: 0,30 × 15/30 → 0,15 (sem ruído de float)",
+            "detalhe": "calculado 15",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D1",
+            "cenario": "D1-M competência sem vigência cobrindo (jun/2026) → erro explícito",
+            "detalhe": "erro devolvido: Salário não cadastrado para a competência 06/2026.",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D1",
+            "cenario": "D1-N resolverVigenciaDaCompetencia encontra vigência aberta de nov/2026",
+            "detalhe": "vigência resolvida",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D2B2",
+            "cenario": "SP-A registro antigo sem campos novos lê como integral",
+            "detalhe": "modalidade=integral; valor aplicado=235050 centavos; dias=null",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D2B2",
+            "cenario": "SP-B campos vazios/nulos leem como integral",
+            "detalhe": "modalidade=integral; dias=null",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D2B2",
+            "cenario": "SP-C proporcional salvo preserva dias/divisor/valor aplicado",
+            "detalhe": "dias=15; divisor=30; valor=58750 centavos",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D2B2",
+            "cenario": "SP-D leitura não recalcula nem corrige: dias inválidos → null, valor gravado preservado",
+            "detalhe": "dias=null; valor=58750 centavos (intacto)",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D2B2",
+            "cenario": "SP-E salvamento integral grava modalidade e limpa resíduos (dias/divisor)",
+            "detalhe": "payload={\"sal_modalidade\":\"integral\",\"sal_dias_remunerados\":null,\"sal_divisor\":null,\"salario_base\":2350.5}",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D2B2",
+            "cenario": "SP-F salvamento proporcional válido gera payload completo",
+            "detalhe": "payload={\"sal_modalidade\":\"proporcional\",\"sal_dias_remunerados\":15,\"sal_divisor\":30,\"salario_base\":587.5}",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D2B2",
+            "cenario": "SP-G salvamento proporcional recusa dias 0 e 32",
+            "detalhe": "dias=0 → Dias remunerados inválidos: informe um n…; dias=32 → Dias remunerados inválidos: informe um n…",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D2B2",
+            "cenario": "SP-H salvamento proporcional recusa divisor ≠ 30",
+            "detalhe": "Divisor inválido: o único critério aceito é 30.",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D2B2",
+            "cenario": "SP-I salvamento proporcional recusa valor aplicado ausente/zero",
+            "detalhe": "null → Valor proporcional ausente ou inválido: …; zero → Valor proporcional ausente ou inválido: …",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D2B2",
+            "cenario": "SP-J valor do motor preservado em salario_base sem recálculo/duplicação",
+            "detalhe": "motor=58750 centavos → salario_base=587.5 reais",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_D2B2",
+            "cenario": "SP-K ida e volta (salvar→ler) preserva modalidade/dias/divisor/valor",
+            "detalhe": "motor=156700; lido=156700; dias=20",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E1",
+            "cenario": "SE-A registro antigo sem campo novo lê como hoje (integral, sem ajuste manual)",
+            "detalhe": "modalidade=integral; ref. manual=null; aplicado=235050",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E1",
+            "cenario": "SE-B campo vazio/zero lê como SEM ajuste manual",
+            "detalhe": "zero→null; null→null",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E1",
+            "cenario": "SE-C salvamento proporcional com referência manual gera payload fiel",
+            "detalhe": "payload={\"sal_modalidade\":\"proporcional\",\"sal_dias_remunerados\":6,\"sal_divisor\":30,\"salario_base\":324.2,\"sal_referencia_manual\":1621}",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E1",
+            "cenario": "SE-D ida-e-volta proporcional c/ referência preserva os três valores",
+            "detalhe": "ref=162100; aplicado=48630; dias=9",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E1",
+            "cenario": "SE-E Beatriz 08/2026: ref. 1621,00 + 6 dias ÷30 → aplicado 324,20 gravado em salario_base",
+            "detalhe": "motor=32420 centavos; payload={\"sal_modalidade\":\"proporcional\",\"sal_dias_remunerados\":6,\"sal_divisor\":30,\"salario_base\":324.2,\"sal_referencia_manual\":1621}",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E1",
+            "cenario": "SE-F Beatriz ida-e-volta: 1621,00 / 6 dias / 30 / 324,20 recuperados idênticos",
+            "detalhe": "ref=162100; dias=6; divisor=30; aplicado=32420",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E1",
+            "cenario": "SE-G salvamento integral com referência manual: salario_base=aplicado, ref. no campo próprio",
+            "detalhe": "payload={\"sal_modalidade\":\"integral\",\"sal_dias_remunerados\":null,\"sal_divisor\":null,\"salario_base\":2350.5,\"sal_referencia_manual\":1621}",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E1",
+            "cenario": "SE-H referência manual ativa recusa zero e negativo (nada é gravado)",
+            "detalhe": "zero→Salário de referência manual ausente ou …; neg→Salário de referência manual ausente ou …",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E1",
+            "cenario": "SE-I referência ausente não entra no payload (valor gravado permanece)",
+            "detalhe": "payload={\"sal_modalidade\":\"proporcional\",\"sal_dias_remunerados\":6,\"sal_divisor\":30,\"salario_base\":324.2}",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E1",
+            "cenario": "SE-J ida-e-volta integral c/ referência preserva aplicado e referência",
+            "detalhe": "aplicado=235050; ref=162100; modalidade=integral",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E1",
+            "cenario": "SE-K motor recalcula a partir da referência manual (base alternativa, mesmo resultado)",
+            "detalhe": "motor=32420 centavos",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E2",
+            "cenario": "EF-A integral sem referência manual usa o salário do cadastro (comportamento atual)",
+            "detalhe": "base=235050; origem=gravado; refs=[null, null]",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E2",
+            "cenario": "EF-B integral com referência manual 1.621,00 usa a referência como vencimento",
+            "detalhe": "base=162100; origem=manual",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E2",
+            "cenario": "EF-C proporcional sem referência manual: 2.350,50 × 15 ÷30 pelo MOTOR",
+            "detalhe": "base=117525; origem=motor",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E2",
+            "cenario": "EF-D proporcional com referência manual: motor sobre 1.621,00 (9 ÷30)",
+            "detalhe": "base=48630; origem=motor",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E2",
+            "cenario": "EF-E Beatriz 08/2026: ref. 1.621,00 + 6 dias ÷30 → 324,20 pelo motor (exemplo não fixado no código)",
+            "detalhe": "refCentavos=162100; base=32420; origem=motor",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E2",
+            "cenario": "EF-F Beatriz salvar→reabrir: 1621,00 / 6 dias / 30 / 324,20 recuperados idênticos",
+            "detalhe": "ref=162100; dias=6; divisor=30; aplicado=32420; ui=[true; 1.621,00]",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E2",
+            "cenario": "EF-G remover ajuste: campo null gravado; valor aplicado volta ao contratual",
+            "detalhe": "payload={\"sal_modalidade\":\"integral\",\"sal_dias_remunerados\":null,\"sal_divisor\":null,\"salario_base\":2350.5,\"sal_referencia_manual\":null}; baseDepois=235050",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E2",
+            "cenario": "EF-H trocar de competência: registro de outro mês lê SEM ajuste e usa o cadastro local",
+            "detalhe": "ref=null; aplicado=null; base=235050",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E2",
+            "cenario": "EF-I contracheque antigo sem campo novo lê intacto (valor GRAVADO, sem recálculo, sem ajuste na UI)",
+            "detalhe": "ref=null; base=117525; origem=gravado; ui=[false]",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E2",
+            "cenario": "EF-J salvar com referência manual ativa em ZERO recusa e não grava nada",
+            "detalhe": "ok=false; erro=Salário de referência manual ausente ou inválido: informe um valor maior que zero.; payload={}",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E2",
+            "cenario": "EF-K parseValorMonetario (máscara 2 casas) nos formatos digitados",
+            "detalhe": "todos ok",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E2",
+            "cenario": "EF-L parseDias aceita 1..31 e recusa vazio/fora de faixa/fracionário",
+            "detalhe": "todos ok",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E2",
+            "cenario": "EF-M centavosParaTexto/centavos↔texto idempotentes (1.621,00)",
+            "detalhe": "1.621,00",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_E2",
+            "cenario": "EF-N desalinhamento: referência digitada ≠ gravada marca alteração não salva",
+            "detalhe": "texto=1.621,00; desalinhadoMudou=true; desalinhadoIgual=false; removendo=true",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_F2",
+            "cenario": "F2-A mover vencimento para cima/baixo reordena somente vencimentos",
+            "detalhe": "cima=[Horas extras > Gratificação > Comissão > INSS > Adiantamento salarial]; baixo=[Gratificação > Comissão > Horas extras > INSS > Adiantamento salarial]",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_F2",
+            "cenario": "F2-B mover desconto para cima/baixo reordena somente descontos",
+            "detalhe": "baixo=[Adiantamento salarial > INSS]; cima=[Adiantamento salarial > INSS]",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_F2",
+            "cenario": "F2-C mover 1º desconto para cima não o sobe para os vencimentos",
+            "detalhe": "vencimentos=[Gratificação > Horas extras > Comissão]",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_F2",
+            "cenario": "F2-C salário-base fixo: totais idênticos após reordenar (ordem não altera valor)",
+            "detalhe": "total=400050 (235050+500+250+900=400050)",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_F2",
+            "cenario": "F2-D numeração 1..N por seção após mover",
+            "detalhe": "venc=[Horas extras:1,Gratificação:2,Comissão:3]; gravar=[[\"lanc-extra\",1],[\"lanc-grat\",2],[\"lanc-comissao\",3],[\"lanc-inss\",1],[\"lanc-adiant\",2]]",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_F2",
+            "cenario": "F2-D lançamento novo recebe a próxima ordem da seção",
+            "detalhe": "proxima=4 (esperado 4)",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_F2",
+            "cenario": "F2-E salvar e reabrir restaura exatamente a ordem escolhida",
+            "detalhe": "salvo=[Horas extras > Gratificação > Comissão > INSS > Adiantamento salarial]; reaberto=[Horas extras > Gratificação > Comissão > INSS > Adiantamento salarial]",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_F2",
+            "cenario": "F2-F contracheque antigo sem ordem abre na ordem de criação (venc., desc.)",
+            "detalhe": "[Gratificação > Horas extras > Comissão > INSS > Adiantamento salarial]",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_F2",
+            "cenario": "F2-G cópia do mês anterior preserva a ordem original dos itens",
+            "detalhe": "copiados=[Comissão > Gratificação > INSS]",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_F2",
+            "cenario": "F2-H PDF na ordem salva (salário fixo no topo + vencimentos + descontos)",
+            "detalhe": "venc=[Horas extras > Gratificação > Comissão]; desc=[INSS > Adiantamento salarial]",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_F2",
+            "cenario": "F2-I mover o primeiro para cima / último para baixo não muda nada",
+            "detalhe": "listas idênticas às de entrada",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-A Kaique 7/12 avos (projetados): fixa 685,42 + comissões 56,58 + DSR 2,52 → 744,52",
+            "detalhe": "fixa=685.42 comissões=56.58 DSR=2.52 total=744.52",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-B Kaique 6/12 avos (adquiridos até nov/2026): TOTAL 638,16",
+            "detalhe": "avos=6 total=638.16",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-C Beatriz 4/12 avos: ago parcial (6 dias) na média, sem avo → 474,70",
+            "detalhe": "avos=4 ago.dias=6 ago.computado=false total=474.7",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-D Beatriz 3/12 avos (adquiridos até nov/2026): TOTAL 356,02",
+            "detalhe": "avos=3 total=356.02",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-E Nayara 3/12 avos: set parcial (6 dias) com ZERO REAL na média → 256,88",
+            "detalhe": "avos=3 total=256.88",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-F Nayara 2/12 avos (adquiridos até nov/2026): TOTAL 171,24",
+            "detalhe": "avos=2 total=171.24",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-G mês parcial de admissão (20/05, 12 dias) entra na média mas não gera avo",
+            "detalhe": "mai.dias=12 mai.computado=false avosUtilizados=7",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-H competência válida com zero real (jan e mar) integra o divisor",
+            "detalhe": "divisor=4 totalComissao=600",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-I competência ausente (mar) marcada como PENDÊNCIA, não zero",
+            "detalhe": "mar.status=pendente pendências=1 divisor=3",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-J competência marcada insuficiente (fev) → pendência, fora do divisor",
+            "detalhe": "fev.status=pendente divisor=2",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-K fronteira de meio centavo: fixa 6ct; DSR 600,5ct → 601 (sobe); total 607ct",
+            "detalhe": "avos=12 fixa=6 mediaDsr=1201 dsr=601 total=607",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-L ajuste manual de 5 avos com justificativa substitui base e fica na memória",
+            "detalhe": "criterio=ajuste_manual avos=5 just=\"Reconhecimento de vínculo anterior não anotado.\" fixa=489.58 comissoes=40.42 DSR=1.8 total=531.8",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-M admissão fev/2027 (novo colaborador) — motor genérico, sem ano fixo",
+            "detalhe": "avos=11 fixa=1145.83 comissoes=183.33 DSR=18.33 total=1347.49",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-N motor independente de nome/identificador (API sem parâmetro de identidade)",
+            "detalhe": "sem campo de nome/id na entrada=true; determinístico=true",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-O memória completa: admissão, critério, competências com valores, divisor, médias, rubricas",
+            "detalhe": "admissao=2026-06-15 criterio=\"Avos projetados até dez/2026 — meses com pelo menos 15 dias de vínculo (7 avo(s)).\" competencias=5 divisor=5 mediaCom=194 mediaDsr=8.65 pendencias=0",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-P recusas: admissão posterior, salário zero, ajuste sem justificativa, adquiridos sem competência",
+            "detalhe": "todas recusadas com erro explícito",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-Q Kaique 2ª parcela: fixa 1.370,83 + comissões 138,18 + DSR 19,15 → bruto 1.528,16; adiant. 744,52 → saldo 783,64",
+            "detalhe": "fixa=1370.83 comissões=138.18 DSR=19.15 bruto=1528.16 adiantamentos=744.52 saldo=783.64 definitivo=true",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-R Beatriz 2ª parcela: fixa 783,33 + comissões 216,82 + DSR 49,48 → bruto 1.049,63; adiant. 474,70 → saldo 574,93",
+            "detalhe": "fixa=783.33 comissões=216.82 DSR=49.48 bruto=1049.63 saldo=574.93",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-S Nayara 2ª parcela: fixa 475,00 + comissões 123,64 + DSR 34,98 → bruto 633,62; adiant. 256,88 → saldo 376,74",
+            "detalhe": "fixa=475.00 comissões=123.64 DSR=34.98 bruto=633.62 saldo=376.74",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-T Kaique ajuste posterior: definitivos 172,50 e 31,50; diferenças +34,32 e +12,35; ajuste bruto 46,67",
+            "detalhe": "revisados=172.50 e 31.50 diferenças=3432ct e 1235ct ajuste=4667ct definitivo=true",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-U saldo zero (633,62 pago) e saldo negativo (−66,38) reportados sem compensação",
+            "detalhe": "saldoZero=0.00 saldoNegativo=-66.38",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-V sem adiantamentos (saldo = bruto 1.049,63) e múltiplos somados (474,70 → saldo 574,93)",
+            "detalhe": "sem.adiantamentos=0.00 sem.saldo=1049.63 multi=474.70 saldo=574.93",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-W ano completo 12 avos: fixa 2.000,00; reflexos 100,00 e 11,00 (divisor 11 fixo)",
+            "detalhe": "fixa=2000.00 comissões=100.00 DSR=11.00 bruto=2111.00 consideradas=2",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-X admissão mar/2027 (genérico): fixa 2.583,33 + comissões 90,91 + DSR 9,09 → bruto 2.683,33",
+            "detalhe": "fixa=2583.33 comissões=90.91 DSR=9.09 bruto=2683.33",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-Y reajuste no ano: fixa usa o salário de dezembro (12 avos × 2.800/12 = 2.800,00)",
+            "detalhe": "fixa=2800.00 salarioDezembro=2800.00",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-Z nov ausente → pendência e não definitivo; zero real integra e segue definitivo",
+            "detalhe": "pendências=1 1ª=2026-11 definitivo=false comissões=260.00",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-AA ajuste posterior negativo: definitivos 95,83 e 9,58; diferenças −4,17 e −0,42; ajuste −4,59",
+            "detalhe": "revisados=95.83 e 9.58 diferenças=-417ct e -42ct ajuste=-459ct",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1",
+            "cenario": "B1-AB dezembro ausente → pendência/não definitivo; dezembro com zero real → informado/definitivo",
+            "detalhe": "semDez: def=false dezInformado=false | dezZero: def=false dezInformado=true dezZero=true",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-A Kaique: INSS 114,61 (trunc. por faixa), IRRF 0 (simplificado, isento), saldo 669,03",
+            "detalhe": "INSS=114.61 IRRF=0.00 saldo=669.03 negativo=false definitivo=true",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-B Beatriz: INSS 78,72, IRRF 0, saldo líquido 496,21",
+            "detalhe": "INSS=78.72 IRRF=0.00 saldo=496.21",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-C Nayara: INSS 47,52, IRRF 0, saldo líquido 329,22",
+            "detalhe": "INSS=47.52 IRRF=0.00 saldo=329.22",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-D ajuste posterior Kaique (+46,67): INSS revisado 118,11, Δ +3,50, IRRF 0, líquido 43,17",
+            "detalhe": "ok=true revisado=1574.83 INSSrev=118.11 ΔINSS=3.50 ΔIRRF=0.00 líquido=43.17",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-E ajuste posterior NEGATIVO aceito (−150,00): ΔINSS −7,82 informada, líquido −142,18",
+            "detalhe": "ok=true erro=\"\" revisado=1850.00 ΔINSS=-7.82 ΔIRRF=0.00 líquido=-142.18 definitivo=true",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-F ajuste que zera/estoura o bruto revisado (100 − 200) segue recusado com erro explícito",
+            "detalhe": "ok=false erro=\"13º revisado negativo (ajuste maior que o bruto original) — verifique o ajuste informado.\"",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-G INSS progressivo truncado por faixa (10 bases, do limite ao teto)",
+            "detalhe": "todas as bases conferem",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-H memória INSS acima do teto: 4 faixas, última 57.697,92→57.697 (truncada), base cortada",
+            "detalhe": "faixas=4 última.base=412128 última.contrib=57697 truncada=true total=98807 baseTruncada=true teto=847555",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-I base zero → INSS zero, sem faixas",
+            "detalhe": "faixas=0 total=0 baseTruncada=false",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-J IRRF sem dependentes: 6.500→569,93; 6.900→717,79; 7.350→884,13 (redução linear → 0 na fronteira)",
+            "detalhe": "casos conferem",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-K fronteiras da redução: 5.000,00 limitada (312,89); 5.000,01 linear (312,89); 7.350,00 → 0; 7.350,01 sem redução",
+            "detalhe": "faixa1=ate-5000 calc=312.89 apl=312.89 irrf=0.00 | linear.calc=312.89 irrf=0.00 | fim.calc=0.00 irrf=884.13 | sem.faixa=sem antes=884.14 irrf=884.14",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-L redução limitada ao imposto apurado (nunca negativa): imposto 0 → aplicada 0",
+            "detalhe": "base=1821.60 isento=true calc=312.89 apl=0.00 limitada=true irrf=0.00",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-M deduções legais (801,27) vs simplificado (607,20): o mais benéfico vence, sem acumular",
+            "detalhe": "legais.criterio=legais legais.total=801.27 base=2298.73 irrf=0.00 | simpl.criterio=simplificado base=2492.80 antes=4.80 apl=4.80 irrf=0.00",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-N outras deduções (1.000,00) somam às legais: base 3.672,67, redução zera o imposto",
+            "detalhe": "criterio=legais total=1327.33 base=3672.67 antes=156.74 apl=156.74 limitada=true irrf=0.00",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-O base zero (simplificado iguala o bruto): isenta, IRRF 0, sem faixa",
+            "detalhe": "base=0.00 isento=true aliquota=null irrf=0.00",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-P saldo negativo (−113,90) mantém definitivo e indica saldoNegativo, sem pendência artificial",
+            "detalhe": "saldo=-113.90 negativo=true definitivo=true pendências=0",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-Q saldo zero (adiantamento 586,10 = bruto − INSS): definitivo, não negativo",
+            "detalhe": "saldo=0.00 negativo=false definitivo=true",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-R dados remuneratórios incompletos (NaN, negativo, ano fracionário) → recusa explícita",
+            "detalhe": "r1=\"13º bruto ausente ou inválido (dados remuneratórios incompletos): informe o valor integral do 13º (maior ou igual a zero).\" r2=\"13º bruto ausente ou inválido (dados remuneratórios incompletos): informe o valor integral do 13º (maior ou igual a zero).\" r3=\"Ano de referência inválido.\"",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-S 13º/2027 sem tabela 2027: pendência explícita, tributos/saldo null, não definitivo",
+            "detalhe": "tabela=null inss=null saldo=null definitivo=false pendência=\"Nenhuma tabela de tributos do 13º vigente para a competência…\"",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-T tabela futura (2027) por parâmetro: INSS 117,01 (7,2%), IRRF 0, saldo 666,63, definitivo",
+            "detalhe": "tabela=tributos-13o-2027-fixture INSS=110.02 IRRF=0.00 saldo=673.62 definitivo=true",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-U duas vigências coexistem: seleção por competência e histórico 2026 reproduzível",
+            "detalhe": "2026=114.61 2027=110.02 seleção=tributos-13o-2027-fixture",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-V memória de cálculo completa: base, competência, tabela, 2 faixas, deduções, critério, adiantamentos, saldo",
+            "detalhe": "base=2000.00 comp=2026-12 faixas=2 INSS=155.68 critério=simplificado adiant=744.52 saldo=1099.80",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-X composição: saldo = bruto − adiantamentos − INSS − IRRF (1.528,16−744,52−114,61−0 = 669,03)",
+            "detalhe": "saldo=669.03 esperado=669.03 inss=114.61 irrf=0.00",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-Y ajuste muda a faixa (2.000,00 → 2.500,00): INSS revisado 200,68, Δ +50,68, líquido 449,32",
+            "detalhe": "revisado=2500.00 INSSrev=200.68 faixas=2 ΔINSS=50.68 líquido=449.32",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-Z ajuste 2027 sem tabela: pendência explícita, líquido null, não definitivo",
+            "detalhe": "ok=true tabela=null líquido=null definitivo=false pendência=2027-12",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B1C",
+            "cenario": "B1C-W fração de centavo truncada na entrada (1.528,161 → base 152.816ct): mesmo INSS/saldo",
+            "detalhe": "base=1528.16 INSS=114.61 saldo=669.03",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A1",
+            "cenario": "B2A1-A Kaique jun–nov: totais comissão 1.520,00 e DSR 210,64 (só grade)",
+            "detalhe": "comissao=1520 dsr=210.64 jun=preenchida_com_variaveis set=vazia resumo={\"preenchida_com_variaveis\":5,\"preenchida_sem_variaveis\":0,\"vazia\":1,\"ausente\":1,\"anterior_admissao\":5,\"futura\":0}",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A1",
+            "cenario": "B2A1-B Kaique set: registro existente, zero lançamentos → vazia (pendente exigível, sem valor, sem alerta de snapshot)",
+            "detalhe": "classificacao=vazia comissao=0 dsr=0 pendenciaExigivel=true avisos=[] notas=1",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A1",
+            "cenario": "B2A1-C Beatriz: comissão 2.385,00 e DSR 544,33 (soma exata das fixtures); jun/jul anterior_admissao",
+            "detalhe": "comissao=2385 dsr=544.33 jun=anterior_admissao jul=anterior_admissao ago=preenchida_com_variaveis",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A1",
+            "cenario": "B2A1-D Nayara: nov 1.100,00/334,78; jan–ago anterior_admissao; set/out ausentes (exigíveis)",
+            "detalhe": "comissao=1100 dsr=334.78 nov=preenchida_com_variaveis set=ausente",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A1",
+            "cenario": "B2A1-E lançamentos de outras naturezas sem comissão/DSR → preenchida_sem_variaveis (não soma)",
+            "detalhe": "mar=preenchida_sem_variaveis abr=preenchida_sem_variaveis totais=0/0",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A1",
+            "cenario": "B2A1-F registro sem NENHUM lançamento → vazia, com ou sem salário definido",
+            "detalhe": "fev=vazia mar=vazia abr=vazia",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A1",
+            "cenario": "B2A1-G ref. out/2026: nov e dez futuras (com lançamentos!) e NÃO somam; ref. dez/2026: exigíveis e somam",
+            "detalhe": "antes nov=futura dez=futura total=0 | depois nov=preenchida_com_variaveis total=1400",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A1",
+            "cenario": "B2A1-H comissao_ativa=false (snapshot zerado) → valores da grade intactos e só nota \"fonte: grade\", sem aviso",
+            "detalhe": "comissao=200 dsr=20 notas=[\"Snapshot de comissão inativo na competência 2026-05 — fonte: grade.\"] avisos=[]",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A1",
+            "cenario": "B2A1-I snapshot ativo divergente → aviso informativo; comissão/DSR extraídos da grade SEM alteração",
+            "detalhe": "comissao=250 dsr=25 avisos=[\"Snapshot divergente na competência 2026-06: comissao_total (999,00) difere da grade (250,00) — prevalece a grade.\"]",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A1",
+            "cenario": "B2A1-J snapshot ativo conforme a grade → nenhum aviso, valores da grade",
+            "detalhe": "comissao=300 dsr=28.83 avisos=[]",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A1",
+            "cenario": "B2A1-K status rascunho/fechado/pago NÃO classifica e NÃO exclui registro",
+            "detalhe": "fev=preenchida_com_variaveis mar=preenchida_com_variaveis abr=preenchida_com_variaveis mai=vazia total=300",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A1",
+            "cenario": "B2A1-L variações de caixa/acento/espaço: comissão 180,00 (3 lançamentos) e DSR 20,00",
+            "detalhe": "comissao=180 dsr=20",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A1",
+            "cenario": "B2A1-M origem diversa (dsr-automatico/manual/grade-manual) NÃO filtra: comissão 200,00 e DSR 20,00",
+            "detalhe": "comissao=200 dsr=20",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A1",
+            "cenario": "B2A1-N data de referência omitida → aceita (default: agora), formato AAAA-MM-DD",
+            "detalhe": "ok dataReferenciaYmd=2026-12-03",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A1",
+            "cenario": "B2A1-O recusas: ano inválido, competência 13 e data de referência fora do formato",
+            "detalhe": "r1=Ano de referência inválido. r2=Contracheque com competência inválida (2026-13). r3=Data de referência inválida: informe uma data AAAA-MM-DD.",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A2A",
+            "cenario": "B2A2A-A Kaique set VAZIO → 759,30 PROVISÓRIO (set insuficiente: pendência, sem avo, fora do divisor)",
+            "detalhe": "ok=true total=75930 avos=7 divisorComissao=4 pendenciaExigivel=true naoDefinitivo=true",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A2A",
+            "cenario": "B2A2A-B Kaique set com ZERO REAL (lançamento Comissão 0) → 744,52 (7/12 avos; não definitivo: dez exigível ainda sem registro)",
+            "detalhe": "ok=true total=74452 avos=7 divisorComissao=5 pendenciaExigivel=true naoDefinitivo=true",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A2A",
+            "cenario": "B2A2A-C Kaique avos ADQUIRIDOS (ref. nov/2026, set zero real) → 6/12 = 638,16",
+            "detalhe": "ok=true total=63816 avos=6 competenciaAvos={\"criterio\":\"adquiridos\",\"competencia\":\"2026-11\"}",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A2A",
+            "cenario": "B2A2A-D Beatriz 4/12 projetados → 474,70 (ago na média, sem avo: dia 26 → 6 dias de vínculo)",
+            "detalhe": "ok=true total=47470 avos=4",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A2A",
+            "cenario": "B2A2A-E Beatriz 3/12 adquiridos (ref. nov/2026) → 356,02",
+            "detalhe": "ok=true total=35602 avos=3",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A2A",
+            "cenario": "B2A2A-F Nayara 3/12 projetados → 256,88 (set preenchida sem comissão/DSR; dia 25 → sem avo)",
+            "detalhe": "ok=true total=25688 avos=3 pendExigivel=true",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A2A",
+            "cenario": "B2A2A-G Nayara 2/12 adquiridos (ref. nov/2026) → 171,24",
+            "detalhe": "ok=true total=17124 avos=2",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A2A",
+            "cenario": "B2A2A-H pagamento OUT/2026 → corte das médias e salário ref. = SET/2026 (mês anterior)",
+            "detalhe": "ok=true corte={\"mes\":9,\"ano\":2026} salarioRef=2350 competenciaRef=2026-09 avos=7",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A2A",
+            "cenario": "B2A2A-I reajuste no ano: salário de referência = vigência do corte out/2026 (2.350,00, não a inicial 2.000,00)",
+            "detalhe": "ok=true salarioRef=2350 corte=2026-10",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A2A",
+            "cenario": "B2A2A-J ausência de salário de referência → pendência EXIGÍVEL, erroCalculo e total null",
+            "detalhe": "ok=true salarioRef=null erro=Salário de referência ausente: nenhuma vigência de salário cobre a competência de corte (2026-10). pendExigivel=true total=null",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A2A",
+            "cenario": "B2A2A-K competências futuras (nov/dez com ref. out/2026): nunca zero confirmado, pendência futura, avos adquiridos = min(pagamento, referência) = 5 (jun parcial computa)",
+            "detalhe": "ok=true nov=futura dez=futura avos=5 futuras=2",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A2A",
+            "cenario": "B2A2A-L propagação: set vazia exigível, nov/dez futuras, zero real NÃO gera pendência",
+            "detalhe": "ok=true exigiveis=[\"2026-09\"] futuras=[\"2026-11\",\"2026-12\"] pendenciaExigivel=true naoDefinitivo=true",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A2A",
+            "cenario": "B2A2A-M admissão/ano 2027 (funcionamento genérico): set vazia → 759,30 provisório, mesma aritmética",
+            "detalhe": "ok=true total=75930 avos=7 pendExigivel=true",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A2A",
+            "cenario": "B2A2A-N recusas: critério inválido, pagamento jan/dez/13, funcionárioId vazio (nunca valor errado)",
+            "detalhe": "r1=Critério dos avos inválido: use 'projetados' ou 'adquiridos'. r2=Mês de pagamento da primeira parcela inválido: use 2 (fevereiro) a 11 (novembro). r3=Mês de pagamento da primeira parcela inválido: use 2 (fevereiro) a 11 (novembro). r4=Mês de pagamento da primeira parcela inválido: use 2 (fevereiro) a 11 (novembro). r5=Identificador do colaborador ausente (necessário para resolver as vigências de salário).",
+            "ok": true
+          },
+          {
+            "suite": "CONTRACHEQUES_B2A2A",
+            "cenario": "B2A2A-O mês de pagamento default (null/omissor) = novembro (mesmo resultado do explícito)",
+            "detalhe": "null total=75930 corte={\"mes\":10,\"ano\":2026} undefined total=75930",
+            "ok": true
+          }
+        ]
       }
-    ]
+    }
   }
 }
