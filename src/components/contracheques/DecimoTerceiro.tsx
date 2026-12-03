@@ -1,4 +1,4 @@
-/** B2b — interface de simulação do 13º. Exclusivamente leitura; sem fechamento/pagamento. */
+/** B2c.3A — simulação do 13º com catálogo tributário persistido, somente leitura. */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AlertTriangle, ChevronDown, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -30,11 +30,16 @@ import {
   type ClassificacaoCompetencia,
 } from '@/lib/ccDecimoTerceiroIntegracao'
 import {
-  TABELA_TRIBUTOS_13O_2026,
+  selecionarTabelaTributos13o,
+  type TabelaTributos13o,
   type MemoriaInss13o,
   type MemoriaIrrf13o,
 } from '@/lib/ccTributosDecimo'
 import { getLocalTodayYMD } from '@/lib/date-utils'
+import CatalogoTributos13o, {
+  useCatalogoTributos13o,
+  type EstadoCatalogo13o,
+} from './CatalogoTributos13o'
 
 const MESES = [
   'Janeiro',
@@ -58,7 +63,7 @@ const ROTULOS: Record<ClassificacaoCompetencia, string> = {
   anterior_admissao: 'Anterior ao vínculo',
   futura: 'Competência futura',
 }
-const TABELAS = [TABELA_TRIBUTOS_13O_2026]
+const SEM_TABELAS: TabelaTributos13o[] = []
 const moeda = (v: number | null | undefined) => (v == null ? '—' : formatarCentavos(v))
 const reais = (v: number | null | undefined) =>
   v == null ? '—' : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -347,11 +352,14 @@ function Simulacao({
   base,
   mes,
   criterio,
+  catalogo,
 }: {
   base: Base13o
   mes: number
   criterio: CriterioAvosComposicao
+  catalogo: EstadoCatalogo13o
 }) {
+  const tabelas = catalogo.estado === 'pronto' ? catalogo.tabelas : SEM_TABELAS
   const [adiantamento, setAdiantamento] = useState('')
   const [dependentes, setDependentes] = useState('')
   const [deducoes, setDeducoes] = useState('')
@@ -370,14 +378,14 @@ function Simulacao({
       tributosValidos
         ? comporSegundaParcela13oComTributos({
             ...base,
-            tabelasTributos: TABELAS,
+            tabelasTributos: tabelas,
             dependentes: dep!,
             outrasDeducoesIrrf: ded!,
             adiantamentosSimulados:
               ad === null ? null : [{ descricao: 'Adiantamento simulado', valor: ad }],
           })
         : null,
-    [base, dep, ded, ad, tributosValidos],
+    [base, dep, ded, ad, tributosValidos, tabelas],
   )
   const classificacao = useMemo(() => classificarCompetencias(base), [base])
   const fechamento = useMemo(() => montarFechamento(anterior), [anterior])
@@ -387,12 +395,12 @@ function Simulacao({
         ? comporAjustePosterior13oComTributos({
             ...base,
             fechamentoAnterior: fechamento,
-            tabelasTributos: TABELAS,
+            tabelasTributos: tabelas,
             dependentes: dep!,
             outrasDeducoesIrrf: ded!,
           })
         : null,
-    [base, fechamento, dep, ded, tributosValidos],
+    [base, fechamento, dep, ded, tributosValidos, tabelas],
   )
   const p = primeira.composicao,
     s = segunda?.composicao,
@@ -402,7 +410,7 @@ function Simulacao({
     am = a?.memoriaRemuneratoria
   const dez = classificacao.classificacao?.competencias.find((c) => c.mes === 12)
   const proj = base.dataReferenciaYmd < `${base.ano}-12-31`
-  const tabela = s?.memoriaTributaria?.tabelaAplicavel
+  const tabela = selecionarTabelaTributos13o(tabelas, `${base.ano}-12`)
   return (
     <div className="space-y-4">
       <Card>
@@ -428,10 +436,22 @@ function Simulacao({
               }
             />
           </div>
-          {base.ano !== 2026 && (
+          {catalogo.estado === 'carregando' && (
             <Aviso>
-              Não há tabela tributária cadastrada para este ano nesta etapa. Os tributos não devem
-              ser presumidos como zero.
+              Consultando as tabelas tributárias. INSS, IRRF e saldos tributários aguardam a
+              leitura.
+            </Aviso>
+          )}
+          {catalogo.estado === 'erro' && (
+            <Aviso>
+              Catálogo tributário indisponível ou inválido. INSS, IRRF e saldos tributários não
+              serão calculados. A primeira parcela e os valores brutos permanecem disponíveis.
+            </Aviso>
+          )}
+          {catalogo.estado === 'pronto' && !tabela && (
+            <Aviso>
+              Não há tabela tributária cadastrada para dezembro de {base.ano}. Os tributos não serão
+              presumidos como zero.
             </Aviso>
           )}
           {classificacao.erro && <Aviso>{classificacao.erro}</Aviso>}
@@ -773,11 +793,13 @@ function Leitura({
   ano,
   mes,
   criterio,
+  catalogo,
 }: {
   vinculoId: string
   ano: number
   mes: number
   criterio: CriterioAvosComposicao
+  catalogo: EstadoCatalogo13o
 }) {
   const [resultado, setResultado] = useState<ResultadoBase13o | null>(null)
   const [erro, setErro] = useState(false)
@@ -808,7 +830,7 @@ function Leitura({
     )
   if (!resultado.ok)
     return <Aviso>{resultado.erro} Utilize Atualizar dados para tentar novamente.</Aviso>
-  return <Simulacao base={resultado.base} mes={mes} criterio={criterio} />
+  return <Simulacao base={resultado.base} mes={mes} criterio={criterio} catalogo={catalogo} />
 }
 
 export default function DecimoTerceiro({
@@ -821,6 +843,7 @@ export default function DecimoTerceiro({
   const [mes, setMes] = useState(MES_PAGAMENTO_PADRAO)
   const [criterio, setCriterio] = useState<CriterioAvosComposicao>('projetados')
   const [revisao, setRevisao] = useState(0)
+  const catalogo = useCatalogoTributos13o(revisao)
   const selecionado = participantes.some((p) => p.vinculoId === vinculo) ? vinculo : ''
   const ano = /^\d{4}$/.test(anoTexto) ? Number(anoTexto) : 0
   const anoValido = ano >= 1900 && ano <= 2999
@@ -834,7 +857,6 @@ export default function DecimoTerceiro({
               type="button"
               size="sm"
               variant="outline"
-              disabled={!selecionado || !anoValido}
               onClick={() => setRevisao((n) => n + 1)}
             >
               <RefreshCw className="h-4 w-4 mr-1" aria-hidden /> Atualizar dados
@@ -914,6 +936,7 @@ export default function DecimoTerceiro({
           </p>
         </CardContent>
       </Card>
+      <CatalogoTributos13o catalogo={catalogo} />
       {selecionado && anoValido ? (
         <Leitura
           key={`${selecionado}-${ano}-${revisao}`}
@@ -921,6 +944,7 @@ export default function DecimoTerceiro({
           ano={ano}
           mes={mes}
           criterio={criterio}
+          catalogo={catalogo}
         />
       ) : (
         <p className="text-sm text-muted-foreground">
