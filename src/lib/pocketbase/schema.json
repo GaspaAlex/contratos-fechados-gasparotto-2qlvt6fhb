@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T21:16:59.757Z",
+  "generatedAt": "2026-12-03T22:25:00.676Z",
   "collections": [
     {
       "name": "users",
@@ -2918,6 +2918,61 @@
         "CREATE UNIQUE INDEX idx_cc_tt13_chave ON cc_tabelas_tributos_13o (chave)",
         "CREATE UNIQUE INDEX idx_cc_tt13_versao ON cc_tabelas_tributos_13o (versao)",
         "CREATE INDEX idx_cc_tt13_vigencia ON cc_tabelas_tributos_13o (competencia_inicio, competencia_fim)"
+      ]
+    },
+    {
+      "name": "cc_revisoes_tributos_13o",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
+        "view": "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
+        "create": "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "numero",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "anterior",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "motivo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "dados",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_cc_rt13_numero ON cc_revisoes_tributos_13o (numero)",
+        "CREATE UNIQUE INDEX idx_cc_rt13_anterior ON cc_revisoes_tributos_13o (anterior)"
       ]
     }
   ]
