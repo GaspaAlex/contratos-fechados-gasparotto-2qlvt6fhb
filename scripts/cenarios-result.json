@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-12-03T17:01:31.238Z",
+  "executadoEm": "2026-12-03T17:47:31.065Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -1913,6 +1913,30 @@
       "suite": "CONTRACHEQUES_B2A1",
       "cenario": "B2A1-O recusas: ano inválido, competência 13 e data de referência fora do formato",
       "detalhe": "r1=Ano de referência inválido. r2=Contracheque com competência inválida (2026-13). r3=Data de referência inválida: informe uma data AAAA-MM-DD.",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-P-fechado somente salário gravado",
+      "detalhe": "classificacao=preenchida_sem_variaveis pendencia=false",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-P-pago somente salário gravado",
+      "detalhe": "classificacao=preenchida_sem_variaveis pendencia=false",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-P-rascunho somente salário gravado",
+      "detalhe": "classificacao=vazia pendencia=true",
+      "ok": true
+    },
+    {
+      "suite": "CONTRACHEQUES_B2A1",
+      "cenario": "B2A1-Q confirmação não substitui salário válido",
+      "detalhe": "classificacao=vazia",
       "ok": true
     },
     {

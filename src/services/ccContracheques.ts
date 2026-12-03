@@ -302,3 +302,51 @@ export async function atualizarSnapshotComissao(
 ): Promise<void> {
   await pb.collection('cc_contracheques').update(contrachequeId, { ...campos })
 }
+
+/**
+ * B2b — CONTROLE DE SITUAÇÃO do contracheque mensal (reutiliza o campo
+ * `status` existente): rascunho → fechado ("Conferido — aguardando
+ * pagamento") → pago, com as transições de retorno (fechado → rascunho e
+ * pago → fechado). Confirmação de pagamento é registro operacional APENAS —
+ * nenhuma movimentação financeira é gerada. Valida a transição, reconfere o
+ * status ATUAL no banco (proteção contra edição concorrente) e exige salário
+ * válido gravado ao confirmar a competência (exceto no retorno pago →
+ * fechado, que não revalida o salário). Falha nunca é apresentada como
+ * sucesso: a situação gravada é conferida contra o destino.
+ */
+export async function atualizarSituacaoContracheque(
+  contrachequeId: string,
+  origem: ContrachequeRecord['status'],
+  destino: ContrachequeRecord['status'],
+): Promise<void> {
+  const permitida =
+    (origem === 'rascunho' && destino === 'fechado') ||
+    (origem === 'fechado' && (destino === 'pago' || destino === 'rascunho')) ||
+    (origem === 'pago' && destino === 'fechado')
+
+  if (!permitida) throw new Error('Transição de situação inválida.')
+
+  const atual = (await pb
+    .collection('cc_contracheques')
+    .getOne(contrachequeId)) as unknown as ContrachequeRecord
+
+  if (atual.status !== origem) throw new Error('A situação mudou. Reabra a competência.')
+
+  if (
+    destino !== 'rascunho' &&
+    !(origem === 'pago' && destino === 'fechado') &&
+    (!Number.isFinite(atual.salario_base) ||
+      atual.salario_base <= 0 ||
+      atual.salario_nao_cadastrado)
+  ) {
+    throw new Error('Confira e salve um salário válido antes de confirmar a competência.')
+  }
+
+  const gravado = (await pb
+    .collection('cc_contracheques')
+    .update(contrachequeId, { status: destino })) as unknown as ContrachequeRecord
+
+  if (gravado.status !== destino) {
+    throw new Error('A situação gravada não corresponde à solicitada.')
+  }
+}

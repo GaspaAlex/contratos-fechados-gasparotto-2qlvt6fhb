@@ -6,7 +6,7 @@
  *     índice da lista local) — antes comparavam com as CÓPIAS consolidadas de
  *     calcularDemonstrativo e nunca achavam o lançamento (excluir não removia;
  *     a edição abria vários formulários e aplicava no registro errado).
- *   • Máscara monetária em CENTAVOS nos campos de valor (FormLancamento) —
+ *   • Máscara monetária em centavos nos campos de valor (FormLancamento) —
  *     "37449" → "R$ 374,49". Valores JÁ GRAVADOS nunca são reinterpretados:
  *     abrir edição mostra o valor real ("R$ 37.449,00"); só a edição expressa
  *     do proprietário muda o valor.
@@ -29,7 +29,7 @@
  *     chamada agora normaliza null → undefined; dias vazios mostram apenas a
  *     orientação discreta, sem quebrar a página.
  *
- * C4-D2b3 — INTEGRAÇÃO INTERFACE ↔ SERVIÇO (persistência habilitada):
+ * C4-D2b3 — INTEGRAÇÃO INTERFACE ↔ SERVIço (persistência habilitada):
  *   • SALVAR: prepararSnapshotSalario valida e grava modalidade/dias/divisor +
  *     valor aplicado no salario_base (o proporcional SUBSTITUI, não soma),
  *     via salvarSnapshotSalario (ccContracheques.ts). Incompleto/inválido
@@ -49,6 +49,9 @@ import {
   ArrowDown,
   ArrowUp,
   Copy,
+  ClipboardCheck,
+  CircleCheck,
+  FilePenLine,
   Info,
   Loader2,
   Pencil,
@@ -79,6 +82,8 @@ import {
   getLancamentos,
   obterOuCriarContracheque,
   salvarSnapshotSalario,
+  atualizarSituacaoContracheque,
+  type ContrachequeRecord,
 } from '@/services/ccContracheques'
 import {
   normalizarSalarioSnapshot,
@@ -222,6 +227,8 @@ export default function ContrachequeMensal({
   const [carregando, setCarregando] = useState(true)
   const [salvando, setSalvando] = useState(false)
   const [contrachequeId, setContrachequeId] = useState<string | null>(null)
+  const [situacao, setSituacao] = useState<ContrachequeRecord['status'] | null>(null)
+  const [mudandoSituacao, setMudandoSituacao] = useState(false)
   const [linhas, setLinhas] = useState<LinhaLancamento[]>([])
   const [banco, setBanco] = useState<LinhaLancamento[]>([])
   const [adicionarTipo, setAdicionarTipo] = useState<'vencimento' | 'desconto' | null>(null)
@@ -242,6 +249,8 @@ export default function ContrachequeMensal({
   useEffect(() => {
     let vivo = true
     setCarregando(true)
+    setSituacao(null)
+    setContrachequeId(null)
     ;(async () => {
       try {
         const record = await obterOuCriarContracheque({
@@ -275,6 +284,7 @@ export default function ContrachequeMensal({
         const doBanco = lancs.map(doRecord)
         setBanco(doBanco)
         setLinhas(doBanco)
+        setSituacao(record.status)
         setAdicionarTipo(null)
         setEditandoKey(null)
       } catch (erro) {
@@ -539,6 +549,7 @@ export default function ContrachequeMensal({
 
   // ——— Salvamento (plano de sincronização) ————————————————————————————————
   const salvar = async () => {
+    if (situacao !== 'rascunho' || mudandoSituacao || salvando) return
     // C4-D2b3: snapshot salarial validado ANTES de qualquer gravação —
     // proporcional incompleto (dias vazios/fora de 1..31, sem valor) não salva
     // e mostra a orientação existente.
@@ -579,6 +590,10 @@ export default function ContrachequeMensal({
     try {
       // Grava modalidade/dias/divisor + valor aplicado (salario_base) — o
       // proporcional SUBSTITUI o salário-base deste contracheque, nunca soma.
+      const atual = await buscarContracheque(colaboradorId, mes, ano)
+      if (!atual || atual.id !== contrachequeId || atual.status !== 'rascunho') {
+        throw new Error('A situação do contracheque mudou. Reabra a competência antes de editar.')
+      }
       await salvarSnapshotSalario(contrachequeId, entradaSalario)
       const plano = planejarSyncLancamentos(linhas.map(paraEntrada), banco.map(paraEntrada))
       for (const l of plano.excluir) {
@@ -625,6 +640,7 @@ export default function ContrachequeMensal({
       })
       onLancamentosAlterados()
     } catch (erro) {
+      setSituacao(null)
       toast({
         title: 'Erro ao salvar o rascunho',
         description: getErrorMessage(erro),
@@ -632,6 +648,62 @@ export default function ContrachequeMensal({
       })
     } finally {
       setSalvando(false)
+    }
+  }
+
+  const alterarSituacao = async (destino: ContrachequeRecord['status']) => {
+    if (!contrachequeId || !situacao || salvando || mudandoSituacao || destino === situacao) return
+    if (
+      haAlteracoesNaoSalvas ||
+      editandoKey !== null ||
+      adicionarTipo !== null ||
+      dialogCopiarAberto ||
+      copiarCarregando
+    ) {
+      toast({
+        title: 'Conclua ou descarte as alterações antes de mudar a situação.',
+        variant: 'destructive',
+      })
+      return
+    }
+    if (
+      destino !== 'rascunho' &&
+      !(situacao === 'pago' && destino === 'fechado') &&
+      (motivoBloqueioProporcional ||
+        baseEfetivaCentavos == null ||
+        baseEfetivaCentavos <= 0 ||
+        baseEfetivaCentavos !== snapshot?.valorAplicadoCentavos)
+    ) {
+      toast({
+        title: 'Confira e salve o salário antes de confirmar a competência.',
+        variant: 'destructive',
+      })
+      return
+    }
+    const mensagem =
+      destino === 'pago'
+        ? 'Confirmar que a remuneração desta competência foi efetivamente paga? Nenhum pagamento será efetuado pelo sistema.'
+        : destino === 'fechado'
+          ? situacao === 'pago'
+            ? 'Desfazer a confirmação de pagamento e manter o contracheque conferido?'
+            : 'Confirmar que todos os valores desta competência estão conferidos, inclusive a ausência de comissões quando aplicável?'
+          : 'Reabrir o contracheque para edição? A confirmação anterior será retirada.'
+    if (!window.confirm(mensagem)) return
+    setMudandoSituacao(true)
+    try {
+      await atualizarSituacaoContracheque(contrachequeId, situacao, destino)
+      setSituacao(destino)
+      onLancamentosAlterados()
+      toast({ title: 'Situação do contracheque atualizada.' })
+    } catch (erro) {
+      setSituacao(null)
+      toast({
+        title: 'Não foi possível atualizar a situação. Reabra a competência.',
+        description: getErrorMessage(erro),
+        variant: 'destructive',
+      })
+    } finally {
+      setMudandoSituacao(false)
     }
   }
 
@@ -702,7 +774,7 @@ export default function ContrachequeMensal({
       // migration 0118), carregado pela aba. Sem cadastro → null → "—".
       admissao: admissao ?? null,
       demonstrativo: calculo,
-      // C4-F2c: a impressão usa a ordem GRAVADA no banco (estado `banco`,
+      // C4-F2c: a impressão uses a ordem GRAVADA no banco (estado `banco`,
       // restaurado no "Descartar") — NUNCA uma reorganização em tela ainda
       // não salva (a regra de bloqueio acima já recusa alterações pendentes).
       // Sem ordem (registro antigo pré-0122) = sequência original, sem backfill.
@@ -783,6 +855,77 @@ export default function ContrachequeMensal({
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2 text-sm">
+        <span className="flex items-center gap-2 font-medium">
+          {situacao === 'pago' ? (
+            <CircleCheck className="h-4 w-4 text-emerald-600" aria-hidden />
+          ) : situacao === 'fechado' ? (
+            <ClipboardCheck className="h-4 w-4 text-[#C9922A]" aria-hidden />
+          ) : (
+            <FilePenLine className="h-4 w-4 text-muted-foreground" aria-hidden />
+          )}
+          {situacao === 'pago'
+            ? 'Pago'
+            : situacao === 'fechado'
+              ? 'Conferido — aguardando pagamento'
+              : situacao === 'rascunho'
+                ? 'Rascunho'
+                : 'Situação indisponível — reabra a competência'}
+        </span>
+        <div className="flex flex-wrap gap-2">
+          {situacao === 'rascunho' && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={
+                salvando ||
+                mudandoSituacao ||
+                haAlteracoesNaoSalvas ||
+                editandoKey !== null ||
+                adicionarTipo !== null
+              }
+              onClick={() => void alterarSituacao('fechado')}
+            >
+              <ClipboardCheck className="h-4 w-4 mr-1" aria-hidden /> Conferir
+            </Button>
+          )}
+          {situacao === 'fechado' && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={mudandoSituacao}
+              onClick={() => void alterarSituacao('pago')}
+            >
+              <CircleCheck className="h-4 w-4 mr-1 text-emerald-600" aria-hidden /> Confirmar
+              pagamento
+            </Button>
+          )}
+          {situacao === 'pago' && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={mudandoSituacao}
+              onClick={() => void alterarSituacao('fechado')}
+            >
+              Desfazer confirmação de pagamento
+            </Button>
+          )}
+          {situacao === 'fechado' && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={mudandoSituacao}
+              onClick={() => void alterarSituacao('rascunho')}
+            >
+              Reabrir para edição
+            </Button>
+          )}
+        </div>
+      </div>
       {haAlteracoesNaoSalvas && !salvando && (
         <div
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-900 dark:bg-amber-950"
@@ -820,72 +963,76 @@ export default function ContrachequeMensal({
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
-          {/* C4-E2b: ajuste manual do salário de referência (checkbox "Utilizar
+          <fieldset
+            disabled={situacao !== 'rascunho' || salvando || mudandoSituacao}
+            className="min-w-0 space-y-6"
+          >
+            {/* C4-E2b: ajuste manual do salário de referência (checkbox "Utilizar
               salário diferente" + campo mascarado + voltar ao cadastro) —
               componente dedicado, persistido pelo fluxo existente. */}
-          <ControleSalarioReferencia
-            usarDiferente={usarReferenciaManual}
-            textoReferencia={referenciaManualTexto}
-            salarioVigenteCentavos={salarioVigenteCentavos}
-            referenciaGravadaCentavos={snapshot?.referenciaManualCentavos ?? null}
-            onUsarDiferenteChange={setUsarReferenciaManual}
-            onTextoChange={setReferenciaManualTexto}
-            onVoltarAoCadastro={() => {
-              setUsarReferenciaManual(false)
-              setReferenciaManualTexto('')
-            }}
-          />
+            <ControleSalarioReferencia
+              usarDiferente={usarReferenciaManual}
+              textoReferencia={referenciaManualTexto}
+              salarioVigenteCentavos={salarioVigenteCentavos}
+              referenciaGravadaCentavos={snapshot?.referenciaManualCentavos ?? null}
+              onUsarDiferenteChange={setUsarReferenciaManual}
+              onTextoChange={setReferenciaManualTexto}
+              onVoltarAoCadastro={() => {
+                setUsarReferenciaManual(false)
+                setReferenciaManualTexto('')
+              }}
+            />
 
-          {/* C4-D2a: escolha integral × proporcional + cálculo pelo motor */}
-          <ControleSalarioProporcional
-            modo={modoSalario}
-            dias={diasTexto}
-            usarReferenciaManual={usarReferenciaManual}
-            baseProporcionalCentavos={baseProporcionalCentavos}
-            onModoChange={setModoSalario}
-            onDiasChange={setDiasTexto}
-          />
+            {/* C4-D2a: escolha integral × proporcional + cálculo pelo motor */}
+            <ControleSalarioProporcional
+              modo={modoSalario}
+              dias={diasTexto}
+              usarReferenciaManual={usarReferenciaManual}
+              baseProporcionalCentavos={baseProporcionalCentavos}
+              onModoChange={setModoSalario}
+              onDiasChange={setDiasTexto}
+            />
 
-          {/* Vencimentos */}
-          <SecaoLancamentos
-            titulo="Vencimentos"
-            tipo="vencimento"
-            linhas={linhas}
-            naturezas={NATUREZAS_VENCIMENTO}
-            salarioBaseCentavos={calculo.salarioBaseCentavos}
-            salarioBaseNota={notaSalarioBase}
-            editandoKey={editandoKey}
-            onAdicionar={() => setAdicionarTipo('vencimento')}
-            onEditar={setEditandoKey}
-            onExcluir={excluir}
-            onMover={mover}
-            onSalvarEdicao={salvarEdicao}
-            onCancelarEdicao={() => setEditandoKey(null)}
-            adicionarAberto={adicionarTipo === 'vencimento'}
-            onFecharAdicao={() => setAdicionarTipo(null)}
-            onAdicionarConfirmado={adicionar}
-          />
+            {/* Vencimentos */}
+            <SecaoLancamentos
+              titulo="Vencimentos"
+              tipo="vencimento"
+              linhas={linhas}
+              naturezas={NATUREZAS_VENCIMENTO}
+              salarioBaseCentavos={calculo.salarioBaseCentavos}
+              salarioBaseNota={notaSalarioBase}
+              editandoKey={editandoKey}
+              onAdicionar={() => setAdicionarTipo('vencimento')}
+              onEditar={setEditandoKey}
+              onExcluir={excluir}
+              onMover={mover}
+              onSalvarEdicao={salvarEdicao}
+              onCancelarEdicao={() => setEditandoKey(null)}
+              adicionarAberto={adicionarTipo === 'vencimento'}
+              onFecharAdicao={() => setAdicionarTipo(null)}
+              onAdicionarConfirmado={adicionar}
+            />
 
-          {/* Descontos */}
-          <SecaoLancamentos
-            titulo="Descontos"
-            tipo="desconto"
-            linhas={linhas}
-            naturezas={NATUREZAS_DESCONTO}
-            salarioBaseCentavos={null}
-            salarioBaseNota=""
-            editandoKey={editandoKey}
-            onAdicionar={() => setAdicionarTipo('desconto')}
-            onEditar={setEditandoKey}
-            onExcluir={excluir}
-            onMover={mover}
-            onSalvarEdicao={salvarEdicao}
-            onCancelarEdicao={() => setEditandoKey(null)}
-            adicionarAberto={adicionarTipo === 'desconto'}
-            onFecharAdicao={() => setAdicionarTipo(null)}
-            onAdicionarConfirmado={adicionar}
-          />
-
+            {/* Descontos */}
+            <SecaoLancamentos
+              titulo="Descontos"
+              tipo="desconto"
+              linhas={linhas}
+              naturezas={NATUREZAS_DESCONTO}
+              salarioBaseCentavos={null}
+              salarioBaseNota=""
+              editandoKey={editandoKey}
+              onAdicionar={() => setAdicionarTipo('desconto')}
+              onEditar={setEditandoKey}
+              onExcluir={excluir}
+              onMover={mover}
+              onSalvarEdicao={salvarEdicao}
+              onCancelarEdicao={() => setEditandoKey(null)}
+              adicionarAberto={adicionarTipo === 'desconto'}
+              onFecharAdicao={() => setAdicionarTipo(null)}
+              onAdicionarConfirmado={adicionar}
+            />
+          </fieldset>
           {/* Totais */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <TotalBox
@@ -908,7 +1055,10 @@ export default function ContrachequeMensal({
           )}
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={salvar} disabled={salvando}>
+            <Button
+              onClick={salvar}
+              disabled={salvando || mudandoSituacao || situacao !== 'rascunho'}
+            >
               {salvando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
               Salvar rascunho
             </Button>
@@ -916,7 +1066,13 @@ export default function ContrachequeMensal({
               type="button"
               variant="outline"
               onClick={abrirCopiar}
-              disabled={salvando || editandoKey !== null || adicionarTipo !== null}
+              disabled={
+                salvando ||
+                mudandoSituacao ||
+                situacao !== 'rascunho' ||
+                editandoKey !== null ||
+                adicionarTipo !== null
+              }
               aria-label="Copiar lançamentos do mês anterior"
             >
               <Copy className="h-4 w-4" aria-hidden />
@@ -926,7 +1082,13 @@ export default function ContrachequeMensal({
               type="button"
               variant="outline"
               onClick={imprimir}
-              disabled={salvando || editandoKey !== null || adicionarTipo !== null}
+              disabled={
+                salvando ||
+                mudandoSituacao ||
+                !situacao ||
+                editandoKey !== null ||
+                adicionarTipo !== null
+              }
               aria-label="Imprimir / Salvar PDF"
             >
               <Printer className="h-4 w-4" aria-hidden />

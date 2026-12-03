@@ -22,7 +22,8 @@
  *    natureza_tipo = 'vencimento' e natureza começando (normalizada, sem
  *    acento/caixa) por 'comissao' (Comissão, Comissão informada manualmente) ou
  *    'dsr' (DSR sobre comissões). O campo origem NÃO é usado para filtrar.
- *  - O STATUS (rascunho/fechado/pago) NÃO classifica e NÃO exclui registro.
+ *  - Status fechado/pago com salário válido gravado confirma zero quando não há lançamentos.
+ *    Rascunhos sem lançamentos permanecem vazios. Grade existente mantém precedência.
  *  - Snapshots (comissao_ativa / comissao_total / dsr_total) são só
  *    INFORMATIVOS: comissao_ativa=false gera apenas a nota "fonte: grade";
  *    comissao_ativa=true divergente gera aviso informativo; NUNCA somam nem
@@ -61,7 +62,7 @@ export interface LancamentoEntrada {
 export interface ContrachequeEntrada {
   competencia_mes: number
   competencia_ano: number
-  /** NÃO classifica e NÃO exclui — aceito apenas para transparência. */
+  /** Fechado/pago confirma competência sem lançamentos quando o salário gravado é válido. */
   status?: string | null
   /** Snapshot informativo (nunca soma nem substitui a grade). */
   comissao_ativa?: boolean | null
@@ -343,6 +344,14 @@ export function classificarCompetencias(entrada: EntradaClassificacao): Resultad
       } else if (temVariaveis) {
         classificacao = 'preenchida_com_variaveis'
       } else if (temLancamentos) {
+        classificacao = 'preenchida_sem_variaveis'
+      } else if (
+        (registro.snapshot.status === 'fechado' || registro.snapshot.status === 'pago') &&
+        typeof registro.snapshot.salario_base === 'number' &&
+        Number.isFinite(registro.snapshot.salario_base) &&
+        registro.snapshot.salario_base > 0 &&
+        registro.snapshot.salario_nao_cadastrado !== true
+      ) {
         classificacao = 'preenchida_sem_variaveis'
       } else if (
         (registro.snapshot.salario_base != null &&

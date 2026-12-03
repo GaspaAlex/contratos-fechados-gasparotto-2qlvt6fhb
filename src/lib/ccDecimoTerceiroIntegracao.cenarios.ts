@@ -22,7 +22,7 @@
  *   B2A1-B   Kaique set: registro sem lançamentos → vazia, sem valor, sem
  *            alerta de snapshot (registro nem tem snapshot ativo)
  *   B2A1-C   Beatriz: extração dos totais (2.385,00/544,33) + jun/jul = anterior_admissao
- *   B2A1-D   Nayara: nov preenchida; jan–ago anterior_admissao; set/out ausente
+ *   B2A1-D   Nayara: nov preenchida; jan–ago anterior_admissao; set/out ausentes
  *   B2A1-E   lançamentos de outras naturezas, sem comissão/DSR →
  *            preenchida_sem_variaveis (não soma)
  *   B2A1-F   registro vazio com salário definido (vigência) → vazia (não
@@ -487,5 +487,39 @@ export function runCenariosDecimoTerceiroIntegracao(): ResultadoCenario[] {
     )
   }
 
+  // Confirmação explícita de folha contendo somente salário (sem inferir pagamento).
+  for (const status of ['fechado', 'pago', 'rascunho'] as const) {
+    const c = cls({
+      ano: 2026,
+      admissaoYmd: '2026-06-15',
+      dataReferenciaYmd: REF_DEZ,
+      contracheques: [cc(9, [], { status, salario_base: 2350, salario_nao_cadastrado: false })],
+    })
+    const set = porMes(c, 9)
+    const confirmado = status !== 'rascunho'
+    push(
+      `B2A1-P-${status} somente salário gravado`,
+      `classificacao=${set.classificacao} pendencia=${set.pendenciaExigivel}`,
+      set.classificacao === (confirmado ? 'preenchida_sem_variaveis' : 'vazia') &&
+        set.pendenciaExigivel === !confirmado &&
+        set.comissao === 0 &&
+        set.dsr === 0,
+    )
+  }
+  {
+    const c = cls({
+      ano: 2026,
+      dataReferenciaYmd: REF_DEZ,
+      contracheques: [
+        cc(9, [], { status: 'fechado', salario_base: 2350, salario_nao_cadastrado: true }),
+      ],
+    })
+    const set = porMes(c, 9)
+    push(
+      'B2A1-Q confirmação não substitui salário válido',
+      `classificacao=${set.classificacao}`,
+      set.classificacao === 'vazia' && set.pendenciaExigivel,
+    )
+  }
   return out
 }

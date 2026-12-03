@@ -89,12 +89,14 @@ function Campo({
   valor,
   onChange,
   inteiro = false,
+  placeholder,
 }: {
   id: string
   titulo: string
   valor: string
   onChange: (s: string) => void
   inteiro?: boolean
+  placeholder?: string
 }) {
   const invalido = valor.trim() !== '' && (inteiro ? lerInteiro(valor) : lerMoeda(valor)) === null
   return (
@@ -105,7 +107,7 @@ function Campo({
         value={valor}
         onChange={(e) => onChange(e.target.value)}
         inputMode={inteiro ? 'numeric' : 'decimal'}
-        placeholder={inteiro ? '0' : '0,00'}
+        placeholder={placeholder ?? (inteiro ? '0' : '0,00')}
         aria-invalid={invalido}
         aria-describedby={invalido ? `${id}-erro` : undefined}
       />
@@ -552,10 +554,21 @@ function Simulacao({
           </CardHeader>
           <CardContent className="space-y-3">
             <Estado completo={!!s?.matematicamenteCompleto && !adInvalido} projetado={proj} />
-            <Linha titulo="Parte fixa" valor={moeda(sm?.rubricas.fixaCentavos)} />
-            <Linha titulo="Reflexo das comissões" valor={moeda(sm?.rubricas.comissaoCentavos)} />
-            <Linha titulo="Reflexo do DSR" valor={moeda(sm?.rubricas.dsrCentavos)} />
-            <Linha titulo="13º bruto" valor={moeda(s?.brutoCentavos)} destaque />
+            {/* B2b: grupos da segunda parcela — apuração integral × saldo. */}
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Apuração integral do 13º salário
+            </p>
+            <Linha titulo="Parte fixa integral" valor={moeda(sm?.rubricas.fixaCentavos)} />
+            <Linha
+              titulo="Reflexo integral das comissões"
+              valor={moeda(sm?.rubricas.comissaoCentavos)}
+            />
+            <Linha titulo="Reflexo integral do DSR" valor={moeda(sm?.rubricas.dsrCentavos)} />
+            <Linha titulo="13º salário bruto integral" valor={moeda(s?.brutoCentavos)} destaque />
+            <div className="border-t" role="presentation" />
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Apuração do saldo da segunda parcela
+            </p>
             <Linha titulo="INSS" valor={moeda(s?.inssCentavos)} />
             <Linha titulo="IRRF" valor={moeda(s?.irrfCentavos)} />
             <Linha
@@ -567,13 +580,14 @@ function Simulacao({
               titulo="Total de adiantamentos simulados (R$)"
               valor={adiantamento}
               onChange={setAdiantamento}
+              placeholder="Informe o valor"
             />
             <p className="text-xs text-muted-foreground">
               Valor utilizado apenas para simulação. Não representa pagamento registrado. Informe
               zero expressamente se desejar simular sem adiantamentos.
             </p>
             <Linha
-              titulo="Saldo líquido simulado"
+              titulo="Saldo líquido da segunda parcela — simulação"
               valor={adInvalido ? '—' : moeda(s?.saldoLiquidoSimuladoCentavos)}
               destaque
               className={tom(adInvalido ? null : s?.saldoLiquidoSimuladoCentavos)}
