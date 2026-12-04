@@ -13,10 +13,12 @@
  */
 import pb from '@/lib/pocketbase/client'
 
-/** Registro de cc_salarios no formato devolvido pelo SDK. */
+/** Vigência normalizada para os consumidores existentes: funcionario contém
+ * o ID financeiro original (funcionarios OU cc_colaboradores), não o vínculo. */
 export interface SalarioRecord {
   id: string
   funcionario: string
+  origem?: 'funcionario' | 'colaborador'
   valor: number
   vigencia_inicio: string
   vigencia_fim: string
@@ -38,32 +40,97 @@ export interface FuncionarioCC {
   user_id?: string
 }
 
-/** Lista todas as vigências salariais, com o funcionário expandido. */
+/** Formato real do banco. Exatamente uma das duas relations é preenchida. */
+type SalarioPersistido = Omit<SalarioRecord, 'origem' | 'funcionario'> & {
+  funcionario?: string
+  colaborador?: string
+}
+
+function normalizarSalario(r: SalarioPersistido): SalarioRecord {
+  const f = r.funcionario || ''
+  const c = r.colaborador || ''
+  if (Boolean(f) === Boolean(c) || !/^[a-zA-Z0-9]+$/.test(f || c)) {
+    throw new Error('Histórico salarial com identidade ausente ou ambígua. Confira o cadastro.')
+  }
+  return { ...r, funcionario: f || c, origem: f ? 'funcionario' : 'colaborador' }
+}
+
+/** Lista todas as vigências, preservando o contrato de leitura dos motores. */
 export async function getSalarios(): Promise<SalarioRecord[]> {
-  return await pb.collection('cc_salarios').getFullList<SalarioRecord>({
-    sort: 'funcionario,vigencia_inicio',
+  const registros = await pb.collection('cc_salarios').getFullList<SalarioPersistido>({
+    sort: 'funcionario,colaborador,vigencia_inicio',
     expand: 'funcionario',
+  })
+  const origens = new Map<string, string>()
+  return registros.map((r) => {
+    const s = normalizarSalario(r)
+    const origem = s.origem!
+    if (origens.has(s.funcionario) && origens.get(s.funcionario) !== origem) {
+      throw new Error('Identidade salarial duplicada entre as coleções. Confira o cadastro.')
+    }
+    origens.set(s.funcionario, origem)
+    return s
   })
 }
 
-/** Cria uma vigência salarial (o hook server-side valida sobreposição). */
+/** Envia a relation correta; nunca cria funcionário no Cartão de Ponto. */
 export async function criarSalario(input: {
-  funcionario: string
+  funcionario?: string
+  colaborador?: string
   valor: number
   vigencia_inicio: string
   vigencia_fim?: string
 }): Promise<SalarioRecord> {
-  return await pb.collection('cc_salarios').create<SalarioRecord>({
-    funcionario: input.funcionario,
+  const f = input.funcionario || ''
+  const c = input.colaborador || ''
+  if (Boolean(f) === Boolean(c) || !/^[a-zA-Z0-9]+$/.test(f || c)) {
+    throw new Error('Selecione exatamente um participante válido.')
+  }
+  if (!Number.isFinite(input.valor) || input.valor <= 0) {
+    throw new Error('Informe um salário maior que zero.')
+  }
+  const registro = await pb.collection('cc_salarios').create<SalarioPersistido>({
+    funcionario: f,
+    colaborador: c,
     valor: input.valor,
     vigencia_inicio: input.vigencia_inicio,
     vigencia_fim: input.vigencia_fim || '',
   })
+  return normalizarSalario(registro)
 }
 
 /** Encerra (ou adianta o fim de) uma vigência — histórico não é reescrito. */
 export async function encerrarSalario(id: string, vigencia_fim: string): Promise<SalarioRecord> {
-  return await pb.collection('cc_salarios').update<SalarioRecord>(id, { vigencia_fim })
+  return normalizarSalario(
+    await pb.collection('cc_salarios').update<SalarioPersistido>(id, { vigencia_fim }),
+  )
+}
+
+/** Mensagens do servidor e de campos, sem inventar a causa quando genérica. */
+export function mensagemErroSalario(erro: unknown): string {
+  const e = erro as {
+    status?: number
+    response?: { message?: string; data?: Record<string, { message?: string }> }
+    message?: string
+  } | null
+  if (e?.status === 401 || e?.status === 403) return 'Acesso não autorizado ao cadastro salarial.'
+  const dados = e?.response?.data
+  const rotulos: Record<string, string> = {
+    funcionario: 'Funcionário',
+    colaborador: 'Colaborador',
+    valor: 'Salário',
+    vigencia_inicio: 'Início',
+    vigencia_fim: 'Fim',
+  }
+  const detalhes =
+    dados &&
+    Object.entries(dados).flatMap(([campo, v]) =>
+      v?.message ? [`${rotulos[campo] || campo}: ${v.message}`] : [],
+    )
+  if (detalhes?.length) return detalhes.join(' · ')
+  const msg = e?.response?.message || e?.message || ''
+  if (msg && !/^Failed to (create|update|delete) record\.?$/i.test(msg)) return msg
+  return 'O servidor não confirmou a gravação. Atualize os dados e confira o histórico salarial antes de tentar novamente.'
 }
 
 /** Remove uma vigência salarial inteira (nunca é feito automaticamente). */

@@ -43,7 +43,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { salarioVigenteNaCompetencia } from '@/lib/ccContracheque'
+import {
+  salarioVigenteNaCompetencia,
+  mascaraCentavos,
+  mascaraParaCentavos,
+  deCentavos,
+} from '@/lib/ccContracheque'
 import { buscarContracheque } from '@/services/ccContracheques'
 import {
   Dialog,
@@ -65,7 +70,7 @@ import {
   formatarSalario,
   getSalarios,
   vigenciaEmVigor,
-  type FuncionarioCC,
+  mensagemErroSalario,
   type SalarioRecord,
 } from '@/services/ccSalarios'
 import {
@@ -206,7 +211,7 @@ export default function Contracheques() {
   }, [])
 
   // Formulário de cadastro de vigência
-  const [dialogFuncionario, setDialogFuncionario] = useState<FuncionarioCC | null>(null)
+  const [dialogFuncionario, setDialogFuncionario] = useState<ParticipanteResolvido | null>(null)
   const [valor, setValor] = useState('')
   const [inicio, setInicio] = useState('')
   const [fim, setFim] = useState('')
@@ -249,7 +254,7 @@ export default function Contracheques() {
     return mapa
   }, [salarios])
 
-  const iniciarCadastro = (f: FuncionarioCC) => {
+  const iniciarCadastro = (f: ParticipanteResolvido) => {
     setDialogFuncionario(f)
     setValor('')
     setInicio(HOJE_YMD())
@@ -257,9 +262,9 @@ export default function Contracheques() {
   }
 
   const salvarVigencia = async () => {
-    if (!dialogFuncionario) return
-    const valorNum = Number(valor.replace(/\./g, '').replace(',', '.'))
-    if (!valor || isNaN(valorNum) || valorNum <= 0) {
+    if (!dialogFuncionario || salvando) return
+    const centavos = mascaraParaCentavos(valor)
+    if (centavos === null || centavos <= 0) {
       toast({
         title: 'Valor inválido',
         description: 'Informe o valor do salário (maior que zero).',
@@ -275,11 +280,22 @@ export default function Contracheques() {
       })
       return
     }
+    const f = dialogFuncionario.funcionarioId
+    const c = dialogFuncionario.colaboradorId
+    if (Boolean(f) === Boolean(c)) {
+      toast({
+        title: 'Participante inválido',
+        description: 'Confira a identidade no cadastro.',
+        variant: 'destructive',
+      })
+      return
+    }
+    const identidade = f ? { funcionario: f } : { colaborador: c! }
     setSalvando(true)
     try {
       await criarSalario({
-        funcionario: dialogFuncionario.id,
-        valor: valorNum,
+        ...identidade,
+        valor: deCentavos(centavos),
         vigencia_inicio: inicio,
         vigencia_fim: fim || undefined,
       })
@@ -290,7 +306,7 @@ export default function Contracheques() {
       setDialogFuncionario(null)
       await carregar()
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Falha ao cadastrar o salário.'
+      const msg = mensagemErroSalario(e)
       toast({ title: 'Não foi possível cadastrar', description: msg, variant: 'destructive' })
     } finally {
       setSalvando(false)
@@ -326,7 +342,7 @@ export default function Contracheques() {
       setEncerrando(null)
       await carregar()
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Falha ao encerrar a vigência.'
+      const msg = mensagemErroSalario(e)
       toast({ title: 'Não foi possível encerrar', description: msg, variant: 'destructive' })
     } finally {
       setSalvando(false)
@@ -501,7 +517,7 @@ export default function Contracheques() {
                         size="sm"
                         variant="outline"
                         className="w-full"
-                        onClick={() => iniciarCadastro({ id: funcId, nome: f.nome, ativo: true })}
+                        onClick={() => iniciarCadastro(f)}
                       >
                         <Plus className="h-4 w-4 mr-1" aria-hidden /> Cadastrar salário
                       </Button>
@@ -659,10 +675,11 @@ export default function Contracheques() {
               <Label htmlFor="cc-valor">Valor do salário (R$)</Label>
               <Input
                 id="cc-valor"
-                inputMode="decimal"
-                placeholder="0,00"
+                inputMode="numeric"
+                placeholder="R$ 0,00"
                 value={valor}
-                onChange={(e) => setValor(e.target.value)}
+                disabled={salvando}
+                onChange={(e) => setValor(mascaraCentavos(e.target.value))}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">

@@ -1,6 +1,6 @@
 // BUILD C1 — PROTEÇÃO DE VIGÊNCIAS SALARIAIS (cc_salarios)
 // ========================================================================
-// Nenhum funcionário pode ter DUAS vigências salariais que se sobreponham.
+// Nenhuma identidade (funcionário ou colaborador próprio) pode ter DUAS vigências sobrepostas.
 // A validação roda NO BACKEND, na gravação (criação E atualização):
 //   onRecordCreateExecute / onRecordUpdateExecute disparam DENTRO da
 //   transação do save — lançar aqui reverte a operação inteira (atomicidade
@@ -21,8 +21,6 @@
 // callback (mesma convenção dos demais hooks do projeto).
 
 onRecordCreateExecute(function (e) {
-  e.next()
-
   function dataYMD(valor) {
     if (!valor) return ''
     return String(valor).slice(0, 10).replace(/T.*$/, '')
@@ -68,27 +66,26 @@ onRecordCreateExecute(function (e) {
     }
 
     var funcionarioId = record.getString('funcionario')
-    if (!funcionarioId) {
-      throw new BadRequestError('Vigência salarial exige um funcionário vinculado.')
+    var colaboradorId = record.getString('colaborador')
+    if (!!funcionarioId === !!colaboradorId) {
+      throw new BadRequestError('Escolha exatamente um funcionário ou colaborador do módulo.')
     }
-    var nomeFuncionario = 'funcionário'
-    try {
-      var funcionario = e.app.findRecordById('funcionarios', funcionarioId)
-      if (funcionario && funcionario.getString('nome')) {
-        nomeFuncionario = funcionario.getString('nome')
-      }
-    } catch (errNome) {
-      // relation inválida — a validação obrigatória do PocketBase recusará
+    var alvoId = funcionarioId || colaboradorId
+    var campoAlvo = funcionarioId ? 'funcionario' : 'colaborador'
+    var colecaoAlvo = funcionarioId ? 'funcionarios' : 'cc_colaboradores'
+    if (!/^[a-zA-Z0-9]+$/.test(alvoId)) {
+      throw new BadRequestError('Identidade salarial inválida.')
     }
-
-    // Sobreposição com QUALQUER outra vigência do mesmo funcionário (datas
-    // inclusivas; vigência sem fim conta como aberta até 9999-12-31).
+    var alvo = e.app.findRecordById(colecaoAlvo, alvoId)
+    var nomeFuncionario = alvo.getString('nome') || 'colaborador'
+    // O filtro usa somente o campo correspondente à origem da identidade.
     var vigencias = e.app.findRecordsByFilter(
       'cc_salarios',
-      "funcionario = '" + funcionarioId + "' && id != '" + record.id + "'",
+      campoAlvo + ' = {:alvo} && id != {:registro}',
       'vigencia_inicio',
       0,
       0,
+      { alvo: alvoId, registro: record.id },
     )
     var fimA = fim === '' ? '9999-12-31' : fim
     for (var i = 0; i < vigencias.length; i++) {
@@ -114,11 +111,10 @@ onRecordCreateExecute(function (e) {
         (err && err.message ? err.message : err),
     )
   }
+  e.next()
 }, 'cc_salarios')
 
 onRecordUpdateExecute(function (e) {
-  e.next()
-
   function dataYMD(valor) {
     if (!valor) return ''
     return String(valor).slice(0, 10).replace(/T.*$/, '')
@@ -165,10 +161,11 @@ onRecordUpdateExecute(function (e) {
       var fimOriginal = dataYMD(original.getString('vigencia_fim'))
       var mudouInicio = inicio !== inicioOriginal
       var mudouValor =
-        Number(record.getNumber('valor') || 0) !== Number(original.getNumber('valor') || 0)
+        Number(record.getFloat('valor') || 0) !== Number(original.getFloat('valor') || 0)
       var mudouFuncionario =
         '' + (record.getString('funcionario') || '') !==
-        '' + (original.getString('funcionario') || '')
+          '' + (original.getString('funcionario') || '') ||
+        record.getString('colaborador') !== original.getString('colaborador')
       var fimAvancou = fim !== fimOriginal && (fimOriginal === '' || fim > fimOriginal)
       if (mudouInicio || mudouValor || mudouFuncionario || !fimAvancou) {
         throw new BadRequestError(
@@ -180,25 +177,26 @@ onRecordUpdateExecute(function (e) {
     }
 
     var funcionarioId = record.getString('funcionario')
-    if (!funcionarioId) {
-      throw new BadRequestError('Vigência salarial exige um funcionário vinculado.')
+    var colaboradorId = record.getString('colaborador')
+    if (!!funcionarioId === !!colaboradorId) {
+      throw new BadRequestError('Escolha exatamente um funcionário ou colaborador do módulo.')
     }
-    var nomeFuncionario = 'funcionário'
-    try {
-      var funcionario2 = e.app.findRecordById('funcionarios', funcionarioId)
-      if (funcionario2 && funcionario2.getString('nome')) {
-        nomeFuncionario = funcionario2.getString('nome')
-      }
-    } catch (errNome2) {
-      // relation inválida — a validação obrigatória do PocketBase recusará
+    var alvoId = funcionarioId || colaboradorId
+    var campoAlvo = funcionarioId ? 'funcionario' : 'colaborador'
+    var colecaoAlvo = funcionarioId ? 'funcionarios' : 'cc_colaboradores'
+    if (!/^[a-zA-Z0-9]+$/.test(alvoId)) {
+      throw new BadRequestError('Identidade salarial inválida.')
     }
-
+    var alvo = e.app.findRecordById(colecaoAlvo, alvoId)
+    var nomeFuncionario = alvo.getString('nome') || 'colaborador'
+    // O filtro usa somente o campo correspondente à origem da identidade.
     var vigencias = e.app.findRecordsByFilter(
       'cc_salarios',
-      "funcionario = '" + funcionarioId + "' && id != '" + record.id + "'",
+      campoAlvo + ' = {:alvo} && id != {:registro}',
       'vigencia_inicio',
       0,
       0,
+      { alvo: alvoId, registro: record.id },
     )
     var fimA = fim === '' ? '9999-12-31' : fim
     for (var j = 0; j < vigencias.length; j++) {
@@ -224,4 +222,5 @@ onRecordUpdateExecute(function (e) {
         (err && err.message ? err.message : err),
     )
   }
+  e.next()
 }, 'cc_salarios')
