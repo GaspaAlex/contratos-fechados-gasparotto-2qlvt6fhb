@@ -1,5 +1,7 @@
 /** B2c.3B.2 — administração explícita, rascunho local e histórico somente leitura. */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useToast } from '@/hooks/use-toast'
+import { ConfirmacaoContracheques, useConfirmacaoContracheques } from './ConfirmacaoContracheques'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -253,7 +255,12 @@ export default function EditorTributos13o({
       ativo.current = false
     }
   }, [])
+  const { toast } = useToast()
   const ultima = h?.[h.length - 1]
+  const dialogo = useConfirmacaoContracheques<'gravar' | 'recarregar'>(
+    JSON.stringify([h, rascunho, editor, motivo, erros, previa, conferido, bloqueado]),
+    ocupado,
+  )
   const limparPrevia = () => {
     setPrevia(false)
     setConferido(false)
@@ -307,7 +314,7 @@ export default function EditorTributos13o({
     setPrevia(!e.length)
     setConferido(false)
   }
-  async function gravar() {
+  async function gravar(aceite = false) {
     if (trava.current || !h || !ultima || !previa || !conferido || editor || bloqueado) return
     const e = conferirRascunho13o(h, rascunho, motivo)
     if (e.length) {
@@ -315,12 +322,14 @@ export default function EditorTributos13o({
       setPrevia(false)
       return
     }
-    if (
-      !window.confirm(
-        'Registrar esta edição completa no banco compartilhado com produção? As edições anteriores serão preservadas.',
-      )
-    )
+    if (!aceite) {
+      dialogo.solicitar('gravar', {
+        titulo: 'Registrar edição do catálogo',
+        descricao:
+          'Registrar esta edição completa no banco compartilhado com produção? As edições anteriores serão preservadas.',
+      })
       return
+    }
     trava.current = true
     setOcupado(true)
     setMensagem('')
@@ -329,15 +338,23 @@ export default function EditorTributos13o({
       await registrarRevisaoCatalogo13o(ultima.id, motivo.trim(), rascunho)
       atualizar()
       if (ativo.current)
-        window.alert('Edição registrada. O catálogo e os cálculos serão atualizados.')
+        toast({
+          title: 'Edição registrada',
+          description: 'O catálogo e os cálculos serão atualizados.',
+        })
     } catch (e) {
       atualizar()
-      if (ativo.current)
-        window.alert(
-          'Não foi possível confirmar a gravação. ' +
-            erroTexto(e) +
-            ' O catálogo será recarregado. Consulte o histórico antes de tentar novamente.',
-        )
+      if (ativo.current) {
+        const descricao =
+          erroTexto(e) +
+          ' O catálogo será recarregado. Consulte o histórico antes de tentar novamente.'
+        setMensagem('Não foi possível confirmar a gravação. ' + descricao)
+        toast({
+          title: 'Não foi possível confirmar a gravação',
+          description: descricao,
+          variant: 'destructive',
+        })
+      }
     } finally {
       trava.current = false
       if (ativo.current) {
@@ -349,6 +366,15 @@ export default function EditorTributos13o({
   }
   return (
     <div className="space-y-3 rounded-md border p-3">
+      <ConfirmacaoContracheques
+        dados={dialogo.dados}
+        cancelar={dialogo.cancelar}
+        confirmar={() => {
+          const acao = dialogo.aceitar()
+          if (acao === 'gravar') void gravar(true)
+          if (acao === 'recarregar') void carregar()
+        }}
+      />
       <p className="text-sm text-muted-foreground">
         Monte um rascunho, confira e confirme uma única edição completa. Nenhuma alteração do
         rascunho grava dados. O rascunho é descartado ao fechar esta área ou atualizar a página. O
@@ -360,8 +386,13 @@ export default function EditorTributos13o({
         size="sm"
         disabled={ocupado}
         onClick={() => {
-          if (!h || window.confirm('Recarregar histórico e descartar o rascunho local?'))
-            void carregar()
+          if (!h) void carregar()
+          else
+            dialogo.solicitar('recarregar', {
+              titulo: 'Descartar rascunho local',
+              descricao: 'Recarregar histórico e descartar o rascunho local?',
+              destrutivo: true,
+            })
         }}
       >
         {ocupado

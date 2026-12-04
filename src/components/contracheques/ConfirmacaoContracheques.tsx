@@ -1,4 +1,5 @@
 /** Diálogo institucional controlado. O componente pai revalida a operação no aceite. */
+import { useLayoutEffect, useRef, useState } from 'react'
 import { AlertTriangle, ClipboardCheck } from 'lucide-react'
 import {
   AlertDialog,
@@ -84,4 +85,59 @@ export function ConfirmacaoContracheques({
       </AlertDialogContent>
     </AlertDialog>
   )
+}
+
+/** Ticket descartável: nenhum callback financeiro é guardado. O aceite só
+ * devolve a ação se o estado exibido continua exatamente o mesmo. */
+export function useConfirmacaoContracheques<T extends string>(chave: string, bloqueado: boolean) {
+  type Ticket = { chave: string; acao: T; dados: DadosConfirmacaoContracheques }
+  const [pendente, setPendente] = useState<Ticket | null>(null)
+  const ticket = useRef<Ticket | null>(null)
+  const atual = useRef({ chave, bloqueado, montado: false })
+  useLayoutEffect(() => {
+    atual.current.montado = true
+    return () => {
+      atual.current.montado = false
+      ticket.current = null
+    }
+  }, [])
+  useLayoutEffect(() => {
+    atual.current = { chave, bloqueado, montado: atual.current.montado }
+    if (ticket.current && (ticket.current.chave !== chave || bloqueado)) {
+      ticket.current = null
+      setPendente(null)
+    }
+  }, [chave, bloqueado])
+  const cancelar = () => {
+    ticket.current = null
+    setPendente(null)
+  }
+  const solicitar = (acao: T, dados: DadosConfirmacaoContracheques) => {
+    const v = atual.current
+    if (!v.montado || v.bloqueado || v.chave !== chave || ticket.current) return
+    const novo = { chave, acao, dados }
+    ticket.current = novo
+    setPendente(novo)
+  }
+  const aceitar = (): T | null => {
+    const v = atual.current
+    if (
+      !pendente ||
+      ticket.current !== pendente ||
+      !v.montado ||
+      v.bloqueado ||
+      v.chave !== chave ||
+      pendente.chave !== chave
+    )
+      return null
+    // Consome ANTES de chamar qualquer operação; duplo clique não reutiliza.
+    cancelar()
+    return pendente.acao
+  }
+  return {
+    solicitar,
+    aceitar,
+    cancelar,
+    dados: pendente && pendente.chave === chave && !bloqueado ? pendente.dados : null,
+  }
 }

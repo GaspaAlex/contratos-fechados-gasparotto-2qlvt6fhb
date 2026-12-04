@@ -1,5 +1,9 @@
 /** B3.2 — confirmação explícita de fatos financeiros; nenhuma movimentação bancária. */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Printer } from 'lucide-react'
+import { useToast } from '@/hooks/use-toast'
+import { imprimirDocumento13o } from '@/lib/ccImpressao13o'
+import { ConfirmacaoContracheques, useConfirmacaoContracheques } from './ConfirmacaoContracheques'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -104,6 +108,45 @@ export function usePagamentos13o(i: IdentidadeEventos13o) {
   return { ...estado, ocupado, aviso, atualizar, gravar }
 }
 export type ControlePagamentos13o = ReturnType<typeof usePagamentos13o>
+function BotaoImprimir13o({
+  controle,
+  eventoId,
+}: {
+  controle: ControlePagamentos13o
+  eventoId: string
+}) {
+  const { toast } = useToast()
+  const h = controle.historico
+  if (
+    controle.estado !== 'pronto' ||
+    !h ||
+    !h.ativos.some((e) => e.id === eventoId && e.tipo !== 'anulacao')
+  )
+    return null
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      disabled={controle.ocupado}
+      onClick={() => {
+        if (controle.ocupado || controle.estado !== 'pronto') return
+        try {
+          imprimirDocumento13o(h, eventoId)
+        } catch (e) {
+          toast({
+            title: 'Não foi possível imprimir',
+            description: mensagem(e),
+            variant: 'destructive',
+          })
+        }
+      }}
+    >
+      <Printer className="h-4 w-4 mr-2" />
+      Imprimir / Salvar PDF
+    </Button>
+  )
+}
 function AvisoHistorico({ controle }: { controle: ControlePagamentos13o }) {
   if (controle.estado === 'pronto') return null
   return (
@@ -243,14 +286,32 @@ export function PainelAdiantamentos13o({
     setLocalErro('')
     setAberto(true)
   }
-  const confirmar = async () => {
+  const dialogo = useConfirmacaoContracheques<'registrar'>(
+    JSON.stringify([
+      h,
+      controle.estado,
+      controle.ocupado,
+      nome,
+      ano,
+      aberto,
+      p,
+      data,
+      valor,
+      justificativa,
+      hojeBR(),
+    ]),
+    !pronto || !aberto,
+  )
+  const confirmar = async (aceite = false) => {
     if (!pronto || centavos === null || !h) return
-    if (
-      !window.confirm(
-        `Registrar pagamento efetivamente realizado?\n${nome} — ${ano}\n${moeda(centavos)} em ${dataBR(data)}.\nO registro é permanente e afeta também o ambiente publicado. Nenhuma transferência será feita.`,
-      )
-    )
+    if (!aceite) {
+      dialogo.solicitar('registrar', {
+        titulo: 'Confirmar adiantamento',
+        descricao: `Registrar pagamento efetivamente realizado?\n${nome} — ${ano}\n${moeda(centavos)} em ${dataBR(data)}.\nO registro é permanente e afeta também o ambiente publicado. Nenhuma transferência será feita.`,
+        destrutivo: false,
+      })
       return
+    }
     try {
       const ok = await controle.gravar({
         tipo: 'adiantamento',
@@ -271,6 +332,13 @@ export function PainelAdiantamentos13o({
   }
   return (
     <div className="border-t pt-3 space-y-3">
+      <ConfirmacaoContracheques
+        dados={dialogo.dados}
+        cancelar={dialogo.cancelar}
+        confirmar={() => {
+          if (dialogo.aceitar() === 'registrar') void confirmar(true)
+        }}
+      />
       <p className="font-semibold text-sm">Pagamentos da primeira parcela / adiantamentos</p>
       <AvisoHistorico controle={controle} />
       {h && (
@@ -291,6 +359,7 @@ export function PainelAdiantamentos13o({
                       Cálculo preservado: {moeda(e.dados.memoria.totalPrimeiraParcelaCentavos)}
                     </p>
                   )}
+                  <BotaoImprimir13o controle={controle} eventoId={e.id} />
                   {e.dados.justificativaDivergencia && (
                     <p className="text-xs break-words">
                       Justificativa: {e.dados.justificativaDivergencia}
@@ -407,14 +476,34 @@ export function PainelQuitacao13o({
   const chave = JSON.stringify([h?.cabeca, s, tabela, data, modo])
   const [autorizacao, setAutorizacao] = useState('')
   const autorizado = confirmado && autorizacao === chave
-  const confirmar = async () => {
+  const dialogo = useConfirmacaoContracheques<'registrar'>(
+    JSON.stringify([
+      h,
+      controle.estado,
+      controle.ocupado,
+      nome,
+      ano,
+      aberto,
+      s,
+      tabela,
+      modo,
+      data,
+      confirmado,
+      autorizacao,
+      hojeBR(),
+    ]),
+    !habilitado || !dataOk || !autorizado || !aberto,
+  )
+  const confirmar = async (aceite = false) => {
     if (!habilitado || !dataOk || !autorizado || !h || !s || !tabela || saldo == null) return
-    if (
-      !window.confirm(
-        `Registrar a quitação efetiva do 13º?\n${nome} — ${ano}\n${moeda(saldo)} em ${dataBR(data)}.\nO cálculo e a tabela serão preservados. Isso afeta também a produção; não realiza transferência.`,
-      )
-    )
+    if (!aceite) {
+      dialogo.solicitar('registrar', {
+        titulo: 'Confirmar quitação',
+        descricao: `Registrar a quitação efetiva do 13º?\n${nome} — ${ano}\n${moeda(saldo)} em ${dataBR(data)}.\nO cálculo e a tabela serão preservados. Isso afeta também a produção; não realiza transferência.`,
+        destrutivo: false,
+      })
       return
+    }
     try {
       const ok = await controle.gravar({
         tipo: 'quitacao',
@@ -450,10 +539,18 @@ export function PainelQuitacao13o({
         <p className="text-xs text-muted-foreground">
           Fechamento congelado. Alterações posteriores não modificam estes valores.
         </p>
+        <BotaoImprimir13o controle={controle} eventoId={h.quitacao.id} />
       </div>
     )
   return (
     <div className="border-t pt-3 space-y-3">
+      <ConfirmacaoContracheques
+        dados={dialogo.dados}
+        cancelar={dialogo.cancelar}
+        confirmar={() => {
+          if (dialogo.aceitar() === 'registrar') void confirmar(true)
+        }}
+      />
       {!aberto && (
         <Button
           type="button"
@@ -543,14 +640,20 @@ export function HistoricoPagamentos13o({
   const e = h?.ativos.find((x) => x.id === alvo)
   const podeAnular = (x: NonNullable<typeof e>) =>
     !(x.tipo === 'adiantamento' && h?.quitacao) && !(x.tipo === 'quitacao' && h?.ajuste)
-  const confirmar = async () => {
+  const dialogo = useConfirmacaoContracheques<'registrar'>(
+    JSON.stringify([h, controle.estado, controle.ocupado, nome, alvo, motivo, hojeBR()]),
+    !h || !e || !podeAnular(e) || motivo.trim().length < 5 || controle.ocupado,
+  )
+  const confirmar = async (aceite = false) => {
     if (!h || !e || !podeAnular(e) || motivo.trim().length < 5 || controle.ocupado) return
-    if (
-      !window.confirm(
-        `Anular administrativamente ${TIPOS[e.tipo]} de ${moeda(e.valor_centavos)} de ${nome}?\nUse somente para corrigir um registro incorreto. Isso não devolve dinheiro e afeta também a produção.`,
-      )
-    )
+    if (!aceite) {
+      dialogo.solicitar('registrar', {
+        titulo: 'Anular registro incorreto',
+        descricao: `Anular administrativamente ${TIPOS[e.tipo]} de ${moeda(e.valor_centavos)} de ${nome}?\nUse somente para corrigir um registro incorreto. Isso não devolve dinheiro e afeta também a produção.\nAno: ${h.identidade.ano}. Motivo: ${motivo.trim()}`,
+        destrutivo: true,
+      })
       return
+    }
     try {
       const ok = await controle.gravar({
         tipo: 'anulacao',
@@ -571,6 +674,13 @@ export function HistoricoPagamentos13o({
   }
   return (
     <div className="rounded-md border p-3 space-y-2">
+      <ConfirmacaoContracheques
+        dados={dialogo.dados}
+        cancelar={dialogo.cancelar}
+        confirmar={() => {
+          if (dialogo.aceitar() === 'registrar') void confirmar(true)
+        }}
+      />
       <div className="flex flex-wrap justify-between items-center gap-2">
         <p className="text-sm font-semibold">Histórico de pagamentos do 13º</p>
         <Button
@@ -618,6 +728,9 @@ export function HistoricoPagamentos13o({
                         : 'Anulado'}
                   </p>
                   <p className="text-xs break-words">{x.motivo}</p>
+                  {ativo && x.tipo !== 'anulacao' && (
+                    <BotaoImprimir13o controle={controle} eventoId={x.id} />
+                  )}
                   {ativo && podeAnular(x) && (
                     <Button
                       type="button"
@@ -699,7 +812,22 @@ export function PainelAjuste13o({
   const chave = JSON.stringify([h?.cabeca, a, data, motivo])
   const autorizado = autorizacao !== '' && autorizacao === chave
   const motivoOk = natureza !== 'compensacao_confirmada' || motivo.trim().length >= 5
-  const confirmar = async () => {
+  const dialogo = useConfirmacaoContracheques<'registrar'>(
+    JSON.stringify([
+      h,
+      controle.estado,
+      controle.ocupado,
+      base,
+      a,
+      aberto,
+      data,
+      motivo,
+      autorizacao,
+      hojeBR(),
+    ]),
+    !habilitado || !dataOk || !autorizado || !motivoOk || !aberto,
+  )
+  const confirmar = async (aceite = false) => {
     if (
       !habilitado ||
       !q ||
@@ -711,12 +839,14 @@ export function PainelAjuste13o({
       !motivoOk
     )
       return
-    if (
-      !window.confirm(
-        `Registrar ajuste efetivamente realizado?\n${base.nome} — ${base.ano}\n${moeda(valor)} em ${dataBR(data)}.\nNenhum pagamento, desconto ou transferência será realizado pelo sistema. O registro afeta também a produção.`,
-      )
-    )
+    if (!aceite) {
+      dialogo.solicitar('registrar', {
+        titulo: 'Confirmar ajuste posterior',
+        descricao: `Registrar ajuste efetivamente realizado?\n${base.nome} — ${base.ano}\n${moeda(valor)} em ${dataBR(data)}.\nNenhum pagamento, desconto ou transferência será realizado pelo sistema. O registro afeta também a produção.`,
+        destrutivo: false,
+      })
       return
+    }
     try {
       const ok = await controle.gravar({
         tipo: 'ajuste',
@@ -759,10 +889,18 @@ export function PainelAjuste13o({
           Memória congelada. Para corrigir registro incorreto, utilize a anulação administrativa no
           histórico.
         </p>
+        <BotaoImprimir13o controle={controle} eventoId={h.ajuste.id} />
       </div>
     )
   return (
     <div className="border-t pt-3 space-y-3">
+      <ConfirmacaoContracheques
+        dados={dialogo.dados}
+        cancelar={dialogo.cancelar}
+        confirmar={() => {
+          if (dialogo.aceitar() === 'registrar') void confirmar(true)
+        }}
+      />
       {!aberto && (
         <Button
           type="button"

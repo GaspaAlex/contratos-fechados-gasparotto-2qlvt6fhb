@@ -44,7 +44,8 @@
  * disponível para o C3-B. Cálculos daqui: SOMENTE vencimentos = salário-base +
  * manuais; descontos = manuais; líquido = vencimentos − descontos.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
+import { ConfirmacaoContracheques, useConfirmacaoContracheques } from './ConfirmacaoContracheques'
 import {
   ArrowDown,
   ArrowUp,
@@ -651,8 +652,47 @@ export default function ContrachequeMensal({
     }
   }
 
-  const alterarSituacao = async (destino: ContrachequeRecord['status']) => {
-    if (!contrachequeId || !situacao || salvando || mudandoSituacao || destino === situacao) return
+  const travaSituacao = useRef(false)
+  const dialogoSituacao = useConfirmacaoContracheques<ContrachequeRecord['status']>(
+    JSON.stringify([
+      colaboradorId,
+      colaboradorNome,
+      mes,
+      ano,
+      lancamentosRecordKey,
+      contrachequeId,
+      situacao,
+      linhas,
+      banco,
+      snapshot,
+      baseEfetivaCentavos,
+      motivoBloqueioProporcional,
+      haAlteracoesNaoSalvas,
+      editandoKey,
+      adicionarTipo,
+      dialogCopiarAberto,
+      copiarCarregando,
+    ]),
+    carregando ||
+      salvando ||
+      mudandoSituacao ||
+      haAlteracoesNaoSalvas ||
+      editandoKey !== null ||
+      adicionarTipo !== null ||
+      dialogCopiarAberto ||
+      copiarCarregando,
+  )
+  const alterarSituacao = async (destino: ContrachequeRecord['status'], aceite = false) => {
+    if (
+      !contrachequeId ||
+      !situacao ||
+      carregando ||
+      salvando ||
+      mudandoSituacao ||
+      travaSituacao.current ||
+      destino === situacao
+    )
+      return
     if (
       haAlteracoesNaoSalvas ||
       editandoKey !== null ||
@@ -688,7 +728,23 @@ export default function ContrachequeMensal({
             ? 'Desfazer a confirmação de pagamento e manter o contracheque conferido?'
             : 'Confirmar que todos os valores desta competência estão conferidos, inclusive a ausência de comissões quando aplicável?'
           : 'Reabrir o contracheque para edição? A confirmação anterior será retirada.'
-    if (!window.confirm(mensagem)) return
+    if (!aceite) {
+      const titulo =
+        destino === 'pago'
+          ? 'Confirmar pagamento'
+          : destino === 'rascunho'
+            ? 'Reabrir contracheque'
+            : situacao === 'pago'
+              ? 'Desfazer confirmação de pagamento'
+              : 'Conferir contracheque'
+      dialogoSituacao.solicitar(destino, {
+        titulo,
+        descricao: `${colaboradorNome} — ${String(mes).padStart(2, '0')}/${ano}\n${mensagem}`,
+        destrutivo: destino === 'rascunho' || situacao === 'pago',
+      })
+      return
+    }
+    travaSituacao.current = true
     setMudandoSituacao(true)
     try {
       await atualizarSituacaoContracheque(contrachequeId, situacao, destino)
@@ -703,6 +759,7 @@ export default function ContrachequeMensal({
         variant: 'destructive',
       })
     } finally {
+      travaSituacao.current = false
       setMudandoSituacao(false)
     }
   }
@@ -759,31 +816,39 @@ export default function ContrachequeMensal({
       })
       return
     }
-    imprimirContracheque({
-      colaboradorNome,
-      mes,
-      ano,
-      dataEmissao: new Date(),
-      salarioBaseCentavos: calculo.salarioBaseCentavos,
-      // C4-E3: descrição do salário-base gerada EXCLUSIVAMENTE dos parâmetros
-      // JÁ GRAVADOS no snapshot (a impressão só ocorre sem alterações
-      // pendentes — regra de bloqueio acima —, logo o snapshot é o gravado).
-      // Integral sem ajuste → null → PDF mantém a apresentação atual.
-      descricaoSalarioBase: descricaoSalarioBaseImpressao(snapshot),
-      // Admissão vem do CADASTRO FUNCIONAL (cc_participantes.admissao,
-      // migration 0118), carregado pela aba. Sem cadastro → null → "—".
-      admissao: admissao ?? null,
-      demonstrativo: calculo,
-      // C4-F2c: a impressão uses a ordem GRAVADA no banco (estado `banco`,
-      // restaurado no "Descartar") — NUNCA uma reorganização em tela ainda
-      // não salva (a regra de bloqueio acima já recusa alterações pendentes).
-      // Sem ordem (registro antigo pré-0122) = sequência original, sem backfill.
-      ordensGravadas: new Map(
-        banco
-          .filter((b) => b.id && typeof b.ordem === 'number' && b.ordem > 0)
-          .map((b) => [b.id as string, b.ordem as number]),
-      ),
-    })
+    try {
+      imprimirContracheque({
+        colaboradorNome,
+        mes,
+        ano,
+        dataEmissao: new Date(),
+        salarioBaseCentavos: calculo.salarioBaseCentavos,
+        // C4-E3: descrição do salário-base gerada EXCLUSIVAMENTE dos parâmetros
+        // JÁ GRAVADOS no snapshot (a impressão só ocorre sem alterações
+        // pendentes — regra de bloqueio acima —, logo o snapshot é o gravado).
+        // Integral sem ajuste → null → PDF mantém a apresentação atual.
+        descricaoSalarioBase: descricaoSalarioBaseImpressao(snapshot),
+        // Admissão vem do CADASTRO FUNCIONAL (cc_participantes.admissao,
+        // migration 0118), carregado pela aba. Sem cadastro → null → "—".
+        admissao: admissao ?? null,
+        demonstrativo: calculo,
+        // C4-F2c: a impressão uses a ordem GRAVADA no banco (estado `banco`,
+        // restaurado no "Descartar") — NUNCA uma reorganização em tela ainda
+        // não salva (a regra de bloqueio acima já recusa alterações pendentes).
+        // Sem ordem (registro antigo pré-0122) = sequência original, sem backfill.
+        ordensGravadas: new Map(
+          banco
+            .filter((b) => b.id && typeof b.ordem === 'number' && b.ordem > 0)
+            .map((b) => [b.id as string, b.ordem as number]),
+        ),
+      })
+    } catch (erro) {
+      toast({
+        title: 'Não foi possível imprimir',
+        description: getErrorMessage(erro),
+        variant: 'destructive',
+      })
+    }
   }
 
   /** Aplica os itens marcados ao ESTADO da tela: proteção contra duplicidade
@@ -855,6 +920,14 @@ export default function ContrachequeMensal({
 
   return (
     <div className="space-y-4">
+      <ConfirmacaoContracheques
+        dados={dialogoSituacao.dados}
+        cancelar={dialogoSituacao.cancelar}
+        confirmar={() => {
+          const destino = dialogoSituacao.aceitar()
+          if (destino) void alterarSituacao(destino, true)
+        }}
+      />
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2 text-sm">
         <span className="flex items-center gap-2 font-medium">
           {situacao === 'pago' ? (

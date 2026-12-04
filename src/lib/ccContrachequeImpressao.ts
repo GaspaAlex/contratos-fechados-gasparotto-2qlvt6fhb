@@ -494,8 +494,9 @@ export function montarDocumentoContrachequeHtml(d: DadosImpressaoContracheque): 
 export function imprimirContracheque(d: DadosImpressaoContracheque): void {
   const printWindow = window.open('', '_blank')
   if (!printWindow) {
-    alert('Não foi possível abrir a janela de impressão. Verifique se os pop-ups estão bloqueados.')
-    return
+    throw new Error(
+      'Não foi possível abrir a janela de impressão. Verifique se os pop-ups estão bloqueados.',
+    )
   }
   const html = montarDocumentoContrachequeHtml(d)
   printWindow.document.open()
