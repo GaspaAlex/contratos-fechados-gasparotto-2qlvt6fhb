@@ -936,7 +936,7 @@ export default function DecimoTerceiro({
           </p>
         </CardContent>
       </Card>
-      <CatalogoTributos13o catalogo={catalogo} />
+      <CatalogoTributos13o catalogo={catalogo} atualizar={() => setRevisao((n) => n + 1)} />
       {selecionado && anoValido ? (
         <Leitura
           key={`${selecionado}-${ano}-${revisao}`}

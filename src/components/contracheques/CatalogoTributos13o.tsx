@@ -1,4 +1,4 @@
-/** B2c.3A — consulta de tabelas persistidas. Não contém operações de escrita. */
+/** B2c.3B.2 — consulta e administração explícita de edições. */
 import { useEffect, useState } from 'react'
 import { ChevronDown, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -7,6 +7,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { formatarCentavos } from '@/lib/ccContracheque'
 import type { TabelaTributos13o } from '@/lib/ccTributosDecimo'
 import { listarTabelasTributos13o } from '@/services/ccTabelasTributos13o'
+import EditorTributos13o from './EditorTributos13o'
 
 export type EstadoCatalogo13o =
   | { estado: 'carregando' }
@@ -116,7 +117,13 @@ function Detalhes({ tabela: t }: { tabela: TabelaTributos13o }) {
   )
 }
 
-export default function CatalogoTributos13o({ catalogo }: { catalogo: EstadoCatalogo13o }) {
+export default function CatalogoTributos13o({
+  catalogo,
+  atualizar,
+}: {
+  catalogo: EstadoCatalogo13o
+  atualizar: () => void
+}) {
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -171,10 +178,18 @@ export default function CatalogoTributos13o({ catalogo }: { catalogo: EstadoCata
             </CollapsibleContent>
           </Collapsible>
         )}
-        <p className="text-xs text-muted-foreground">
-          Consulta ao cadastro do banco. Nesta etapa, as tabelas são somente leitura; a inclusão e a
-          revisão controlada serão liberadas posteriormente.
-        </p>
+        {catalogo.estado === 'pronto' && (
+          <Collapsible>
+            <CollapsibleTrigger asChild>
+              <Button type="button" variant="outline" size="sm" className="w-full justify-between">
+                Administrar tabelas e histórico <ChevronDown className="h-4 w-4" aria-hidden />
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="pt-3">
+              <EditorTributos13o atualizar={atualizar} detalhes={(t) => <Detalhes tabela={t} />} />
+            </CollapsibleContent>
+          </Collapsible>
+        )}
       </CardContent>
     </Card>
   )
