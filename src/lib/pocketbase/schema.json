@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T10:18:59.043Z",
+  "generatedAt": "2026-12-04T11:23:31.325Z",
   "collections": [
     {
       "name": "users",
@@ -2973,6 +2973,111 @@
       "indexes": [
         "CREATE UNIQUE INDEX idx_cc_rt13_numero ON cc_revisoes_tributos_13o (numero)",
         "CREATE UNIQUE INDEX idx_cc_rt13_anterior ON cc_revisoes_tributos_13o (anterior)"
+      ]
+    },
+    {
+      "name": "cc_eventos_13o",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
+        "view": "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
+        "create": "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "vinculo_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "funcionario_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "ano",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "numero",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "anterior",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "operacao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["adiantamento", "quitacao", "ajuste", "anulacao"]
+        },
+        {
+          "name": "alvo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_efetiva",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "valor_centavos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "motivo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "dados",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_cc_e13_seq ON cc_eventos_13o (funcionario_id,ano,numero)",
+        "CREATE UNIQUE INDEX idx_cc_e13_op ON cc_eventos_13o (operacao)",
+        "CREATE INDEX idx_cc_e13_alvo ON cc_eventos_13o (alvo)"
       ]
     }
   ]
