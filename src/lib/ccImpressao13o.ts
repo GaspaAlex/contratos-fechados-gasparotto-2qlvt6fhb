@@ -1,6 +1,18 @@
-/** B4: emissão exclusivamente de fatos financeiros ativos. Sem acesso ao banco ou recálculo da folha. */
+/** B4/B6: emissão de fatos ativos ou cálculos completos para conferência. Sem banco ou recálculo. */
 import { formatarCentavos } from '@/lib/ccContracheque'
 import type { HistoricoEventos13o } from '@/services/ccEventos13o'
+import type {
+  Composicao13o,
+  ComposicaoSegundaComTributos13o,
+  ComposicaoAjuste13o,
+} from '@/lib/ccDecimoTerceiroComposicao'
+import type { Base13o } from '@/lib/ccDecimoTerceiroBase'
+import type { TabelaTributos13o } from '@/lib/ccTributosDecimo'
+import {
+  podeQuitar13o,
+  podeRegistrarAjuste13o,
+  type ModoAdiantamentos13o,
+} from '@/lib/ccInterfacePagamentos13o'
 
 type Linha = { rotulo: string; descricao: string; valor: number }
 type Documento = {
@@ -19,6 +31,7 @@ type Documento = {
   destaque: Linha
   notas: string[]
   declaracao: string
+  antesPagamento?: true
 }
 const esc = (v: unknown) =>
   String(v ?? '')
@@ -290,12 +303,222 @@ export function prepararDocumento13o(h: HistoricoEventos13o, id: string): Docume
         : 'Ciência do encerramento sem movimentação financeira.'
   return d
 }
+/** Entrada não persistida: não cria evento, ID, data de pagamento ou recibo de quitação. */
+export type EmissaoAntesPagamento13o =
+  | { tipo: 'adiantamento'; nome: string; ano: number; p: Composicao13o | null | undefined }
+  | {
+      tipo: 'quitacao'
+      nome: string
+      ano: number
+      s: ComposicaoSegundaComTributos13o | null | undefined
+      tabela: TabelaTributos13o | null | undefined
+      modo: ModoAdiantamentos13o
+    }
+  | { tipo: 'ajuste'; base: Base13o; a: ComposicaoAjuste13o | null | undefined }
+
+/** Usa apenas os resultados existentes. Checagens aritméticas não recalculam tributos ou médias. */
+export function prepararDocumentoAntesPagamento13o(
+  h: HistoricoEventos13o,
+  e: EmissaoAntesPagamento13o,
+): Documento {
+  const nome = e.tipo === 'ajuste' ? e.base.nome : e.nome
+  const ano = e.tipo === 'ajuste' ? e.base.ano : e.ano
+  exigir(h && h.identidade.ano === ano && nome.trim(), 'Identidade ou histórico indisponível.')
+  const d: Documento = {
+    titulo: '',
+    ano,
+    nome,
+    data: '',
+    numero: 0,
+    id: '',
+    admissao: '—',
+    avos: '—',
+    tabela: '—',
+    vencimentos: [],
+    descontos: [],
+    totais: [],
+    destaque: linha('Valor líquido', 0),
+    notas: [],
+    declaracao: 'Declaro ciência dos valores discriminados neste contracheque.',
+    antesPagamento: true,
+  }
+  if (e.tipo === 'adiantamento') {
+    const p = e.p,
+      m = p?.memoria
+    exigir(
+      !h.quitacao &&
+        !h.adiantamentos.length &&
+        p &&
+        m &&
+        p.ano === ano &&
+        m.anoReferencia === ano &&
+        !p.naoDefinitivo &&
+        !p.erroCalculo &&
+        !p.pendencias.length,
+      'Primeira parcela indisponível: confira o cálculo e o histórico.',
+    )
+    const v = cents(p.totalPrimeiraParcelaCentavos)
+    exigir(v > 0 && m.totalPrimeiraParcelaCentavos === v)
+    d.titulo = '13º SALÁRIO — ADIANTAMENTO'
+    d.admissao = dataBR(m.admissaoUtilizada)
+    d.avos = avos(m.avosUtilizados)
+    d.vencimentos = [
+      linha('Parcela fixa do 13º', m.rubricas.fixaCentavos),
+      linha('Reflexo das comissões', m.rubricas.comissaoCentavos),
+      linha('Reflexo do DSR', m.rubricas.dsrCentavos),
+    ]
+    exigir(d.vencimentos.reduce((s, x) => s + x.valor, 0) === v)
+    d.destaque = linha('Valor líquido a pagar', v)
+    return d
+  }
+  if (e.tipo === 'quitacao') {
+    const s = e.s,
+      r = s?.remuneracao.memoria,
+      t = s?.memoriaTributaria
+    exigir(
+      !h.quitacao &&
+        !h.ajuste &&
+        s &&
+        r &&
+        t &&
+        e.tabela &&
+        s.matematicamenteCompleto &&
+        !s.remuneracao.naoDefinitivo &&
+        !s.erroTributos &&
+        !s.pendencias.length &&
+        s.adiantamentosInformados &&
+        t.definitivo &&
+        s.remuneracao.ano === ano &&
+        r.anoReferencia === ano,
+      'Segunda parcela indisponível: confira cálculo, tributos e adiantamentos.',
+    )
+    d.tabela = tabela(e.tabela, t.tabelaAplicavel)
+    const bruto = cents(s.brutoCentavos),
+      inss = cents(s.inssCentavos),
+      irrf = cents(s.irrfCentavos),
+      ad = cents(s.totalAdiantamentosSimuladosCentavos),
+      v = cents(s.saldoLiquidoSimuladoCentavos)
+    d.titulo = '13º SALÁRIO — SEGUNDA PARCELA'
+    d.admissao = dataBR(r.admissaoUtilizada)
+    d.avos = avos(r.avosDevidos)
+    d.vencimentos = [
+      linha('Parcela fixa integral do 13º', r.rubricas.fixaCentavos),
+      linha('Reflexo das comissões', r.rubricas.comissaoCentavos),
+      linha('Reflexo do DSR', r.rubricas.dsrCentavos),
+    ]
+    exigir(
+      d.vencimentos.reduce((sum, x) => sum + x.valor, 0) === bruto &&
+        r.decimoTerceiroBrutoCentavos === bruto &&
+        t.baseIntegralCentavos === bruto &&
+        t.inss?.totalInssCentavos === inss &&
+        t.irrf?.irrfFinalCentavos === irrf &&
+        t.totalAdiantamentosCentavos === ad &&
+        s.liquidoSemAdiantamentosCentavos === bruto - inss - irrf &&
+        bruto - inss - irrf - ad === v &&
+        t.saldoLiquidoCentavos === v,
+    )
+    let anteriores: Linha[] = []
+    if (e.modo === 'simulacao') {
+      exigir(
+        !h.adiantamentos.length &&
+          t.adiantamentos.length === 1 &&
+          t.adiantamentos[0].valorCentavos === ad,
+        'Informe e confira os adiantamentos antes da emissão.',
+      )
+      anteriores = [linha('Adiantamento informado', ad)]
+      d.notas.push(
+        'Adiantamento informado para o cálculo, ainda não conciliado com o histórico de pagamentos.',
+      )
+    } else {
+      exigir(podeQuitar13o(h, e.modo, s, e.tabela))
+      anteriores = h.adiantamentos.map((a) =>
+        linha(
+          'Adiantamento do 13º',
+          a.valor_centavos,
+          `Evento #${a.numero} · ${dataBR(a.data_efetiva)}`,
+        ),
+      )
+    }
+    exigir(anteriores.reduce((sum, x) => sum + x.valor, 0) === ad)
+    d.descontos = [linha('INSS sobre o 13º', inss), linha('IRRF sobre o 13º', irrf), ...anteriores]
+    d.totais = [
+      linha('13º bruto integral', bruto),
+      linha('Total de descontos e adiantamentos', inss + irrf + ad),
+    ]
+    d.destaque = linha(v === 0 ? 'Saldo líquido sem valor a pagar' : 'Valor líquido a pagar', v)
+    return d
+  }
+  const a = e.a,
+    q = h.quitacao
+  exigir(
+    a && q && podeRegistrarAjuste13o(h, a, e.base),
+    'Ajuste indisponível: confira o fechamento anterior e dezembro.',
+  )
+  const r = a.memoriaRemuneratoria!,
+    t = a.memoriaTributaria!
+  const com = cents(r.diferencas.comissaoCentavos, true),
+    dsr = cents(r.diferencas.dsrCentavos, true),
+    bruto = cents(a.ajusteBrutoCentavos, true),
+    inss = cents(a.diferencaInssCentavos, true),
+    irrf = cents(a.diferencaIrrfCentavos, true),
+    v = cents(a.ajusteLiquidoSimuladoCentavos, true)
+  exigir(
+    com + dsr === bruto &&
+      r.ajusteBrutoCentavos === bruto &&
+      bruto - inss - irrf === v &&
+      t.ajusteLiquidoCentavos === v &&
+      cents(a.brutoOriginalCentavos) + bruto === cents(a.brutoRevisadoCentavos),
+  )
+  d.titulo = '13º SALÁRIO — AJUSTE POSTERIOR'
+  d.admissao = dataBR(a.admissaoYmd)
+  d.tabela = tabela(q.dados.tabela, t.tabelaAplicavel)
+  d.vencimentos = [
+    linha('Diferença de reflexo das comissões', com, '', true),
+    linha('Diferença de reflexo do DSR', dsr, '', true),
+  ]
+  d.descontos = [
+    linha('Diferença de INSS', inss, '', true),
+    linha('Diferença de IRRF', irrf, '', true),
+  ]
+  d.totais = [
+    linha('13º bruto original', a.brutoOriginalCentavos),
+    linha('Ajuste bruto', bruto, '', true),
+    linha('13º bruto revisado', a.brutoRevisadoCentavos),
+    linha('INSS revisado', a.inssRevisadoCentavos),
+    linha('IRRF revisado', a.irrfRevisadoCentavos),
+  ]
+  d.destaque = linha(
+    v > 0 ? 'Ajuste líquido a pagar' : v < 0 ? 'Diferença líquida a conciliar' : 'Ajuste sem saldo',
+    v,
+    '',
+    true,
+  )
+  d.notas.push(
+    `Fechamento de origem: evento #${q.numero}. Valores negativos representam diferenças com sinal, não uma ordem de desconto.`,
+  )
+  return d
+}
+
+export function montarDocumentoAntesPagamento13oHtml(
+  h: HistoricoEventos13o,
+  e: EmissaoAntesPagamento13o,
+): string {
+  return renderizarDocumento13o(prepararDocumentoAntesPagamento13o(h, e))
+}
+export function imprimirDocumentoAntesPagamento13o(
+  h: HistoricoEventos13o,
+  e: EmissaoAntesPagamento13o,
+): void {
+  abrirImpressao13o(montarDocumentoAntesPagamento13oHtml(h, e))
+}
 const tabelaLinhas = (titulo: string, ls: Linha[]) =>
   `<div class="section-title">${esc(titulo)}</div><table><thead><tr><th>Natureza</th><th>Descrição</th><th style="text-align:right;width:130px">Valor</th></tr></thead><tbody>${ls.length ? ls.map((l) => `<tr><td>${esc(l.rotulo)}</td><td>${esc(l.descricao)}</td><td class="valor">${esc(formatarCentavos(l.valor))}</td></tr>`).join('') : '<tr><td colspan="3" class="vazio">Nenhum lançamento.</td></tr>'}</tbody></table>`
 /** Montador puro, sem estado da tela. Toda informação externa é escapada. */
 export function montarDocumento13oHtml(h: HistoricoEventos13o, id: string): string {
-  const d = prepararDocumento13o(h, id)
-  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(d.titulo)} - ${d.ano} - evento ${d.numero}</title><style>
+  return renderizarDocumento13o(prepararDocumento13o(h, id))
+}
+function renderizarDocumento13o(d: Documento): string {
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(d.titulo)} - ${d.ano}${d.antesPagamento ? '' : ` - evento ${d.numero}`}</title><style>
 
     @page {
       size: A4 portrait;
@@ -495,18 +718,20 @@ export function montarDocumento13oHtml(h: HistoricoEventos13o, id: string): stri
 .notas { margin-top: 12px; font-size: 10px; overflow-wrap: anywhere; }
 .resumo, .linha-assinatura { break-inside: avoid; }
 </style></head><body>
-<div class="header-container"><div class="brand-title">ADVOCACIA GASPAROTTO</div><h1 class="main-title">${esc(d.titulo)}</h1><div class="subtitulo">DEMONSTRATIVO INTERNO — REGISTRO CONFIRMADO</div></div>
-<div class="identificacao"><div><strong>Colaborador:</strong> ${esc(d.nome)}</div><div><strong>Ano de referência:</strong> ${esc(d.ano)} · <strong>Data efetiva:</strong> ${esc(d.data)} · <strong>Evento:</strong> #${esc(d.numero)} (${esc(d.id)})</div><div><strong>Admissão:</strong> ${esc(d.admissao)} · <strong>Avos:</strong> ${esc(d.avos)} · <strong>Tabela tributária:</strong> ${esc(d.tabela)}</div></div>
+<div class="header-container"><div class="brand-title">ADVOCACIA GASPAROTTO</div><h1 class="main-title">${esc(d.titulo)}</h1><div class="subtitulo">${d.antesPagamento ? 'CONTRACHEQUE' : 'DEMONSTRATIVO INTERNO — REGISTRO CONFIRMADO'}</div></div>
+<div class="identificacao"><div><strong>Colaborador:</strong> ${esc(d.nome)}</div><div><strong>Ano de referência:</strong> ${esc(d.ano)}${d.antesPagamento ? '' : ` · <strong>Data efetiva:</strong> ${esc(d.data)} · <strong>Evento:</strong> #${esc(d.numero)} (${esc(d.id)})`}</div><div><strong>Admissão:</strong> ${esc(d.admissao)} · <strong>Avos:</strong> ${esc(d.avos)} · <strong>Tabela tributária:</strong> ${esc(d.tabela)}</div></div>
 ${tabelaLinhas(d.titulo.includes('AJUSTE') ? 'Diferenças remuneratórias' : 'Vencimentos', d.vencimentos)}
 ${tabelaLinhas(d.titulo.includes('AJUSTE') ? 'Diferenças tributárias' : 'Descontos', d.descontos)}
 <div class="resumo"><table><tbody>${d.totais.map((l) => `<tr><td class="rotulo">${esc(l.rotulo)}</td><td class="valor-cell">${esc(formatarCentavos(l.valor))}</td></tr>`).join('')}<tr class="liquido"><td class="rotulo">${esc(d.destaque.rotulo)}</td><td class="valor-cell">${esc(formatarCentavos(d.destaque.valor))}</td></tr></tbody></table></div>
-<div class="notas">${d.notas.map((n) => `<p>${esc(n)}</p>`).join('')}<p>Documento emitido a partir do histórico registrado. O sistema não efetua movimentações bancárias. Sujeito à conferência e assinatura.</p></div>
+<div class="notas">${d.notas.map((n) => `<p>${esc(n)}</p>`).join('')}<p>${d.antesPagamento ? 'Documento para conferência e assinatura. A emissão não confirma pagamento nem efetua movimentação bancária.' : 'Documento emitido a partir do histórico registrado. O sistema não efetua movimentações bancárias. Sujeito à conferência e assinatura.'}</p></div>
 <div class="declaracao-recebimento">${esc(d.declaracao)}</div><div class="linha-assinatura"><div class="traco"></div><div class="nome-linha">${esc(d.nome)}</div><div class="assinatura-data">Assinatura · Data: ____/____/________</div></div>
 <script>window.onload=function(){setTimeout(function(){window.print()},250)}</script></body></html>`
 }
 /** Acionar diretamente no clique; erro deve ser apresentado pelo toast da interface. */
 export function imprimirDocumento13o(h: HistoricoEventos13o, id: string): void {
-  const html = montarDocumento13oHtml(h, id)
+  abrirImpressao13o(montarDocumento13oHtml(h, id))
+}
+function abrirImpressao13o(html: string): void {
   const w = window.open('', '_blank')
   if (!w)
     throw new Error(

@@ -2,7 +2,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Printer } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
-import { imprimirDocumento13o } from '@/lib/ccImpressao13o'
+import {
+  imprimirDocumento13o,
+  prepararDocumentoAntesPagamento13o,
+  imprimirDocumentoAntesPagamento13o,
+  type EmissaoAntesPagamento13o,
+} from '@/lib/ccImpressao13o'
 import { ConfirmacaoContracheques, useConfirmacaoContracheques } from './ConfirmacaoContracheques'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -145,6 +150,55 @@ function BotaoImprimir13o({
       <Printer className="h-4 w-4 mr-2" />
       Imprimir / Salvar PDF
     </Button>
+  )
+}
+/** Imprimir é leitura; nenhuma autorização de pagamento é criada ou consumida. */
+function BotaoImprimirAntesPagamento13o({
+  controle,
+  emissao,
+}: {
+  controle: ControlePagamentos13o
+  emissao: EmissaoAntesPagamento13o
+}) {
+  const { toast } = useToast()
+  const h = controle.historico
+  if (!h || controle.estado !== 'pronto') return null
+  let erro = ''
+  try {
+    prepararDocumentoAntesPagamento13o(h, emissao)
+  } catch (e) {
+    erro = mensagem(e)
+  }
+  return (
+    <div className="space-y-1">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={controle.ocupado || !!erro}
+        onClick={() => {
+          if (controle.ocupado || controle.estado !== 'pronto' || erro) return
+          try {
+            imprimirDocumentoAntesPagamento13o(h, emissao)
+          } catch (e) {
+            toast({
+              title: 'Não foi possível imprimir',
+              description: mensagem(e),
+              variant: 'destructive',
+            })
+          }
+        }}
+      >
+        <Printer className="h-4 w-4 mr-2" /> Imprimir / Salvar PDF
+      </Button>
+      {erro ? (
+        <p className="text-xs text-muted-foreground">{erro}</p>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          Confira os valores antes de imprimir. A emissão não registra pagamento.
+        </p>
+      )}
+    </div>
   )
 }
 function AvisoHistorico({ controle }: { controle: ControlePagamentos13o }) {
@@ -376,6 +430,12 @@ export function PainelAdiantamentos13o({
               Nenhum adiantamento registrado. Isso não comprova ausência de pagamentos.
             </p>
           )}
+          {!h.quitacao && !h.adiantamentos.length && (
+            <BotaoImprimirAntesPagamento13o
+              controle={controle}
+              emissao={{ tipo: 'adiantamento', nome, ano, p }}
+            />
+          )}
           {!h.quitacao && !aberto && (
             <Button type="button" className="w-full" disabled={controle.ocupado} onClick={abrir}>
               {h.adiantamentos.length
@@ -550,6 +610,10 @@ export function PainelQuitacao13o({
         confirmar={() => {
           if (dialogo.aceitar() === 'registrar') void confirmar(true)
         }}
+      />
+      <BotaoImprimirAntesPagamento13o
+        controle={controle}
+        emissao={{ tipo: 'quitacao', nome, ano, s, tabela, modo }}
       />
       {!aberto && (
         <Button
@@ -901,6 +965,7 @@ export function PainelAjuste13o({
           if (dialogo.aceitar() === 'registrar') void confirmar(true)
         }}
       />
+      <BotaoImprimirAntesPagamento13o controle={controle} emissao={{ tipo: 'ajuste', base, a }} />
       {!aberto && (
         <Button
           type="button"
