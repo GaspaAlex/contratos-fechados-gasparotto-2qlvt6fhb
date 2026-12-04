@@ -1,4 +1,4 @@
-/** B2c.3A — simulação do 13º com catálogo tributário persistido, somente leitura. */
+/** B3.2 — simulação e registro explícito dos pagamentos das parcelas. */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AlertTriangle, ChevronDown, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -24,6 +24,7 @@ import {
   type CriterioAvosComposicao,
   type FechamentoAnteriorAjuste13o,
   type CompetenciaUtilizada,
+  type ComposicaoSegundaComTributos13o,
 } from '@/lib/ccDecimoTerceiroComposicao'
 import {
   classificarCompetencias,
@@ -40,6 +41,18 @@ import CatalogoTributos13o, {
   useCatalogoTributos13o,
   type EstadoCatalogo13o,
 } from './CatalogoTributos13o'
+
+import { adiantamentosRegistrados13o, type HistoricoEventos13o } from '@/services/ccEventos13o'
+import {
+  modoAdiantamentos13o,
+  selecionarAdiantamentosInterface13o,
+} from '@/lib/ccInterfacePagamentos13o'
+import {
+  usePagamentos13o,
+  PainelAdiantamentos13o,
+  PainelQuitacao13o,
+  HistoricoPagamentos13o,
+} from './Pagamentos13o'
 
 const MESES = [
   'Janeiro',
@@ -360,14 +373,32 @@ function Simulacao({
   catalogo: EstadoCatalogo13o
 }) {
   const tabelas = catalogo.estado === 'pronto' ? catalogo.tabelas : SEM_TABELAS
+  const pagamentos = usePagamentos13o({
+    vinculoId: base.vinculoId,
+    funcionarioId: base.funcionarioId,
+    ano: base.ano,
+  })
+  const h = pagamentos.historico
+  const [ausenciaConfirmadaEm, setAusenciaConfirmadaEm] = useState<HistoricoEventos13o | null>(null)
+  const ausenciaConfirmada =
+    h !== null && ausenciaConfirmadaEm === h && h.adiantamentos.length === 0
+  const modoAdiantamentos = modoAdiantamentos13o(h, ausenciaConfirmada)
+  const registrados = useMemo(() => (h ? adiantamentosRegistrados13o(h) : null), [h])
   const [adiantamento, setAdiantamento] = useState('')
+  useEffect(() => {
+    setAdiantamento('')
+  }, [h?.cabeca])
   const [dependentes, setDependentes] = useState('')
   const [deducoes, setDeducoes] = useState('')
   const [anterior, setAnterior] = useState(ANTERIOR_VAZIO)
   const dep = dependentes.trim() === '' ? 0 : lerInteiro(dependentes)
   const ded = deducoes.trim() === '' ? 0 : lerMoeda(deducoes)
   const ad = lerMoeda(adiantamento)
-  const adInvalido = adiantamento.trim() !== '' && ad === null
+  const adInvalido = modoAdiantamentos === 'simulacao' && adiantamento.trim() !== '' && ad === null
+  const adiantamentos = useMemo(
+    () => selecionarAdiantamentosInterface13o(modoAdiantamentos, registrados, ad),
+    [modoAdiantamentos, registrados, ad],
+  )
   const tributosValidos = dep !== null && ded !== null
   const primeira = useMemo(
     () => comporPrimeiraParcela13o({ ...base, mesPagamento: mes, criterioAvos: criterio }),
@@ -381,11 +412,10 @@ function Simulacao({
             tabelasTributos: tabelas,
             dependentes: dep!,
             outrasDeducoesIrrf: ded!,
-            adiantamentosSimulados:
-              ad === null ? null : [{ descricao: 'Adiantamento simulado', valor: ad }],
+            adiantamentosSimulados: adiantamentos,
           })
         : null,
-    [base, dep, ded, ad, tributosValidos, tabelas],
+    [base, dep, ded, adiantamentos, tributosValidos, tabelas],
   )
   const classificacao = useMemo(() => classificarCompetencias(base), [base])
   const fechamento = useMemo(() => montarFechamento(anterior), [anterior])
@@ -403,7 +433,9 @@ function Simulacao({
     [base, fechamento, dep, ded, tributosValidos, tabelas],
   )
   const p = primeira.composicao,
-    s = segunda?.composicao,
+    s = h?.quitacao
+      ? (h.quitacao.dados.memoria as ComposicaoSegundaComTributos13o)
+      : segunda?.composicao,
     a = ajuste?.composicao
   const pm = p?.memoria,
     sm = s?.remuneracao.memoria,
@@ -428,7 +460,7 @@ function Simulacao({
             <Linha titulo="Avos da 1ª parcela" valor={pm ? `${pm.avosUtilizados}/12` : '—'} />
             <Linha titulo="Avos da 2ª parcela" valor={s ? `${s.remuneracao.avos}/12` : '—'} />
             <Linha
-              titulo="Tabela tributária"
+              titulo="Tabela tributária atual (simulações)"
               valor={
                 tabela
                   ? `${tabela.versao} (${compBR(tabela.competenciaInicio)} a ${compBR(tabela.competenciaFim)})`
@@ -438,14 +470,14 @@ function Simulacao({
           </div>
           {catalogo.estado === 'carregando' && (
             <Aviso>
-              Consultando as tabelas tributárias. INSS, IRRF e saldos tributários aguardam a
-              leitura.
+              Consultando as tabelas tributárias. Os cálculos tributários atuais aguardam a leitura;
+              fechamentos registrados permanecem preservados.
             </Aviso>
           )}
           {catalogo.estado === 'erro' && (
             <Aviso>
-              Catálogo tributário indisponível ou inválido. INSS, IRRF e saldos tributários não
-              serão calculados. A primeira parcela e os valores brutos permanecem disponíveis.
+              Catálogo tributário indisponível ou inválido. Novos cálculos de INSS, IRRF e saldos
+              tributários não serão realizados. Os fechamentos registrados permanecem preservados.
             </Aviso>
           )}
           {catalogo.estado === 'pronto' && !tabela && (
@@ -528,6 +560,11 @@ function Simulacao({
           </Memoria>
         </CardContent>
       </Card>
+      <HistoricoPagamentos13o
+        key={h?.cabeca ?? 'indisponivel'}
+        controle={pagamentos}
+        nome={base.nome}
+      />
       <div className="grid gap-4 xl:grid-cols-2 items-start">
         <Card>
           <CardHeader className="pb-3">
@@ -562,6 +599,13 @@ function Simulacao({
             </p>
             {(primeira.erro || p?.erroCalculo) && <Aviso>{primeira.erro || p?.erroCalculo}</Aviso>}
             <Pendencias itens={p?.pendencias ?? []} />
+            <PainelAdiantamentos13o
+              key={h?.cabeca ?? 'indisponivel'}
+              controle={pagamentos}
+              p={p}
+              nome={base.nome}
+              ano={base.ano}
+            />
             <Memoria>
               {pm && (
                 <>
@@ -600,7 +644,13 @@ function Simulacao({
             <CardTitle className="text-base">2ª parcela</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <Estado completo={!!s?.matematicamenteCompleto && !adInvalido} projetado={proj} />
+            {h?.quitacao ? (
+              <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 p-2 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                Fechamento registrado · memória original preservada
+              </div>
+            ) : (
+              <Estado completo={!!s?.matematicamenteCompleto && !adInvalido} projetado={proj} />
+            )}
             {/* B2b: grupos da segunda parcela — apuração integral × saldo. */}
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Apuração integral do 13º salário
@@ -622,37 +672,105 @@ function Simulacao({
               titulo="Líquido antes dos adiantamentos"
               valor={moeda(s?.liquidoSemAdiantamentosCentavos)}
             />
-            <Campo
-              id="d13-ad"
-              titulo="Total de adiantamentos simulados (R$)"
-              valor={adiantamento}
-              onChange={setAdiantamento}
-              placeholder="Informe o valor"
-            />
-            <p className="text-xs text-muted-foreground">
-              Valor utilizado apenas para simulação. Não representa pagamento registrado. Informe
-              zero expressamente se desejar simular sem adiantamentos.
-            </p>
+            {h?.quitacao ? (
+              <>
+                <Linha
+                  titulo="Adiantamentos deduzidos no fechamento"
+                  valor={moeda(s?.totalAdiantamentosSimuladosCentavos)}
+                />
+                <Linha
+                  titulo="Tabela utilizada no fechamento"
+                  valor={h.quitacao.dados.tabela.versao}
+                />
+              </>
+            ) : (
+              <>
+                {modoAdiantamentos === 'registrados' ? (
+                  <>
+                    <Linha
+                      titulo="Total de adiantamentos registrados"
+                      valor={moeda(h?.totalAdiantamentosCentavos)}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Deduzidos automaticamente do 13º. A simulação manual não substitui pagamentos
+                      registrados.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    {h && (
+                      <label className="flex gap-2 items-start text-sm">
+                        <input
+                          type="checkbox"
+                          className="mt-1"
+                          checked={ausenciaConfirmada}
+                          disabled={pagamentos.ocupado}
+                          onChange={(e) => {
+                            setAusenciaConfirmadaEm(e.target.checked ? h : null)
+                            setAdiantamento('')
+                          }}
+                        />{' '}
+                        <span>Confirmo que não houve nenhum adiantamento efetivamente pago.</span>
+                      </label>
+                    )}
+                    {modoAdiantamentos === 'ausencia_confirmada' ? (
+                      <Linha
+                        titulo="Ausência de adiantamentos confirmada para este cálculo"
+                        valor={moeda(0)}
+                      />
+                    ) : (
+                      <>
+                        <Campo
+                          id="d13-ad"
+                          titulo="Total de adiantamentos simulados (R$)"
+                          valor={adiantamento}
+                          onChange={setAdiantamento}
+                          placeholder="Informe o valor"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Apenas simulação. Para registrar a quitação, registre os pagamentos
+                          efetivos ou confirme expressamente sua ausência. Informar zero aqui não
+                          confirma ausência.
+                        </p>
+                      </>
+                    )}
+                  </>
+                )}
+              </>
+            )}
             <Linha
-              titulo="Saldo líquido da segunda parcela — simulação"
-              valor={adInvalido ? '—' : moeda(s?.saldoLiquidoSimuladoCentavos)}
+              titulo={
+                h?.quitacao
+                  ? 'Saldo líquido quitado — registrado'
+                  : 'Saldo líquido da segunda parcela — simulação'
+              }
+              valor={!h?.quitacao && adInvalido ? '—' : moeda(s?.saldoLiquidoSimuladoCentavos)}
               destaque
-              className={tom(adInvalido ? null : s?.saldoLiquidoSimuladoCentavos)}
+              className={tom(!h?.quitacao && adInvalido ? null : s?.saldoLiquidoSimuladoCentavos)}
             />
-            {ad === null && !adInvalido && (
+            {!h?.quitacao && modoAdiantamentos === 'simulacao' && ad === null && !adInvalido && (
               <p className="text-xs text-muted-foreground">
                 Saldo não calculado: adiantamento não informado.
               </p>
             )}
+            <PainelQuitacao13o
+              key={h?.cabeca ?? 'indisponivel'}
+              controle={pagamentos}
+              s={s}
+              tabela={tabela}
+              modo={modoAdiantamentos}
+              nome={base.nome}
+              ano={base.ano}
+            />
             {s?.saldoNegativo && (
               <Aviso>Saldo negativo apenas simulado. Não gera cobrança ou compensação.</Aviso>
             )}
-            {!tributosValidos && (
+            {!h?.quitacao && !tributosValidos && (
               <Aviso>
                 Corrija as premissas tributárias para calcular a segunda parcela e o ajuste.
               </Aviso>
             )}
-            {(segunda?.erro || s?.remuneracao.erroCalculo || s?.erroTributos) && (
+            {!h?.quitacao && (segunda?.erro || s?.remuneracao.erroCalculo || s?.erroTributos) && (
               <Aviso>{segunda?.erro || s?.remuneracao.erroCalculo || s?.erroTributos}</Aviso>
             )}
             <Pendencias itens={s?.pendencias ?? []} />
@@ -695,6 +813,13 @@ function Simulacao({
                 como variável zero.
               </Aviso>
             )}
+          {h?.quitacao && (
+            <p className="text-xs text-muted-foreground">
+              Há uma quitação registrada. A recuperação automática do fechamento para o ajuste
+              posterior será disponibilizada na próxima etapa; esta área ainda é exclusivamente uma
+              simulação manual.
+            </p>
+          )}
           <Memoria titulo="Informar fechamento anterior para simulação">
             <p className="text-sm text-muted-foreground">
               Informe os valores do fechamento original. Eles não são reconstruídos a partir dos
@@ -852,7 +977,7 @@ export default function DecimoTerceiro({
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex flex-wrap gap-2 items-center justify-between">
-            <span>Simulação do 13º salário</span>
+            <span>13º salário — cálculo e pagamentos</span>
             <Button
               type="button"
               size="sm"
@@ -931,8 +1056,9 @@ export default function DecimoTerceiro({
           </div>
           <p className="text-xs text-muted-foreground">
             Cálculo matematicamente completo não representa confirmação de pagamento ou validação
-            financeira. Alterar colaborador, ano ou atualizar dados limpa os valores informados para
-            simulação.
+            financeira. Atualize os dados antes de confirmar pagamentos. Alterar colaborador, ano ou
+            atualizar dados limpa os valores informados para simulação; registros confirmados
+            permanecem no histórico.
           </p>
         </CardContent>
       </Card>

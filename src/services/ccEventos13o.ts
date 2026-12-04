@@ -495,12 +495,10 @@ function projetar(i: IdentidadeEventos13o, eventos: Evento13o[]): HistoricoEvent
 export async function listarEventos13o(i: IdentidadeEventos13o): Promise<HistoricoEventos13o> {
   exigirAcesso()
   validarIdentidade(i)
-  const rs = await pb
-    .collection(COLECAO)
-    .getFullList<RegistroEvento>({
-      filter: pb.filter('funcionario_id = {:f} && ano = {:a}', { f: i.funcionarioId, a: i.ano }),
-      sort: 'numero',
-    })
+  const rs = await pb.collection(COLECAO).getFullList<RegistroEvento>({
+    filter: pb.filter('funcionario_id = {:f} && ano = {:a}', { f: i.funcionarioId, a: i.ano }),
+    sort: 'numero',
+  })
   return projetar(i, rs.map(decodificar))
 }
 /** Uma chamada explícita. Nunca reenvia após erro de rede; reler histórico. */
@@ -566,9 +564,7 @@ export function adiantamentosRegistrados13o(
     valor: e.valor_centavos / 100,
   }))
 }
-export function fechamentoRegistrado13o(
-  h: HistoricoEventos13o,
-): {
+export function fechamentoRegistrado13o(h: HistoricoEventos13o): {
   fechamento: FechamentoAnteriorAjuste13o
   tabela: TabelaTributos13o
   dependentes: number
