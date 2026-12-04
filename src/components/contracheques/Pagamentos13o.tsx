@@ -559,7 +559,7 @@ export function PainelQuitacao13o({
     if (!aceite) {
       dialogo.solicitar('registrar', {
         titulo: 'Confirmar quitação',
-        descricao: `Registrar a quitação efetiva do 13º?\n${nome} — ${ano}\n${moeda(saldo)} em ${dataBR(data)}.\nO cálculo e a tabela serão preservados. Isso afeta também a produção; não realiza transferência.`,
+        descricao: `Registrar a quitação efetiva do 13º?\n${nome} — ${ano}\n${moeda(saldo)} em ${dataBR(data)}.\n${s.memoriaTributaria?.semDescontoInss ? `INSS não retido: ${s.memoriaTributaria.semDescontoInss.justificativa}. Não representa isenção.\n` : ''}O cálculo e a tabela serão preservados. Isso afeta também a produção; não realiza transferência.`,
         destrutivo: false,
       })
       return

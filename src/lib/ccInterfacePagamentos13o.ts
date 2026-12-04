@@ -162,6 +162,8 @@ export function podeRegistrarAjuste13o(
     t.competenciaFim === congelada.competenciaFim &&
     a.admissaoYmd === m.remuneracao.admissaoYmd &&
     a.brutoOriginalCentavos === m.brutoCentavos &&
+    JSON.stringify(a.memoriaTributaria.semDescontoInss ?? null) ===
+      JSON.stringify(m.memoriaTributaria?.semDescontoInss ?? null) &&
     a.memoriaTributaria.inssAnteriorCentavos === m.inssCentavos &&
     a.memoriaTributaria.irrfAnteriorCentavos === m.irrfCentavos
   )

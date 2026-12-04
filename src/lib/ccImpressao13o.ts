@@ -7,7 +7,7 @@ import type {
   ComposicaoAjuste13o,
 } from '@/lib/ccDecimoTerceiroComposicao'
 import type { Base13o } from '@/lib/ccDecimoTerceiroBase'
-import type { TabelaTributos13o } from '@/lib/ccTributosDecimo'
+import { semDescontoInssValido13o, type TabelaTributos13o } from '@/lib/ccTributosDecimo'
 import {
   podeQuitar13o,
   podeRegistrarAjuste13o,
@@ -193,7 +193,12 @@ export function prepararDocumento13o(h: HistoricoEventos13o, id: string): Docume
       d.vencimentos.reduce((s, x) => s + x.valor, 0) === bruto &&
         r.decimoTerceiroBrutoCentavos === bruto &&
         t.baseIntegralCentavos === bruto &&
-        t.inss?.totalInssCentavos === inss &&
+        (t.semDescontoInss === undefined
+          ? t.inss?.totalInssCentavos === inss
+          : semDescontoInssValido13o(t.semDescontoInss) &&
+            inss === 0 &&
+            Number.isSafeInteger(t.inss?.totalInssCentavos) &&
+            t.irrf?.deducoesLegais.inssCentavos === 0) &&
         t.irrf?.irrfFinalCentavos === irrf &&
         t.totalAdiantamentosCentavos === ad &&
         bruto - inss - irrf - ad === v &&
@@ -222,7 +227,15 @@ export function prepararDocumento13o(h: HistoricoEventos13o, id: string): Docume
       )
     })
     exigir(anteriores.reduce((s, x) => s + x.valor, 0) === ad)
-    d.descontos = [linha('INSS sobre o 13º', inss), linha('IRRF sobre o 13º', irrf), ...anteriores]
+    d.descontos = [
+      linha('INSS sobre o 13º', inss, t.semDescontoInss ? 'Não retido' : ''),
+      linha('IRRF sobre o 13º', irrf),
+      ...anteriores,
+    ]
+    if (t.semDescontoInss)
+      d.notas.push(
+        `INSS calculado: ${formatarCentavos(cents(t.inss?.totalInssCentavos))}; não retido no pagamento. Não constitui isenção.`,
+      )
     d.totais = [
       linha('13º bruto integral', bruto),
       linha('Total de descontos e adiantamentos', inss + irrf + ad),
@@ -271,14 +284,26 @@ export function prepararDocumento13o(h: HistoricoEventos13o, id: string): Docume
     linha('Diferença de reflexo do DSR', dsr, '', true),
   ]
   d.descontos = [
-    linha('Diferença de INSS', inss, '', true),
+    linha('Diferença de INSS', inss, t.semDescontoInss ? 'Não retido' : '', true),
     linha('Diferença de IRRF', irrf, '', true),
   ]
+  if (t.semDescontoInss !== undefined) {
+    exigir(
+      semDescontoInssValido13o(t.semDescontoInss) &&
+        m.inssRevisadoCentavos === 0 &&
+        inss === 0 &&
+        t.inssAnteriorCentavos === 0 &&
+        t.irrfRevisado?.deducoesLegais.inssCentavos === 0,
+    )
+    d.notas.push(
+      `INSS revisado calculado: ${formatarCentavos(cents(t.inssRevisado?.totalInssCentavos))}; não retido. Não constitui isenção.`,
+    )
+  }
   d.totais = [
     linha('13º bruto original', m.brutoOriginalCentavos),
     linha('Ajuste bruto', bruto, '', true),
     linha('13º bruto revisado', m.brutoRevisadoCentavos),
-    linha('INSS revisado', m.inssRevisadoCentavos),
+    linha(t.semDescontoInss ? 'INSS revisado descontado' : 'INSS revisado', m.inssRevisadoCentavos),
     linha('IRRF revisado', m.irrfRevisadoCentavos),
   ]
   d.destaque = linha(
@@ -410,7 +435,12 @@ export function prepararDocumentoAntesPagamento13o(
       d.vencimentos.reduce((sum, x) => sum + x.valor, 0) === bruto &&
         r.decimoTerceiroBrutoCentavos === bruto &&
         t.baseIntegralCentavos === bruto &&
-        t.inss?.totalInssCentavos === inss &&
+        (t.semDescontoInss === undefined
+          ? t.inss?.totalInssCentavos === inss
+          : semDescontoInssValido13o(t.semDescontoInss) &&
+            inss === 0 &&
+            Number.isSafeInteger(t.inss?.totalInssCentavos) &&
+            t.irrf?.deducoesLegais.inssCentavos === 0) &&
         t.irrf?.irrfFinalCentavos === irrf &&
         t.totalAdiantamentosCentavos === ad &&
         s.liquidoSemAdiantamentosCentavos === bruto - inss - irrf &&
@@ -440,7 +470,15 @@ export function prepararDocumentoAntesPagamento13o(
       )
     }
     exigir(anteriores.reduce((sum, x) => sum + x.valor, 0) === ad)
-    d.descontos = [linha('INSS sobre o 13º', inss), linha('IRRF sobre o 13º', irrf), ...anteriores]
+    d.descontos = [
+      linha('INSS sobre o 13º', inss, t.semDescontoInss ? 'Não retido' : ''),
+      linha('IRRF sobre o 13º', irrf),
+      ...anteriores,
+    ]
+    if (t.semDescontoInss)
+      d.notas.push(
+        `INSS calculado: ${formatarCentavos(cents(t.inss?.totalInssCentavos))}; não retido no pagamento. Não constitui isenção.`,
+      )
     d.totais = [
       linha('13º bruto integral', bruto),
       linha('Total de descontos e adiantamentos', inss + irrf + ad),
@@ -477,14 +515,26 @@ export function prepararDocumentoAntesPagamento13o(
     linha('Diferença de reflexo do DSR', dsr, '', true),
   ]
   d.descontos = [
-    linha('Diferença de INSS', inss, '', true),
+    linha('Diferença de INSS', inss, t.semDescontoInss ? 'Não retido' : '', true),
     linha('Diferença de IRRF', irrf, '', true),
   ]
+  if (t.semDescontoInss !== undefined) {
+    exigir(
+      semDescontoInssValido13o(t.semDescontoInss) &&
+        a.inssRevisadoCentavos === 0 &&
+        inss === 0 &&
+        t.inssAnteriorCentavos === 0 &&
+        t.irrfRevisado?.deducoesLegais.inssCentavos === 0,
+    )
+    d.notas.push(
+      `INSS revisado calculado: ${formatarCentavos(cents(t.inssRevisado?.totalInssCentavos))}; não retido. Não constitui isenção.`,
+    )
+  }
   d.totais = [
     linha('13º bruto original', a.brutoOriginalCentavos),
     linha('Ajuste bruto', bruto, '', true),
     linha('13º bruto revisado', a.brutoRevisadoCentavos),
-    linha('INSS revisado', a.inssRevisadoCentavos),
+    linha(t.semDescontoInss ? 'INSS revisado descontado' : 'INSS revisado', a.inssRevisadoCentavos),
     linha('IRRF revisado', a.irrfRevisadoCentavos),
   ]
   d.destaque = linha(

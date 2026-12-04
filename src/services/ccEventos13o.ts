@@ -130,6 +130,16 @@ const canon = (v: any): string =>
           .join(',') +
         '}'
       : (JSON.stringify(v) ?? 'null')
+const descontoInssValido = (politica: any, calculado: any, descontado: any, deducaoIrrf: any) =>
+  naoNeg(calculado) &&
+  naoNeg(descontado) &&
+  deducaoIrrf === descontado &&
+  (politica === undefined
+    ? calculado === descontado
+    : obj(politica) &&
+      Object.keys(politica).length === 1 &&
+      texto(politica.justificativa, 5, 500) &&
+      descontado === 0)
 const ativos = (hist: Evento13o[]) => {
   const anulados = new Set(hist.filter((e) => e.tipo === 'anulacao').map((e) => e.alvo))
   return hist.filter((e) => e.tipo !== 'anulacao' && !anulados.has(e.id))
@@ -292,7 +302,12 @@ function validarEvento(e: EntradaEventoInterna, hist: Evento13o[]) {
       t.baseIntegralCentavos === m.brutoCentavos &&
         t.competenciaTributaria === String(e.ano) + '-12' &&
         t.inss &&
-        t.inss.totalInssCentavos === m.inssCentavos &&
+        descontoInssValido(
+          t.semDescontoInss,
+          t.inss.totalInssCentavos,
+          m.inssCentavos,
+          t.irrf?.deducoesLegais?.inssCentavos,
+        ) &&
         t.irrf &&
         t.irrf.irrfFinalCentavos === m.irrfCentavos &&
         obj(t.irrf.deducoesLegais) &&
@@ -404,7 +419,13 @@ function validarEvento(e: EntradaEventoInterna, hist: Evento13o[]) {
     )
     exigir(
       t.inssRevisado &&
-        t.inssRevisado.totalInssCentavos === m.inssRevisadoCentavos &&
+        descontoInssValido(
+          t.semDescontoInss,
+          t.inssRevisado.totalInssCentavos,
+          m.inssRevisadoCentavos,
+          t.irrfRevisado?.deducoesLegais?.inssCentavos,
+        ) &&
+        canon(t.semDescontoInss ?? null) === canon(qm.memoriaTributaria.semDescontoInss ?? null) &&
         t.irrfRevisado &&
         t.irrfRevisado.irrfFinalCentavos === m.irrfRevisadoCentavos &&
         obj(t.irrfRevisado.deducoesLegais) &&
@@ -570,6 +591,7 @@ export function fechamentoRegistrado13o(h: HistoricoEventos13o): {
   dependentes: number
   outrasDeducoesIrrf: number
   quitacaoId: string
+  semDescontoInss?: import('@/lib/ccTributosDecimo').SemDescontoInss13o
 } | null {
   const q = projetar(h.identidade, h.eventos).quitacao
   if (!q) return null
@@ -578,6 +600,9 @@ export function fechamentoRegistrado13o(h: HistoricoEventos13o): {
     t = m.memoriaTributaria!.irrf!
   return {
     quitacaoId: q.id,
+    ...(m.memoriaTributaria?.semDescontoInss
+      ? { semDescontoInss: m.memoriaTributaria.semDescontoInss }
+      : {}),
     tabela: q.dados.tabela,
     dependentes: t.deducoesLegais.dependentesQuantidade,
     outrasDeducoesIrrf: t.deducoesLegais.outrasCentavos / 100,

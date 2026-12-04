@@ -395,6 +395,8 @@ function Simulacao({
   useEffect(() => {
     setAdiantamento('')
   }, [h?.cabeca])
+  const [aplicarInss, setAplicarInss] = useState(true)
+  const [motivoInss, setMotivoInss] = useState('')
   const [dependentes, setDependentes] = useState('')
   const [deducoes, setDeducoes] = useState('')
   const [anterior, setAnterior] = useState(ANTERIOR_VAZIO)
@@ -407,22 +409,34 @@ function Simulacao({
     [modoAdiantamentos, registrados, ad],
   )
   const tributosValidos = dep !== null && ded !== null
+  const motivoInssValido = motivoInss.trim().length >= 5 && motivoInss.trim().length <= 500
   const primeira = useMemo(
     () => comporPrimeiraParcela13o({ ...base, mesPagamento: mes, criterioAvos: criterio }),
     [base, mes, criterio],
   )
   const segunda = useMemo(
     () =>
-      tributosValidos
+      tributosValidos && (aplicarInss || motivoInssValido)
         ? comporSegundaParcela13oComTributos({
             ...base,
             tabelasTributos: tabelas,
             dependentes: dep!,
             outrasDeducoesIrrf: ded!,
             adiantamentosSimulados: adiantamentos,
+            semDescontoInss: aplicarInss ? undefined : { justificativa: motivoInss.trim() },
           })
         : null,
-    [base, dep, ded, adiantamentos, tributosValidos, tabelas],
+    [
+      base,
+      dep,
+      ded,
+      adiantamentos,
+      tributosValidos,
+      tabelas,
+      aplicarInss,
+      motivoInss,
+      motivoInssValido,
+    ],
   )
   const classificacao = useMemo(() => classificarCompetencias(base), [base])
   const fechamentoManual = useMemo(() => montarFechamento(anterior), [anterior])
@@ -437,6 +451,7 @@ function Simulacao({
         tabelasTributos: [fechamentoHistorico.tabela],
         dependentes: fechamentoHistorico.dependentes,
         outrasDeducoesIrrf: fechamentoHistorico.outrasDeducoesIrrf,
+        semDescontoInss: fechamentoHistorico.semDescontoInss,
       })
     return fechamentoManual && tributosValidos
       ? comporAjustePosterior13oComTributos({
@@ -569,6 +584,42 @@ function Simulacao({
                 onChange={setDeducoes}
               />
             </div>
+            {h?.quitacao ? (
+              <p className="text-sm">
+                Desconto de INSS no fechamento registrado:{' '}
+                {fechamentoHistorico?.semDescontoInss ? 'Não aplicado' : 'Automático'}. Premissa
+                congelada.
+              </p>
+            ) : (
+              <div className="space-y-2 rounded-md border p-3">
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={aplicarInss}
+                    onChange={(e) => setAplicarInss(e.target.checked)}
+                    disabled={pagamentos.ocupado}
+                  />
+                  Aplicar desconto de INSS
+                </label>
+                {!aplicarInss && (
+                  <>
+                    <Label htmlFor="d13-motivo-inss">Justificativa da ausência de retenção</Label>
+                    <Input
+                      id="d13-motivo-inss"
+                      value={motivoInss}
+                      onChange={(e) => setMotivoInss(e.target.value)}
+                      maxLength={500}
+                      disabled={pagamentos.ocupado}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      O INSS permanece calculado para conferência; não será deduzido do pagamento
+                      nem usado como dedução presumida do IRRF. Não significa isenção nem dispensa
+                      de recolhimento. Confira com a contabilidade. Informe pelo menos 5 caracteres.
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
             <p className="text-xs text-muted-foreground">
               Campos vazios significam simulação sem dependentes ou outras deduções. Não são dados
               recuperados do cadastro. Confira as premissas antes de utilizar os resultados.
@@ -682,7 +733,18 @@ function Simulacao({
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Apuração do saldo da segunda parcela
             </p>
-            <Linha titulo="INSS" valor={moeda(s?.inssCentavos)} />
+            {s?.memoriaTributaria?.semDescontoInss && (
+              <>
+                <Linha
+                  titulo="INSS calculado (não retido)"
+                  valor={moeda(s.memoriaTributaria.inss?.totalInssCentavos)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Não retenção: {s.memoriaTributaria.semDescontoInss.justificativa}
+                </p>
+              </>
+            )}
+            <Linha titulo="INSS descontado" valor={moeda(s?.inssCentavos)} />
             <Linha titulo="IRRF" valor={moeda(s?.irrfCentavos)} />
             <Linha
               titulo="Líquido antes dos adiantamentos"
@@ -951,7 +1013,13 @@ function Simulacao({
                 <Linha titulo="Diferença de DSR" valor={moeda(am?.diferencas.dsrCentavos)} />
                 <Linha titulo="Ajuste bruto" valor={moeda(a?.ajusteBrutoCentavos)} />
                 <Linha titulo="13º bruto revisado" valor={moeda(a?.brutoRevisadoCentavos)} />
-                <Linha titulo="INSS revisado" valor={moeda(a?.inssRevisadoCentavos)} />
+                {a?.memoriaTributaria?.semDescontoInss && (
+                  <Linha
+                    titulo="INSS revisado calculado (não retido)"
+                    valor={moeda(a.memoriaTributaria.inssRevisado?.totalInssCentavos)}
+                  />
+                )}
+                <Linha titulo="INSS revisado descontado" valor={moeda(a?.inssRevisadoCentavos)} />
                 <Linha titulo="IRRF revisado" valor={moeda(a?.irrfRevisadoCentavos)} />
                 <Linha titulo="Diferença de INSS" valor={moeda(a?.diferencaInssCentavos)} />
                 <Linha titulo="Diferença de IRRF" valor={moeda(a?.diferencaIrrfCentavos)} />

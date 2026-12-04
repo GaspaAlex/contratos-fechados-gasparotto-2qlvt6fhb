@@ -36,6 +36,16 @@ onRecordCreateExecute(function (e) {
             .join(',') +
           '}'
         : JSON.stringify(v)
+  const descontoInssValido = (politica, calculado, descontado, deducaoIrrf) =>
+    naoNeg(calculado) &&
+    naoNeg(descontado) &&
+    deducaoIrrf === descontado &&
+    (politica === undefined
+      ? calculado === descontado
+      : obj(politica) &&
+        Object.keys(politica).length === 1 &&
+        texto(politica.justificativa, 5, 500) &&
+        descontado === 0)
   const ativos = (hist) => {
     const anulados = new Set(hist.filter((e) => e.tipo === 'anulacao').map((e) => e.alvo))
     return hist.filter((e) => e.tipo !== 'anulacao' && !anulados.has(e.id))
@@ -199,7 +209,12 @@ onRecordCreateExecute(function (e) {
         t.baseIntegralCentavos === m.brutoCentavos &&
           t.competenciaTributaria === String(e.ano) + '-12' &&
           t.inss &&
-          t.inss.totalInssCentavos === m.inssCentavos &&
+          descontoInssValido(
+            t.semDescontoInss,
+            t.inss.totalInssCentavos,
+            m.inssCentavos,
+            t.irrf?.deducoesLegais?.inssCentavos,
+          ) &&
           t.irrf &&
           t.irrf.irrfFinalCentavos === m.irrfCentavos &&
           obj(t.irrf.deducoesLegais) &&
@@ -311,7 +326,14 @@ onRecordCreateExecute(function (e) {
       )
       exigir(
         t.inssRevisado &&
-          t.inssRevisado.totalInssCentavos === m.inssRevisadoCentavos &&
+          descontoInssValido(
+            t.semDescontoInss,
+            t.inssRevisado.totalInssCentavos,
+            m.inssRevisadoCentavos,
+            t.irrfRevisado?.deducoesLegais?.inssCentavos,
+          ) &&
+          canon(t.semDescontoInss ?? null) ===
+            canon(qm.memoriaTributaria.semDescontoInss ?? null) &&
           t.irrfRevisado &&
           t.irrfRevisado.irrfFinalCentavos === m.irrfRevisadoCentavos &&
           obj(t.irrfRevisado.deducoesLegais) &&

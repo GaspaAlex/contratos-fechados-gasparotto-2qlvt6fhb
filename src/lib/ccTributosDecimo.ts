@@ -371,7 +371,24 @@ export interface PendenciaCalculo13o {
   motivo: string
 }
 
+/** Retenção financeira excepcional, não isenção nem dispensa de recolhimento. */
+export interface SemDescontoInss13o {
+  justificativa: string
+}
+export function semDescontoInssValido13o(v: unknown): v is SemDescontoInss13o {
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) return false
+  const j = (v as SemDescontoInss13o).justificativa
+  return (
+    Object.keys(v).length === 1 &&
+    typeof j === 'string' &&
+    j === j.trim() &&
+    j.length >= 5 &&
+    j.length <= 500
+  )
+}
+
 export interface EntradaTributosSegundaParcela13o {
+  semDescontoInss?: SemDescontoInss13o
   anoReferencia: number
   /** 13º bruto INTEGRAL (reais) — do motor da 2ª parcela (B1b). */
   decimoBruto: number
@@ -387,6 +404,7 @@ export interface EntradaTributosSegundaParcela13o {
 }
 
 export interface MemoriaTributosSegundaParcela {
+  semDescontoInss?: SemDescontoInss13o
   baseIntegralCentavos: number
   competenciaTributaria: string
   tabelaAplicavel: {
@@ -422,6 +440,9 @@ export function calcularTributosSegundaParcela13o(
 ): ResultadoTributos13o {
   if (entrada === null || typeof entrada !== 'object') {
     return { ok: false, erro: 'Entrada ausente ou inválida.', memoria: null }
+  }
+  if (entrada.semDescontoInss !== undefined && !semDescontoInssValido13o(entrada.semDescontoInss)) {
+    return { ok: false, erro: 'Justifique a ausência de retenção de INSS.', memoria: null }
   }
   const ano = entrada.anoReferencia
   if (typeof ano !== 'number' || !Number.isInteger(ano) || ano < 1900 || ano > 2999) {
@@ -518,9 +539,10 @@ export function calcularTributosSegundaParcela13o(
   }
 
   const inss = calcularInssDecimoTerceiro(brutoCentavos, tabela)
+  const inssDescontado = entrada.semDescontoInss ? 0 : inss.totalInssCentavos
   const irrf = calcularIrrfDecimoTerceiro(
     brutoCentavos,
-    inss.totalInssCentavos,
+    inssDescontado,
     {
       dependentes: entrada.dependentes,
       outrasDeducoesCentavos: Math.round((entrada.outrasDeducoesIrrf ?? 0) * 100),
@@ -528,7 +550,7 @@ export function calcularTributosSegundaParcela13o(
     tabela,
   )
   const totalAdiantamentos = adiantamentos.reduce((s, a) => s + a.valorCentavos, 0)
-  const saldo = brutoCentavos - totalAdiantamentos - inss.totalInssCentavos - irrf.irrfFinalCentavos
+  const saldo = brutoCentavos - totalAdiantamentos - inssDescontado - irrf.irrfFinalCentavos
 
   return {
     ok: true,
@@ -543,6 +565,7 @@ export function calcularTributosSegundaParcela13o(
         competenciaFim: tabela.competenciaFim,
       },
       inss,
+      ...(entrada.semDescontoInss ? { semDescontoInss: { ...entrada.semDescontoInss } } : {}),
       irrf,
       adiantamentos,
       totalAdiantamentosCentavos: totalAdiantamentos,
@@ -557,6 +580,7 @@ export function calcularTributosSegundaParcela13o(
 /* ---- COMPOSIÇÃO: AJUSTE POSTERIOR TRIBUTÁRIO -------------------------------- */
 
 export interface EntradaTributosAjustePosterior13o {
+  semDescontoInss?: SemDescontoInss13o
   anoReferencia: number
   /** 13º bruto ORIGINAL (reais) — antes do ajuste. */
   decimoBrutoOriginal: number
@@ -573,6 +597,7 @@ export interface EntradaTributosAjustePosterior13o {
 }
 
 export interface MemoriaTributosAjustePosterior {
+  semDescontoInss?: SemDescontoInss13o
   brutoOriginalCentavos: number
   ajusteBrutoCentavos: number
   brutoRevisadoCentavos: number
@@ -613,6 +638,9 @@ export function calcularTributosAjustePosterior13o(
 ): ResultadoTributosAjuste13o {
   if (entrada === null || typeof entrada !== 'object') {
     return { ok: false, erro: 'Entrada ausente ou inválida.', memoria: null }
+  }
+  if (entrada.semDescontoInss !== undefined && !semDescontoInssValido13o(entrada.semDescontoInss)) {
+    return { ok: false, erro: 'Justifique a ausência de retenção de INSS.', memoria: null }
   }
   const ano = entrada.anoReferencia
   if (typeof ano !== 'number' || !Number.isInteger(ano) || ano < 1900 || ano > 2999) {
@@ -705,17 +733,25 @@ export function calcularTributosAjustePosterior13o(
     }
   }
 
+  if (entrada.semDescontoInss && inssAnterior !== 0) {
+    return {
+      ok: false,
+      erro: 'Ausência de retenção deve corresponder ao fechamento original.',
+      memoria: null,
+    }
+  }
   const inssRevisado = calcularInssDecimoTerceiro(brutoRevisado, tabela)
+  const inssRevisadoDescontado = entrada.semDescontoInss ? 0 : inssRevisado.totalInssCentavos
   const irrfRevisado = calcularIrrfDecimoTerceiro(
     brutoRevisado,
-    inssRevisado.totalInssCentavos,
+    inssRevisadoDescontado,
     {
       dependentes: entrada.dependentes,
       outrasDeducoesCentavos: Math.round((entrada.outrasDeducoesIrrf ?? 0) * 100),
     },
     tabela,
   )
-  const difInss = inssRevisado.totalInssCentavos - inssAnterior
+  const difInss = inssRevisadoDescontado - inssAnterior
   const difIrrf = irrfRevisado.irrfFinalCentavos - irrfAnterior
 
   return {
@@ -734,6 +770,7 @@ export function calcularTributosAjustePosterior13o(
       },
       inssAnteriorCentavos: inssAnterior,
       inssRevisado,
+      ...(entrada.semDescontoInss ? { semDescontoInss: { ...entrada.semDescontoInss } } : {}),
       inssDiferencaCentavos: difInss,
       irrfAnteriorCentavos: irrfAnterior,
       irrfRevisado,

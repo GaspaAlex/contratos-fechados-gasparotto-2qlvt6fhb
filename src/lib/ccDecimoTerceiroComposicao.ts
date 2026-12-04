@@ -75,6 +75,7 @@ import {
   type MemoriaTributosSegundaParcela,
   type PendenciaCalculo13o,
   type TabelaTributos13o,
+  type SemDescontoInss13o,
 } from './ccTributosDecimo'
 
 /** Mês de pagamento da 1ª parcela: padrão novembro; permitido fev–nov. */
@@ -622,6 +623,7 @@ export interface EntradaComposicaoSegundaComTributos extends EntradaComposicaoSe
   adiantamentosSimulados?: AdiantamentoTributos13o[] | null
   dependentes?: number
   outrasDeducoesIrrf?: number
+  semDescontoInss?: SemDescontoInss13o
 }
 
 export interface ComposicaoSegundaComTributos13o {
@@ -688,6 +690,7 @@ export function comporSegundaParcela13oComTributos(
         adiantamentos: entrada.adiantamentosSimulados,
         dependentes: entrada.dependentes,
         outrasDeducoesIrrf: entrada.outrasDeducoesIrrf,
+        semDescontoInss: entrada.semDescontoInss,
         tabelasTributos: entrada.tabelasTributos,
         pendenciasCalculoBruto: pendencias,
       })
@@ -706,7 +709,9 @@ export function comporSegundaParcela13oComTributos(
       remuneracao,
       memoriaTributaria,
       brutoCentavos: bruto,
-      inssCentavos: memoriaTributaria?.inss?.totalInssCentavos ?? null,
+      inssCentavos: memoriaTributaria?.semDescontoInss
+        ? 0
+        : (memoriaTributaria?.inss?.totalInssCentavos ?? null),
       irrfCentavos: memoriaTributaria?.irrf?.irrfFinalCentavos ?? null,
       totalAdiantamentosSimuladosCentavos: adiantamentosInformados ? totalAdiantamentos : null,
       // Recupera o líquido antes dos adiantamentos a partir do saldo do motor.
@@ -743,6 +748,7 @@ export interface EntradaComposicaoAjuste13o {
   tabelasTributos: TabelaTributos13o[]
   dependentes?: number
   outrasDeducoesIrrf?: number
+  semDescontoInss?: SemDescontoInss13o
 }
 
 export interface ComposicaoAjuste13o {
@@ -913,6 +919,7 @@ export function comporAjustePosterior13oComTributos(
         irrfAnteriormenteRetido: anterior.irrfAnteriormenteRetido,
         dependentes: entrada.dependentes,
         outrasDeducoesIrrf: entrada.outrasDeducoesIrrf,
+        semDescontoInss: entrada.semDescontoInss,
         tabelasTributos: entrada.tabelasTributos,
         pendenciasAjusteBruto: pendencias,
       })
@@ -936,7 +943,9 @@ export function comporAjustePosterior13oComTributos(
       brutoOriginalCentavos,
       ajusteBrutoCentavos: memoriaRemuneratoria?.ajusteBrutoCentavos ?? null,
       brutoRevisadoCentavos: memoriaTributaria?.brutoRevisadoCentavos ?? null,
-      inssRevisadoCentavos: memoriaTributaria?.inssRevisado?.totalInssCentavos ?? null,
+      inssRevisadoCentavos: memoriaTributaria?.semDescontoInss
+        ? 0
+        : (memoriaTributaria?.inssRevisado?.totalInssCentavos ?? null),
       irrfRevisadoCentavos: memoriaTributaria?.irrfRevisado?.irrfFinalCentavos ?? null,
       diferencaInssCentavos: memoriaTributaria?.inssDiferencaCentavos ?? null,
       diferencaIrrfCentavos: memoriaTributaria?.irrfDiferencaCentavos ?? null,
