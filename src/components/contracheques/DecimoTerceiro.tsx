@@ -25,6 +25,7 @@ import {
   type FechamentoAnteriorAjuste13o,
   type CompetenciaUtilizada,
   type ComposicaoSegundaComTributos13o,
+  type ComposicaoAjuste13o,
 } from '@/lib/ccDecimoTerceiroComposicao'
 import {
   classificarCompetencias,
@@ -42,9 +43,14 @@ import CatalogoTributos13o, {
   type EstadoCatalogo13o,
 } from './CatalogoTributos13o'
 
-import { adiantamentosRegistrados13o, type HistoricoEventos13o } from '@/services/ccEventos13o'
+import {
+  adiantamentosRegistrados13o,
+  fechamentoRegistrado13o,
+  type HistoricoEventos13o,
+} from '@/services/ccEventos13o'
 import {
   modoAdiantamentos13o,
+  dezembroConferido13o,
   selecionarAdiantamentosInterface13o,
 } from '@/lib/ccInterfacePagamentos13o'
 import {
@@ -52,6 +58,7 @@ import {
   PainelAdiantamentos13o,
   PainelQuitacao13o,
   HistoricoPagamentos13o,
+  PainelAjuste13o,
 } from './Pagamentos13o'
 
 const MESES = [
@@ -418,25 +425,34 @@ function Simulacao({
     [base, dep, ded, adiantamentos, tributosValidos, tabelas],
   )
   const classificacao = useMemo(() => classificarCompetencias(base), [base])
-  const fechamento = useMemo(() => montarFechamento(anterior), [anterior])
-  const ajuste = useMemo(
-    () =>
-      fechamento && tributosValidos
-        ? comporAjustePosterior13oComTributos({
-            ...base,
-            fechamentoAnterior: fechamento,
-            tabelasTributos: tabelas,
-            dependentes: dep!,
-            outrasDeducoesIrrf: ded!,
-          })
-        : null,
-    [base, fechamento, dep, ded, tributosValidos, tabelas],
-  )
+  const fechamentoManual = useMemo(() => montarFechamento(anterior), [anterior])
+  const fechamentoHistorico = useMemo(() => (h ? fechamentoRegistrado13o(h) : null), [h])
+  const fechamento = fechamentoHistorico?.fechamento ?? fechamentoManual
+  const ajuste = useMemo(() => {
+    if (h?.ajuste) return null
+    if (fechamentoHistorico)
+      return comporAjustePosterior13oComTributos({
+        ...base,
+        fechamentoAnterior: fechamentoHistorico.fechamento,
+        tabelasTributos: [fechamentoHistorico.tabela],
+        dependentes: fechamentoHistorico.dependentes,
+        outrasDeducoesIrrf: fechamentoHistorico.outrasDeducoesIrrf,
+      })
+    return fechamentoManual && tributosValidos
+      ? comporAjustePosterior13oComTributos({
+          ...base,
+          fechamentoAnterior: fechamentoManual,
+          tabelasTributos: tabelas,
+          dependentes: dep!,
+          outrasDeducoesIrrf: ded!,
+        })
+      : null
+  }, [base, h?.ajuste, fechamentoHistorico, fechamentoManual, dep, ded, tributosValidos, tabelas])
   const p = primeira.composicao,
     s = h?.quitacao
       ? (h.quitacao.dados.memoria as ComposicaoSegundaComTributos13o)
       : segunda?.composicao,
-    a = ajuste?.composicao
+    a = h?.ajuste ? (h.ajuste.dados.memoria as ComposicaoAjuste13o) : ajuste?.composicao
   const pm = p?.memoria,
     sm = s?.remuneracao.memoria,
     am = a?.memoriaRemuneratoria
@@ -803,8 +819,18 @@ function Simulacao({
           <CardTitle className="text-base">Ajuste posterior das variáveis de dezembro</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <Linha titulo="Dezembro" valor={dez ? ROTULOS[dez.classificacao] : '—'} />
-          {dez &&
+          <Linha
+            titulo="Dezembro"
+            valor={
+              h?.ajuste && a
+                ? ROTULOS[a.dezembro.classificacao]
+                : dez
+                  ? ROTULOS[dez.classificacao]
+                  : '—'
+            }
+          />
+          {!h?.ajuste &&
+            dez &&
             (dez.classificacao === 'vazia' ||
               dez.classificacao === 'ausente' ||
               dez.classificacao === 'futura') && (
@@ -813,40 +839,102 @@ function Simulacao({
                 como variável zero.
               </Aviso>
             )}
-          {h?.quitacao && (
-            <p className="text-xs text-muted-foreground">
-              Há uma quitação registrada. A recuperação automática do fechamento para o ajuste
-              posterior será disponibilizada na próxima etapa; esta área ainda é exclusivamente uma
-              simulação manual.
-            </p>
-          )}
-          <Memoria titulo="Informar fechamento anterior para simulação">
-            <p className="text-sm text-muted-foreground">
-              Informe os valores do fechamento original. Eles não são reconstruídos a partir dos
-              contracheques atuais nem preenchidos automaticamente pela segunda parcela acima.
-              Divisor original das variáveis: 11.
-            </p>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {CAMPOS_ANTERIOR.map(([k, t]) => (
-                <Campo
-                  key={k}
-                  id={`d13-ant-${k}`}
-                  titulo={t}
-                  valor={anterior[k]}
-                  onChange={(v) => setAnterior((prev) => ({ ...prev, [k]: v }))}
-                />
-              ))}
-            </div>
-            {!fechamento && (
-              <p className="text-xs text-muted-foreground">
-                Preencha os sete valores, inclusive zeros explícitos, para simular o ajuste. Os
-                campos não são salvos.
+          {fechamentoHistorico && (
+            <div className="rounded-md border p-3 space-y-1">
+              <p className="font-medium text-sm">
+                Fechamento da segunda parcela recuperado automaticamente
               </p>
+              <Linha
+                titulo="Comissões até novembro (original)"
+                valor={reais(fechamentoHistorico.fechamento.comissoesAnteriores.somaAteNovembro)}
+              />
+              <Linha
+                titulo="Reflexo original das comissões"
+                valor={reais(fechamentoHistorico.fechamento.comissoesAnteriores.reflexoApurado)}
+              />
+              <Linha
+                titulo="DSR até novembro (original)"
+                valor={reais(fechamentoHistorico.fechamento.dsrAnteriores.somaAteNovembro)}
+              />
+              <Linha
+                titulo="Reflexo original do DSR"
+                valor={reais(fechamentoHistorico.fechamento.dsrAnteriores.reflexoApurado)}
+              />
+              <Linha
+                titulo="13º bruto original"
+                valor={reais(fechamentoHistorico.fechamento.decimoBrutoOriginal)}
+              />
+              <Linha
+                titulo="INSS retido"
+                valor={reais(fechamentoHistorico.fechamento.inssAnteriormenteRetido)}
+              />
+              <Linha
+                titulo="IRRF retido"
+                valor={reais(fechamentoHistorico.fechamento.irrfAnteriormenteRetido)}
+              />
+              <Linha
+                titulo="Tabela tributária preservada"
+                valor={fechamentoHistorico.tabela.versao}
+              />
+              <Linha
+                titulo="Dependentes / outras deduções"
+                valor={`${fechamentoHistorico.dependentes} / ${reais(fechamentoHistorico.outrasDeducoesIrrf)}`}
+              />
+              <p className="text-xs text-muted-foreground">
+                As premissas do fechamento original são preservadas. As alterações nas premissas da
+                simulação acima não modificam o ajuste.
+              </p>
+            </div>
+          )}
+          {fechamentoHistorico && !h?.ajuste && !dezembroConferido13o(base) && (
+            <Aviso>
+              O registro definitivo aguarda o encerramento do ano e a conferência do contracheque de
+              dezembro. Valores parciais não constituem saldo a cobrar ou pagar.
+            </Aviso>
+          )}
+          {fechamentoHistorico &&
+            !h?.ajuste &&
+            h?.quitacao?.dados.memoria.remuneracao.admissaoYmd !== base.admissaoYmd && (
+              <Aviso>
+                A admissão atual diverge da registrada no fechamento. Concilie o histórico antes de
+                registrar o ajuste.
+              </Aviso>
             )}
-          </Memoria>
-          {fechamento && (
+          {!fechamentoHistorico && (
+            <Memoria titulo="Informar fechamento anterior para simulação">
+              <p className="text-sm text-muted-foreground">
+                Informe os valores do fechamento original. Eles não são reconstruídos a partir dos
+                contracheques atuais nem preenchidos automaticamente pela segunda parcela acima.
+                Divisor original das variáveis: 11.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {CAMPOS_ANTERIOR.map(([k, t]) => (
+                  <Campo
+                    key={k}
+                    id={`d13-ant-${k}`}
+                    titulo={t}
+                    valor={anterior[k]}
+                    onChange={(v) => setAnterior((prev) => ({ ...prev, [k]: v }))}
+                  />
+                ))}
+              </div>
+              {!fechamento && (
+                <p className="text-xs text-muted-foreground">
+                  Preencha os sete valores, inclusive zeros explícitos, para simular o ajuste. Os
+                  campos não são salvos.
+                </p>
+              )}
+            </Memoria>
+          )}
+          {(fechamento || h?.ajuste) && (
             <>
-              <Estado completo={!!a?.matematicamenteCompleto} projetado={proj} />
+              {h?.ajuste ? (
+                <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                  Memória do ajuste registrado — preservada
+                </p>
+              ) : (
+                <Estado completo={!!a?.matematicamenteCompleto} projetado={proj} />
+              )}
               <div className="grid gap-x-6 sm:grid-cols-2">
                 <Linha
                   titulo="Reflexo definitivo das comissões"
@@ -869,7 +957,7 @@ function Simulacao({
                 <Linha titulo="Diferença de IRRF" valor={moeda(a?.diferencaIrrfCentavos)} />
               </div>
               <Linha
-                titulo="Ajuste líquido simulado"
+                titulo={h?.ajuste ? 'Ajuste líquido registrado' : 'Ajuste líquido simulado'}
                 valor={moeda(a?.ajusteLiquidoSimuladoCentavos)}
                 destaque
                 className={tom(a?.ajusteLiquidoSimuladoCentavos)}
@@ -902,9 +990,11 @@ function Simulacao({
               </Memoria>
             </>
           )}
+          <PainelAjuste13o controle={pagamentos} a={a} base={base} />
           <p className="text-xs text-muted-foreground">
-            Ajustes positivos, negativos ou zero são apenas simulações. Nenhum pagamento, cobrança,
-            restituição ou compensação será registrado.
+            {fechamentoHistorico
+              ? 'O sistema apenas registra fatos efetivos após confirmação expressa. Não movimenta dinheiro nem realiza descontos automáticos.'
+              : 'Sem quitação registrada, o fechamento manual serve apenas para simulação. Não é possível registrar um ajuste.'}
           </p>
         </CardContent>
       </Card>

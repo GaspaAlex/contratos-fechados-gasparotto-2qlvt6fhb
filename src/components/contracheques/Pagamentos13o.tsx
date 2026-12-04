@@ -6,13 +6,17 @@ import { Label } from '@/components/ui/label'
 import { formatarCentavos, mascaraCentavos, mascaraParaCentavos } from '@/lib/ccContracheque'
 import type {
   Composicao13o,
+  ComposicaoAjuste13o,
   ComposicaoSegundaComTributos13o,
 } from '@/lib/ccDecimoTerceiroComposicao'
+import type { Base13o } from '@/lib/ccDecimoTerceiroBase'
 import type { TabelaTributos13o } from '@/lib/ccTributosDecimo'
 import {
   dataEfetivaValida,
   memoriaAdiantamento13o,
   podeQuitar13o,
+  podeRegistrarAjuste13o,
+  naturezaAjuste13o,
   type ModoAdiantamentos13o,
 } from '@/lib/ccInterfacePagamentos13o'
 import {
@@ -538,9 +542,7 @@ export function HistoricoPagamentos13o({
   const [localErro, setLocalErro] = useState('')
   const e = h?.ativos.find((x) => x.id === alvo)
   const podeAnular = (x: NonNullable<typeof e>) =>
-    x.tipo !== 'ajuste' &&
-    !(x.tipo === 'adiantamento' && h?.quitacao) &&
-    !(x.tipo === 'quitacao' && h?.ajuste)
+    !(x.tipo === 'adiantamento' && h?.quitacao) && !(x.tipo === 'quitacao' && h?.ajuste)
   const confirmar = async () => {
     if (!h || !e || !podeAnular(e) || motivo.trim().length < 5 || controle.ocupado) return
     if (
@@ -663,6 +665,170 @@ export function HistoricoPagamentos13o({
               Confirmar anulação
             </Button>
             <Button type="button" variant="outline" onClick={() => setAlvo('')}>
+              Cancelar
+            </Button>
+          </div>
+        </fieldset>
+      )}
+    </div>
+  )
+}
+
+/** B3.3 — registra apenas o fato efetivo, usando o fechamento congelado. */
+export function PainelAjuste13o({
+  controle,
+  a,
+  base,
+}: {
+  controle: ControlePagamentos13o
+  a: ComposicaoAjuste13o | null | undefined
+  base: Base13o
+}) {
+  const h = controle.historico
+  const [aberto, setAberto] = useState(false)
+  const [data, setData] = useState('')
+  const [motivo, setMotivo] = useState('')
+  const [autorizacao, setAutorizacao] = useState('')
+  const [erro, setErro] = useState('')
+  const q = h?.quitacao
+  const valor = a?.ajusteLiquidoSimuladoCentavos
+  const natureza = valor == null ? null : naturezaAjuste13o(valor)
+  const habilitado = podeRegistrarAjuste13o(h, a, base) && !controle.ocupado
+  const min = q && q.data_efetiva > `${base.ano}-12-31` ? q.data_efetiva : `${base.ano}-12-31`
+  const dataOk = dataEfetivaValida(data, hojeBR(), base.ano) && data >= min
+  const chave = JSON.stringify([h?.cabeca, a, data, motivo])
+  const autorizado = autorizacao !== '' && autorizacao === chave
+  const motivoOk = natureza !== 'compensacao_confirmada' || motivo.trim().length >= 5
+  const confirmar = async () => {
+    if (
+      !habilitado ||
+      !q ||
+      !a ||
+      valor == null ||
+      !natureza ||
+      !dataOk ||
+      !autorizado ||
+      !motivoOk
+    )
+      return
+    if (
+      !window.confirm(
+        `Registrar ajuste efetivamente realizado?\n${base.nome} — ${base.ano}\n${moeda(valor)} em ${dataBR(data)}.\nNenhum pagamento, desconto ou transferência será realizado pelo sistema. O registro afeta também a produção.`,
+      )
+    )
+      return
+    try {
+      const ok = await controle.gravar({
+        tipo: 'ajuste',
+        operacao: operacao(),
+        dataEfetiva: data,
+        valorCentavos: valor,
+        motivo:
+          natureza === 'compensacao_confirmada'
+            ? motivo.trim()
+            : natureza === 'sem_movimento'
+              ? 'Fechamento anual sem saldo de ajuste'
+              : 'Registro de pagamento efetivo do ajuste posterior',
+        dados: {
+          ...comuns(base.nome),
+          memoria: a,
+          tabela: q.dados.tabela,
+          quitacaoId: q.id,
+          natureza,
+        },
+      })
+      if (ok) {
+        setAberto(false)
+        setAutorizacao('')
+      }
+    } catch (e) {
+      setErro(mensagem(e))
+    }
+  }
+  if (!h || !q) return null
+  if (h.ajuste)
+    return (
+      <div className="rounded-md border border-emerald-500/30 p-3 space-y-1">
+        <p className="font-semibold text-emerald-700 dark:text-emerald-400">
+          Ajuste posterior registrado
+        </p>
+        <p className="text-sm">
+          {moeda(h.ajuste.valor_centavos)} · {dataBR(h.ajuste.data_efetiva)}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Memória congelada. Para corrigir registro incorreto, utilize a anulação administrativa no
+          histórico.
+        </p>
+      </div>
+    )
+  return (
+    <div className="border-t pt-3 space-y-3">
+      {!aberto && (
+        <Button
+          type="button"
+          className="w-full"
+          disabled={!habilitado}
+          onClick={() => {
+            setData('')
+            setMotivo('')
+            setAutorizacao('')
+            setErro('')
+            setAberto(true)
+          }}
+        >
+          Confirmar ajuste posterior
+        </Button>
+      )}
+      {!habilitado && (
+        <p className="text-xs text-muted-foreground">
+          O registro exige quitação ativa, cálculo completo, encerramento do ano e contracheque de
+          dezembro conferido ou pago. Atualize os dados após a conferência.
+        </p>
+      )}
+      {aberto && (
+        <fieldset className="rounded-md border p-3 space-y-3" disabled={controle.ocupado}>
+          <p className="font-semibold text-sm">
+            Ajuste líquido: {valor == null ? '—' : moeda(valor)}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {natureza === 'compensacao_confirmada'
+              ? 'Valor negativo: não autoriza desconto automático. Registre somente acerto efetivamente realizado e validado pela contabilidade.'
+              : natureza === 'sem_movimento'
+                ? 'Saldo zero: fechamento sem movimentação financeira.'
+                : 'Confirme somente após o pagamento efetivo do valor indicado.'}
+          </p>
+          <Data id="d13-aj-data" data={data} setData={setData} min={min} />
+          {natureza === 'compensacao_confirmada' && (
+            <Motivo
+              id="d13-aj-motivo"
+              valor={motivo}
+              setValor={setMotivo}
+              titulo="Descreva o acerto efetivo e a conferência contábil (obrigatório)"
+            />
+          )}
+          <Confirmacao
+            id="d13-aj-conf"
+            checked={autorizado}
+            onChange={(v) => setAutorizacao(v ? chave : '')}
+          >
+            Conferi o fechamento original, os valores anuais e as diferenças tributárias. Confirmo o
+            fato efetivamente realizado (ou o encerramento sem saldo), inclusive a conferência
+            contábil em caso de valor negativo.
+          </Confirmacao>
+          {erro && (
+            <p role="alert" className="text-sm text-destructive">
+              {erro}
+            </p>
+          )}
+          <div className="flex gap-2 flex-wrap">
+            <Button
+              type="button"
+              disabled={!habilitado || !dataOk || !motivoOk || !autorizado}
+              onClick={() => void confirmar()}
+            >
+              Confirmar registro
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setAberto(false)}>
               Cancelar
             </Button>
           </div>

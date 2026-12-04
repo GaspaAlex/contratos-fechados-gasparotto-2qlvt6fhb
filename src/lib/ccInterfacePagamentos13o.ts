@@ -1,9 +1,11 @@
 /** B3.2 — decisões puras da interface. Não grava, não calcula folha. */
 import type {
   Composicao13o,
+  ComposicaoAjuste13o,
   ComposicaoSegundaComTributos13o,
 } from '@/lib/ccDecimoTerceiroComposicao'
 import type { AdiantamentoTributos13o, TabelaTributos13o } from '@/lib/ccTributosDecimo'
+import type { Base13o } from '@/lib/ccDecimoTerceiroBase'
 import type { HistoricoEventos13o } from '@/services/ccEventos13o'
 
 export function dataEfetivaValida(
@@ -99,5 +101,68 @@ export function podeQuitar13o(
     ref.competenciaInicio === tabela.competenciaInicio &&
     ref.competenciaFim === tabela.competenciaFim &&
     s.remuneracao.ano === h.identidade.ano
+  )
+}
+
+/** B3.3 — dezembro exige encerramento temporal e conferência explícita do mensal. */
+export function dezembroConferido13o(base: Base13o): boolean {
+  const registros = base.contracheques.filter(
+    (c) => c.competencia_ano === base.ano && c.competencia_mes === 12,
+  )
+  return (
+    base.dataReferenciaYmd >= `${base.ano}-12-31` &&
+    registros.length === 1 &&
+    (registros[0].status === 'fechado' || registros[0].status === 'pago')
+  )
+}
+export function naturezaAjuste13o(
+  valor: number,
+): 'pagamento_confirmado' | 'sem_movimento' | 'compensacao_confirmada' {
+  return valor > 0 ? 'pagamento_confirmado' : valor < 0 ? 'compensacao_confirmada' : 'sem_movimento'
+}
+export function podeRegistrarAjuste13o(
+  h: HistoricoEventos13o | null,
+  a: ComposicaoAjuste13o | null | undefined,
+  base: Base13o,
+): boolean {
+  const q = h?.quitacao
+  if (
+    !h ||
+    !q ||
+    h.ajuste ||
+    !a ||
+    !dezembroConferido13o(base) ||
+    h.identidade.ano !== base.ano ||
+    h.identidade.vinculoId !== base.vinculoId ||
+    h.identidade.funcionarioId !== base.funcionarioId ||
+    a.ano !== base.ano ||
+    a.dataReferenciaYmd !== base.dataReferenciaYmd ||
+    !a.matematicamenteCompleto ||
+    !a.memoriaRemuneratoria?.definitivo ||
+    !a.memoriaRemuneratoria.dezembroInformado ||
+    !a.memoriaTributaria?.definitivo ||
+    a.pendencias.length ||
+    a.pendenciasCompetencias.length ||
+    a.erroCalculo ||
+    a.erroTributos
+  )
+    return false
+  const v = a.ajusteLiquidoSimuladoCentavos
+  const t = a.memoriaTributaria.tabelaAplicavel
+  const congelada = q.dados.tabela as TabelaTributos13o
+  const m = q.dados.memoria as ComposicaoSegundaComTributos13o
+  return (
+    v !== null &&
+    Number.isSafeInteger(v) &&
+    Math.abs(v) <= 100000000000 &&
+    !!t &&
+    t.id === congelada.id &&
+    t.versao === congelada.versao &&
+    t.competenciaInicio === congelada.competenciaInicio &&
+    t.competenciaFim === congelada.competenciaFim &&
+    a.admissaoYmd === m.remuneracao.admissaoYmd &&
+    a.brutoOriginalCentavos === m.brutoCentavos &&
+    a.memoriaTributaria.inssAnteriorCentavos === m.inssCentavos &&
+    a.memoriaTributaria.irrfAnteriorCentavos === m.irrfCentavos
   )
 }
