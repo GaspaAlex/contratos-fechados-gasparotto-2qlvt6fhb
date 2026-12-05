@@ -33,6 +33,7 @@ import CadastroFuncionalDialog, {
 } from '@/components/contracheques/CadastroFuncionalDialog'
 import ContrachequeMensal from '@/components/contracheques/ContrachequeMensal'
 import DecimoTerceiro from '@/components/contracheques/DecimoTerceiro'
+import Ferias from '@/components/contracheques/Ferias'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -411,9 +412,12 @@ export default function Contracheques() {
       </div>
 
       <Tabs value={aba} onValueChange={setAba} className="space-y-4">
-        <TabsList className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex">
-          <TabsTrigger value="mensal">Contracheque mensal</TabsTrigger>
+        <TabsList className="w-full sm:w-auto grid grid-cols-3 h-auto sm:h-10 sm:inline-flex">
+          <TabsTrigger value="mensal" className="whitespace-normal text-center">
+            Contracheque mensal
+          </TabsTrigger>
           <TabsTrigger value="decimo">13º Salário</TabsTrigger>
+          <TabsTrigger value="ferias">Férias</TabsTrigger>
         </TabsList>
         {/* Mantém o mensal montado: não perder rascunhos locais ao alternar. */}
         <TabsContent value="mensal" forceMount className="space-y-6 data-[state=inactive]:hidden">
@@ -641,6 +645,24 @@ export default function Contracheques() {
             </div>
           ) : (
             <DecimoTerceiro participantes={funcionarios} />
+          )}
+        </TabsContent>
+        <TabsContent value="ferias">
+          {carregando ? (
+            <p role="status" className="text-sm text-muted-foreground py-4">
+              Carregando participantes…
+            </p>
+          ) : erro ? (
+            <div className="space-y-2">
+              <p role="alert" className="text-sm text-destructive">
+                {erro}
+              </p>
+              <Button variant="outline" size="sm" onClick={() => void carregar()}>
+                Tentar novamente
+              </Button>
+            </div>
+          ) : (
+            <Ferias participantes={funcionarios} cadastros={cadastros} />
           )}
         </TabsContent>
       </Tabs>
