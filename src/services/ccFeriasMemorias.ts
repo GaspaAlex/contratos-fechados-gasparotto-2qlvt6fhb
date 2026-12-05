@@ -17,13 +17,11 @@ function acesso() {
 }
 export async function listarMemoriasFerias(i: IdentidadeFerias) {
   acesso()
-  const rs = await pb
-    .collection(COLECAO)
-    .getFullList<RegistroMemoriaFerias>({
-      filter: pb.filter('origem = {:o} && pessoa_id = {:p}', { o: i.origem, p: i.pessoa_id }),
-      sort: 'numero',
-      requestKey: null,
-    })
+  const rs = await pb.collection(COLECAO).getFullList<RegistroMemoriaFerias>({
+    filter: pb.filter('origem = {:o} && pessoa_id = {:p}', { o: i.origem, p: i.pessoa_id }),
+    sort: 'numero',
+    requestKey: null,
+  })
   lerTrilhaFerias(i, rs)
   return rs
 }
@@ -36,6 +34,7 @@ export async function registrarMemoriaFerias(
   abonoId: string,
   simulacao: SimulacaoFerias,
   motivo: string,
+  permitirAposAntecipacao = false,
 ) {
   acesso()
   const atual = await buscarRevisaoFerias(i)
@@ -57,6 +56,7 @@ export async function registrarMemoriaFerias(
     tabelas,
     motivo,
     crypto.randomUUID(),
+    permitirAposAntecipacao,
   )
   // O hook e os índices SQL verificam novamente cabeças/identidade antes de gravar.
   const novo = await pb

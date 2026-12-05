@@ -20,6 +20,7 @@ import {
 } from '@/lib/ccFeriasVisao'
 import FeriasMovimentos from './FeriasMovimentos'
 import FeriasCalculo from './FeriasCalculo'
+import FeriasPagamentos from './FeriasPagamentos'
 import type { MovimentoFerias } from '@/lib/ccFeriasVisao'
 import type { RegimeFerias } from '@/lib/ccFeriasDireitos'
 
@@ -449,6 +450,18 @@ function Detalhe({
       {visao.estado && revisao && admissao && (
         <FeriasCalculo
           key={`calculo-${revisao.id}`}
+          nome={participante.nome}
+          identidade={identidadeFerias(participante)}
+          admissao={admissao}
+          revisao={revisao}
+          hoje={hoje}
+          visao={visao}
+          ocupado={salvando}
+        />
+      )}
+      {visao.estado && revisao && admissao && (
+        <FeriasPagamentos
+          key={`pagamentos-${revisao.id}`}
           nome={participante.nome}
           identidade={identidadeFerias(participante)}
           admissao={admissao}

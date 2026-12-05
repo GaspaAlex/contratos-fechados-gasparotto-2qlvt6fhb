@@ -10,6 +10,9 @@ import {
   type RevisaoFerias,
 } from '@/lib/ccFeriasVisao'
 
+import { conferirCancelamentoFerias } from '@/lib/ccFeriasPagamentos'
+import type { RegistroMemoriaFerias } from '@/lib/ccFeriasMemorias'
+
 const COLECAO = 'cc_revisoes_ferias'
 function exigirAcesso() {
   if (!pb.authStore.isValid || verificarAcessoContracheques(pb.authStore.record) !== 'autorizado')
@@ -69,16 +72,16 @@ export async function salvarMovimentoFerias(
     crypto.randomUUID(),
     acao,
   )
-  // Conservador enquanto não há fluxo de conciliação/anulação financeira na interface.
+  // Preflight específico; o trigger 0129 revalida atomicamente no INSERT.
   if (acao.tipo === 'transicao' && acao.estado === 'cancelado' && acao.lista !== 'recessos') {
-    const financeiros = await pb.collection('cc_eventos_ferias').getList(1, 1, {
-      filter: pb.filter('origem = {:o} && pessoa_id = {:p}', { o: i.origem, p: i.pessoa_id }),
-      requestKey: null,
-    })
-    if (financeiros.items.length)
-      throw new Error(
-        'Há histórico financeiro; cancelamento exige conferência financeira específica.',
-      )
+    const financeiros = await pb
+      .collection('cc_eventos_ferias')
+      .getFullList<RegistroMemoriaFerias>({
+        filter: pb.filter('origem = {:o} && pessoa_id = {:p}', { o: i.origem, p: i.pessoa_id }),
+        sort: 'numero',
+        requestKey: null,
+      })
+    conferirCancelamentoFerias(i, financeiros, acao.lista, acao.id)
   }
   return await pb.collection(COLECAO).create<RevisaoFerias>(entrada, { requestKey: null })
 }

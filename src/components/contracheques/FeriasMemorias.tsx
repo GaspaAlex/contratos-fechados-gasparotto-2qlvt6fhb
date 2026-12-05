@@ -80,6 +80,7 @@ export default function FeriasMemorias(p: Props) {
         p.abonoId,
         p.resultado,
         motivo,
+        true,
       )
       // A resposta de criação não equivale à quitação. Releitura explícita posterior é necessária para imprimir.
       setRegistros(null)
@@ -113,7 +114,8 @@ export default function FeriasMemorias(p: Props) {
     !!resumo &&
     !resumo.gozoCancelado &&
     !resumo.historicoQuitado &&
-    resumo.pagoCentavos === null &&
+    (resumo.pagoCentavos === null ||
+      ['pagamento_registrado', 'excedente_a_conferir'].includes(resumo.situacao)) &&
     !!p.resultado?.memoria.aptoConferencia
   const imprimir = () => {
     if (!registros || !podeImprimir || trava.current || p.ocupado) return
@@ -213,7 +215,8 @@ export default function FeriasMemorias(p: Props) {
               onChange={(e) => setConfirmado(e.target.checked)}
             />
             Conferi os insumos e os valores da simulação. Autorizo registrar somente a memória, sem
-            confirmar pagamento.
+            confirmar pagamento. Se houver antecipações, reconferi sua conciliação antes de
+            atualizar a memória.
           </label>
           <Button
             disabled={!confirmado || motivo.trim().length < 5 || ocupado || p.ocupado}

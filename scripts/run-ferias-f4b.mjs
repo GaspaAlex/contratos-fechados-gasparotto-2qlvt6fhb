@@ -41,12 +41,13 @@ try {
         '--skipLibCheck',
         '--outDir',
         tmp,
-        join(root, 'src/lib/ccFeriasVisao.ts'),
+        join(root, 'src/lib/ccFeriasPagamentos.ts'),
       ],
       { stdio: 'pipe' },
     )
   const v = req(join(tmp, 'ccFeriasVisao.js')),
-    d = req(join(tmp, 'ccFeriasDireitos.js'))
+    d = req(join(tmp, 'ccFeriasDireitos.js')),
+    pg = req(join(tmp, 'ccFeriasPagamentos.js'))
   const {
     prepararRevisaoCadastroFerias: cad,
     prepararRevisaoMovimentoFerias: mov,
@@ -284,6 +285,10 @@ try {
         reads.push(n)
         return { items: n === 'cc_eventos_ferias' ? fin : rows }
       },
+      getFullList: async () => {
+        reads.push(n)
+        return fin
+      },
       create: async (x) => {
         writes.push(x)
         return { ...x, id: 'nova' }
@@ -297,7 +302,9 @@ try {
         ? { default: pb }
         : n.endsWith('contrachequesAuth')
           ? { verificarAcessoContracheques: () => (authorized ? 'autorizado' : 'nao_autorizado') }
-          : { ...v, hojeFerias: () => hoje },
+          : n.endsWith('ccFeriasPagamentos')
+            ? pg
+            : { ...v, hojeFerias: () => hoje },
     mod,
     mod.exports,
   )
@@ -324,7 +331,28 @@ try {
   })
   await test('cancelamento com histórico financeiro bloqueado', async () => {
     rows = [g]
-    fin = [{ id: 'evento-fin' }]
+    fin = [
+      {
+        ...i,
+        id: 'financeiro1',
+        gozo_id: gid,
+        evento_id: 'evento-fin',
+        numero: 1,
+        anterior: 'base',
+        revisao_id: g.id,
+        operacao: 'operacao-financeira-1',
+        referencia: hoje,
+        dados: JSON.stringify({
+          id: 'evento-fin',
+          numero: 1,
+          anterior: 'base',
+          tipo: 'antecipacao',
+          data: hoje,
+          motivo,
+          valorCentavos: 100,
+        }),
+      },
+    ]
     await assert.rejects(() =>
       save(g, { tipo: 'transicao', lista: 'gozos', id: gid, estado: 'cancelado' }),
     )

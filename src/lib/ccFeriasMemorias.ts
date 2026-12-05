@@ -88,6 +88,7 @@ export function prepararRegistroMemoriaFerias(
   tabelas: readonly TabelaTributos13o[],
   motivo: string,
   op: string,
+  permitirAposAntecipacao = false,
 ): Omit<RegistroMemoriaFerias, 'id'> {
   exigir(/^[A-Za-z0-9-]{16,80}$/.test(op), 'Operação inválida.')
   exigir(registros.length < 2000, 'Limite da trilha atingido.')
@@ -97,7 +98,12 @@ export function prepararRegistroMemoriaFerias(
   const local = anteriores.filter((x) => x.gozoId === gozoId)
   const resumo = consultarMemoriasFerias(i, admissao, r, hoje, registros, gozoId)
   exigir(
-    !resumo.gozoCancelado && !resumo.historicoQuitado && resumo.pagoCentavos === null,
+    !resumo.gozoCancelado &&
+      !resumo.historicoQuitado &&
+      (resumo.pagoCentavos === null ||
+        (permitirAposAntecipacao &&
+          ['pagamento_registrado', 'excedente_a_conferir'].includes(resumo.situacao) &&
+          !local.some((x) => x.evento.tipo === 'quitacao' && resumo.ativos.includes(x.evento.id)))),
     'Há pagamento registrado ou gozo cancelado; conferência financeira específica necessária.',
   )
   const evento: Calculo = {
