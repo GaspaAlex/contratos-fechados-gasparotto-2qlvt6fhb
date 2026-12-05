@@ -4,7 +4,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
-import { buscarRevisaoFerias, salvarCadastroFerias } from '@/services/ccFerias'
+import {
+  buscarRevisaoFerias,
+  salvarCadastroFerias,
+  salvarMovimentoFerias,
+} from '@/services/ccFerias'
 import type { ParticipanteResolvido } from '@/services/ccParticipantes'
 import type { CadastroFuncional } from '@/services/ccFuncional'
 import {
@@ -14,6 +18,8 @@ import {
   type RevisaoFerias,
   prepararRevisaoCadastroFerias,
 } from '@/lib/ccFeriasVisao'
+import FeriasMovimentos from './FeriasMovimentos'
+import type { MovimentoFerias } from '@/lib/ccFeriasVisao'
 import type { RegimeFerias } from '@/lib/ccFeriasDireitos'
 
 type Acao = Parameters<typeof prepararRevisaoCadastroFerias>[6]
@@ -102,7 +108,7 @@ function Detalhe({
   }
   const h = visao.estado?.historico
   const semEventos = (chave: string) =>
-    !h || ![...h.gozos, ...h.abonos, ...h.ajustes].some((e) => e.periodo === chave)
+    !h || ![...h.gozos, ...h.abonos].some((e) => e.periodo === chave)
   const abrirBase = (chave: string) => {
     const b = visao.estado?.bases[chave]
     setPeriodo(chave)
@@ -133,6 +139,34 @@ function Detalhe({
       setMensagem('Revisão registrada.')
     } catch (e) {
       // Não repetir uma operação cujo resultado seja incerto: exigir nova leitura.
+      setErro(erroTexto(e) + ' Recarregue antes de tentar novamente.')
+      setPeriodo('')
+      setMotivo('')
+      setConfirmado(false)
+    } finally {
+      trava.current = false
+      setSalvando(false)
+    }
+  }
+  const salvarMovimento = async (acao: MovimentoFerias, justificativa: string) => {
+    if (trava.current || !admissao || !revisao) return
+    trava.current = true
+    setSalvando(true)
+    setMensagem('')
+    try {
+      const r = await salvarMovimentoFerias(
+        identidadeFerias(participante),
+        admissao,
+        revisao,
+        justificativa,
+        acao,
+      )
+      setRevisao(r)
+      setPeriodo('')
+      setMotivo('')
+      setConfirmado(false)
+      setMensagem('Movimento registrado.')
+    } catch (e) {
       setErro(erroTexto(e) + ' Recarregue antes de tentar novamente.')
       setPeriodo('')
       setMotivo('')
@@ -399,6 +433,18 @@ function Detalhe({
           </Card>
         )
       })}
+      {visao.estado && revisao && admissao && (
+        <FeriasMovimentos
+          key={revisao.id}
+          identidade={identidadeFerias(participante)}
+          admissao={admissao}
+          revisao={revisao}
+          hoje={hoje}
+          visao={visao}
+          ocupado={salvando}
+          salvar={salvarMovimento}
+        />
+      )}
       {h && (
         <Card>
           <CardHeader>
@@ -433,7 +479,8 @@ function Detalhe({
         </Card>
       )}
       <p className="text-xs text-muted-foreground">
-        Programação, cálculo financeiro e pagamentos serão disponibilizados nas próximas etapas.
+        Cálculo financeiro e pagamentos serão disponibilizados nas próximas etapas. Férias coletivas
+        ainda não habilitadas.
       </p>
     </div>
   )

@@ -4,6 +4,8 @@ import { verificarAcessoContracheques } from '@/lib/contrachequesAuth'
 import {
   hojeFerias,
   prepararRevisaoCadastroFerias,
+  prepararRevisaoMovimentoFerias,
+  type MovimentoFerias,
   type IdentidadeFerias,
   type RevisaoFerias,
 } from '@/lib/ccFeriasVisao'
@@ -43,5 +45,40 @@ export async function salvarCadastroFerias(
     acao,
   )
   // Sem retry automático. Sequência/identidade revalidadas pelo servidor.
+  return await pb.collection(COLECAO).create<RevisaoFerias>(entrada, { requestKey: null })
+}
+
+/** Ações explícitas; sem retry automático e sem mutações financeiras. */
+export async function salvarMovimentoFerias(
+  i: IdentidadeFerias,
+  admissao: string,
+  anterior: RevisaoFerias,
+  motivo: string,
+  acao: MovimentoFerias,
+): Promise<RevisaoFerias> {
+  exigirAcesso()
+  const atual = await buscarRevisaoFerias(i)
+  if (!atual || atual.id !== anterior.id)
+    throw new Error('Histórico atualizado em outra janela. Recarregue e confira os dados.')
+  const entrada = prepararRevisaoMovimentoFerias(
+    i,
+    admissao,
+    atual,
+    hojeFerias(),
+    motivo,
+    crypto.randomUUID(),
+    acao,
+  )
+  // Conservador enquanto não há fluxo de conciliação/anulação financeira na interface.
+  if (acao.tipo === 'transicao' && acao.estado === 'cancelado' && acao.lista !== 'recessos') {
+    const financeiros = await pb.collection('cc_eventos_ferias').getList(1, 1, {
+      filter: pb.filter('origem = {:o} && pessoa_id = {:p}', { o: i.origem, p: i.pessoa_id }),
+      requestKey: null,
+    })
+    if (financeiros.items.length)
+      throw new Error(
+        'Há histórico financeiro; cancelamento exige conferência financeira específica.',
+      )
+  }
   return await pb.collection(COLECAO).create<RevisaoFerias>(entrada, { requestKey: null })
 }
