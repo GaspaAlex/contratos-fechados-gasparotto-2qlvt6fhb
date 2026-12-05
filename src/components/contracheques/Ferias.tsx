@@ -19,6 +19,7 @@ import {
   prepararRevisaoCadastroFerias,
 } from '@/lib/ccFeriasVisao'
 import FeriasMovimentos from './FeriasMovimentos'
+import FeriasDeclaracao from './FeriasDeclaracao'
 import FeriasCalculo from './FeriasCalculo'
 import FeriasPagamentos from './FeriasPagamentos'
 import FeriasResumo from './FeriasResumo'
@@ -446,6 +447,15 @@ function Detalhe({
           visao={visao}
           ocupado={salvando}
           salvar={salvarMovimento}
+        />
+      )}
+      {visao.estado && revisao && admissao && (
+        <FeriasDeclaracao
+          key={`declaracao-${revisao.id}`}
+          i={identidadeFerias(participante)}
+          revisao={revisao}
+          estado={visao.estado}
+          onChange={() => setCarga((c) => c + 1)}
         />
       )}
       {visao.estado && revisao && admissao && (
