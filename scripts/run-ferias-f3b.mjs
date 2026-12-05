@@ -251,6 +251,63 @@ try {
       call(calc({ ...entrada, vigencias: [{ ...entrada.vigencias[0], valorCentavos: salario }] })),
     )
   }
+  // Regressão do transporte 1218: o servidor deve preservar false e 0, sem aceitar
+  // tipos inválidos como se fossem ausentes. Cada memória válida vem do motor TS.
+  test('paridade: base mensal ausente mantém false explícito', () => {
+    assert.equal(c.memoria.competencias[0].conciliacaoConfirmada, false)
+    call(c)
+  })
+  for (const origem of ['estimada', 'confirmada']) {
+    for (const valorCentavos of [0, 100000]) {
+      test('paridade: base ' + origem + ' ' + valorCentavos, () => {
+        const evento = calc({
+          ...entrada,
+          outrasBasesMensais: [{ competencia: '2026-12', origem, valorCentavos }],
+        })
+        assert.equal(evento.memoria.competencias[0].conciliacaoConfirmada, origem === 'confirmada')
+        call(evento)
+      })
+    }
+  }
+  test('paridade: mudança de ano com tabela futura ausente', () => {
+    const intervalo = { inicio: '2026-12-20', fim: '2027-01-08' }
+    const evento = calc({ ...entrada, gozo: intervalo })
+    assert.equal(evento.memoria.competencias.length, 2)
+    assert.equal(evento.memoria.competencias[1].conciliacaoConfirmada, false)
+    assert.equal(evento.memoria.competencias[1].tabela, null)
+    call(evento, [], {
+      ...state,
+      historico: { ...state.historico, gozos: [{ ...gozo, ...intervalo }] },
+    })
+  })
+  test('paridade: parâmetros opcionais zero explícito', () =>
+    call(
+      calc({
+        ...entrada,
+        dependentes: 0,
+        outrasDeducoesIrrfCentavos: 0,
+        outrosFixosCentavos: 0,
+        abonoJaUtilizadoDias: 0,
+      }),
+    ))
+  for (const [campo, valor, erro] of [
+    ['dependentes', false, /Dependentes inválido/],
+    ['outrosFixosCentavos', '', /Outros fixos/],
+    ['outrasDeducoesIrrfCentavos', false, /Deduções/],
+    ['abonoJaUtilizadoDias', false, /Abono anterior inválido/],
+    ['outrasBasesMensais', false, /iterable|iterável/],
+  ]) {
+    test('rejeição de tipo inválido em ' + campo, () => {
+      const adulterado = { ...c, entrada: { ...c.entrada, [campo]: valor } }
+      assert.throws(() => prep(adulterado.entrada), erro)
+      assert.throws(() => call(adulterado), erro)
+    })
+  }
+  test('memória sem booleano explícito é rejeitada', () => {
+    const memoria = JSON.parse(JSON.stringify(c.memoria))
+    delete memoria.competencias[0].conciliacaoConfirmada
+    assert.throws(() => call({ ...c, memoria }), /Memória divergente do cálculo/)
+  })
   console.log(`F3B hook/contrato: ${n - fail}/${n} aprovados; ${fail} falhas.`)
   if (fail) process.exitCode = 1
 } finally {

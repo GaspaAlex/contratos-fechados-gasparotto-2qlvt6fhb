@@ -24,6 +24,8 @@ onRecordCreateExecute(function (e) {
       r = a % d
     return Math.sign(n) * inteiroSeguro(q + (r >= d - r ? 1 : 0))
   }
+  // Equivalente a ?? sem depender desse operador no JSVM; não trata 0/false/'' como ausentes.
+  const seNulo = (v, padrao) => (v === null || v === undefined ? padrao : v)
   const mods = {}
   const dep = (n) => {
     if (!Object.prototype.hasOwnProperty.call(mods, n)) throw new Error('Dependência inválida')
@@ -115,7 +117,7 @@ onRecordCreateExecute(function (e) {
         motivo(r.justificativa)
         if (!['perda_confirmada', 'coletivas_confirmadas', 'correcao_confirmada'].includes(r.causa))
           falha('Causa de reinício inválida')
-        if (r.data <= admissao || r.data > referencia || r.data === (rs[i - 1] || {}).data)
+        if (r.data <= admissao || r.data > referencia || r.data === seNulo(rs[i - 1], {}).data)
           falha('Reinício inválido ou duplicado')
       })
       if (referencia < admissao) return []
@@ -238,7 +240,7 @@ onRecordCreateExecute(function (e) {
           falha('Modalidade inválida')
         if (g.modalidade === 'historico' && g.estado !== 'efetivado')
           falha('Histórico exige gozo efetivo')
-        if (g.modalidade !== 'individual') motivo(g.justificativa || '')
+        if (g.modalidade !== 'individual') motivo(seNulo(g.justificativa, ''))
       }
       const intervalos = [...h.gozos.filter(ativo), ...h.recessos.filter(ativo)]
       for (let i = 0; i < intervalos.length; i++)
@@ -437,7 +439,7 @@ onRecordCreateExecute(function (e) {
         if (!chaves.has(k)) falha('Base histórica sem período correspondente')
       const saldos = {}
       for (const p of periodos) {
-        const saldo = apurarSaldo(p, bases[p.chave] || { estado: 'desconhecido' }, historico)
+        const saldo = apurarSaldo(p, seNulo(bases[p.chave], { estado: 'desconhecido' }), historico)
         if (
           !saldo &&
           [...historico.gozos, ...historico.abonos].some(
@@ -625,14 +627,14 @@ onRecordCreateExecute(function (e) {
         Number.isFinite(brutoCentavos) && brutoCentavos > 0 ? Math.floor(brutoCentavos) : 0
       const inss = Number.isFinite(inssCentavos) && inssCentavos > 0 ? Math.floor(inssCentavos) : 0
       const depQtd =
-        deducoes && Number.isInteger(deducoes.dependentes) && (deducoes.dependentes || 0) > 0
+        deducoes && Number.isInteger(deducoes.dependentes) && seNulo(deducoes.dependentes, 0) > 0
           ? deducoes.dependentes
           : 0
       const depCent = depQtd * tabela.irrf.valorDependenteCentavos
       const outras =
         deducoes &&
         Number.isFinite(deducoes.outrasDeducoesCentavos) &&
-        (deducoes.outrasDeducoesCentavos || 0) > 0
+        seNulo(deducoes.outrasDeducoesCentavos, 0) > 0
           ? Math.floor(deducoes.outrasDeducoesCentavos)
           : 0
       const legais = inss + depCent + outras
@@ -780,7 +782,7 @@ onRecordCreateExecute(function (e) {
           }
         }
         adiantamentos.push({
-          descricao: String(a.descricao || ''),
+          descricao: String(seNulo(a.descricao, '')),
           valorCentavos: Math.round(a.valor * 100),
         })
       }
@@ -789,7 +791,7 @@ onRecordCreateExecute(function (e) {
         ? entrada.pendenciasCalculoBruto
         : []) {
         if (p && typeof p.motivo === 'string')
-          pendencias.push({ competencia: p.competencia || null, motivo: p.motivo })
+          pendencias.push({ competencia: seNulo(p.competencia, null), motivo: p.motivo })
       }
       const brutoCentavos = Math.round(entrada.decimoBruto * 100)
       const competenciaTributaria = `${ano}-12`
@@ -826,7 +828,7 @@ onRecordCreateExecute(function (e) {
         inssDescontado,
         {
           dependentes: entrada.dependentes,
-          outrasDeducoesCentavos: Math.round((entrada.outrasDeducoesIrrf || 0) * 100),
+          outrasDeducoesCentavos: Math.round(seNulo(entrada.outrasDeducoesIrrf, 0) * 100),
         },
         tabela,
       )
@@ -919,7 +921,7 @@ onRecordCreateExecute(function (e) {
         ? entrada.pendenciasAjusteBruto
         : []) {
         if (p && typeof p.motivo === 'string')
-          pendencias.push({ competencia: p.competencia || null, motivo: p.motivo })
+          pendencias.push({ competencia: seNulo(p.competencia, null), motivo: p.motivo })
       }
       const brutoOriginal = Math.round(entrada.decimoBrutoOriginal * 100)
       const ajusteBruto = Math.round(entrada.ajusteBruto * 100)
@@ -977,7 +979,7 @@ onRecordCreateExecute(function (e) {
         inssRevisadoDescontado,
         {
           dependentes: entrada.dependentes,
-          outrasDeducoesCentavos: Math.round((entrada.outrasDeducoesIrrf || 0) * 100),
+          outrasDeducoesCentavos: Math.round(seNulo(entrada.outrasDeducoesIrrf, 0) * 100),
         },
         tabela,
       )
@@ -1265,7 +1267,7 @@ onRecordCreateExecute(function (e) {
         if (h.origem !== 'zero_confirmado') {
           cent(h.comissaoCentavos, 'Comissão')
           cent(h.dsrCentavos, 'DSR')
-          cent(h.outrasCentavos || 0, 'Outras variáveis')
+          cent(seNulo(h.outrasCentavos, 0), 'Outras variáveis')
         }
         map.set(h.competencia, h)
       }
@@ -1277,7 +1279,7 @@ onRecordCreateExecute(function (e) {
             return (
               h &&
               h.origem !== 'zero_confirmado' &&
-              soma([h.comissaoCentavos, h.dsrCentavos, h.outrasCentavos || 0]) > 0
+              soma([h.comissaoCentavos, h.dsrCentavos, seNulo(h.outrasCentavos, 0)]) > 0
             )
           }),
           'Histórico contradiz ausência de variáveis',
@@ -1307,7 +1309,7 @@ onRecordCreateExecute(function (e) {
       const totais = {
         comissao: soma(valores.map((h) => h.comissaoCentavos)),
         dsr: soma(valores.map((h) => h.dsrCentavos)),
-        outras: soma(valores.map((h) => h.outrasCentavos || 0)),
+        outras: soma(valores.map((h) => seNulo(h.outrasCentavos, 0))),
       }
       return {
         janela,
@@ -1371,8 +1373,8 @@ onRecordCreateExecute(function (e) {
         ),
         direito = inteiro(e.direitoDias, 1, 30, 'Direito'),
         saldo = inteiro(e.saldoDisponivelDias, 0, direito, 'Saldo'),
-        abono = inteiro(e.abonoDias || 0, 0, 10, 'Abono'),
-        anterior = inteiro(e.abonoJaUtilizadoDias || 0, 0, 10, 'Abono anterior')
+        abono = inteiro(seNulo(e.abonoDias, 0), 0, 10, 'Abono'),
+        anterior = inteiro(seNulo(e.abonoJaUtilizadoDias, 0), 0, 10, 'Abono anterior')
       exigir(dias + abono <= saldo, 'Gozo e abono excedem o saldo legal')
       exigir(
         abono + anterior <= (0, ccFeriasDireitos_1.limiteAbono)(direito),
@@ -1383,13 +1385,13 @@ onRecordCreateExecute(function (e) {
         medias = apurarMedias(e),
         pendencias = [...medias.pendencias],
         avisos = []
-      const outros = cent(e.outrosFixosCentavos || 0, 'Outros fixos'),
-        dep = inteiro(e.dependentes || 0, 0, 100, 'Dependentes'),
-        ded = cent(e.outrasDeducoesIrrfCentavos || 0, 'Deduções')
+      const outros = cent(seNulo(e.outrosFixosCentavos, 0), 'Outros fixos'),
+        dep = inteiro(seNulo(e.dependentes, 0), 0, 100, 'Dependentes'),
+        ded = cent(seNulo(e.outrasDeducoesIrrfCentavos, 0), 'Deduções')
       if (!salario) pendencias.push('Salário vigente não localizado')
       // Não arredondar a média antes de calcular a rubrica proporcional.
       const rubricas = (d) => ({
-        salario: proporcional(salario ? salario.valorCentavos : 0, d, 30),
+        salario: proporcional(seNulo(salario ? salario.valorCentavos : undefined, 0), d, 30),
         comissoes: arred(mul(medias.totais.comissao, d), inteiroSeguro(30 * medias.divisor)),
         dsr: arred(mul(medias.totais.dsr, d), inteiroSeguro(30 * medias.divisor)),
         outrasVariaveis: arred(mul(medias.totais.outras, d), inteiroSeguro(30 * medias.divisor)),
@@ -1427,7 +1429,7 @@ onRecordCreateExecute(function (e) {
         rt = rateio(tercoGozo, pesos),
         rp = provisao ? rateio(provisao.totalInssCentavos, pesos) : null
       const outras = new Map()
-      for (const o of e.outrasBasesMensais || []) {
+      for (const o of seNulo(e.outrasBasesMensais, [])) {
         comp(o.competencia)
         cent(o.valorCentavos, 'Outra base INSS')
         exigir(o.origem === 'estimada' || o.origem === 'confirmada', 'Origem da base inválida')
@@ -1456,12 +1458,12 @@ onRecordCreateExecute(function (e) {
           valorGozoCentavos: rv[i],
           tercoCentavos: rt[i],
           baseInssFeriasCentavos: base,
-          provisaoRateadaCentavos: rp ? rp[i] : null,
+          provisaoRateadaCentavos: seNulo(rp ? rp[i] : undefined, null),
           outraBase: o ? { ...o } : null,
           tabela: t ? { id: t.id, versao: t.versao } : null,
           inssMensalTotalCentavos: total,
           inssIncrementalFeriasCentavos: total !== null && sem !== null ? total - sem : null,
-          conciliacaoConfirmada: !!t && o && o.origem === 'confirmada',
+          conciliacaoConfirmada: !!t && !!o && o.origem === 'confirmada',
         }
       })
       const liquido =
@@ -1598,7 +1600,7 @@ onRecordCreateExecute(function (e) {
       )
       exigir(dv.regime === 'clt' || dv.regime === 'domestico', 'Regime inválido')
       exigir(objeto(dv.bases) && Object.keys(dv.bases).length <= 1000, 'Bases inválidas')
-      for (const chave in dv.bases) {
+      for (const chave of Object.keys(dv.bases)) {
         const b = dv.bases[chave] // cast tipográfico mínimo (F3A)
         civil(chave)
         exigir(objeto(b), 'Base inválida')
@@ -1940,7 +1942,7 @@ onRecordCreateExecute(function (e) {
       const saldo =
         !historico && c && pago !== null ? c.memoria.liquidoEstimadoCentavos - pago : null
       return {
-        calculo: c || null,
+        calculo: seNulo(c, null),
         pagoCentavos: pago,
         saldoCentavos: saldo,
         historicoQuitado: !!historico,
@@ -2101,8 +2103,8 @@ onRecordCreateExecute(function (e) {
           const saldo = ap.saldos[gozo.periodo]
           exigir(saldo, 'Direito não confirmado')
           const s = saldo
-          const diasAbono = (abono || {}).dias || 0
-          exigir((novo.entrada.abonoDias || 0) === diasAbono, 'Dias de abono divergentes')
+          const diasAbono = seNulo(abono ? abono.dias : undefined, 0)
+          exigir(seNulo(novo.entrada.abonoDias, 0) === diasAbono, 'Dias de abono divergentes')
           exigir(
             novo.entrada.direitoDias === s.direito &&
               novo.entrada.saldoDisponivelDias ===
@@ -2112,7 +2114,8 @@ onRecordCreateExecute(function (e) {
             'Direito/saldo divergente do histórico confirmado',
           )
           exigir(
-            (novo.entrada.abonoJaUtilizadoDias || 0) === s.abonados + s.reservadosAbono - diasAbono,
+            seNulo(novo.entrada.abonoJaUtilizadoDias, 0) ===
+              s.abonados + s.reservadosAbono - diasAbono,
             'Abono anterior divergente',
           )
         }
