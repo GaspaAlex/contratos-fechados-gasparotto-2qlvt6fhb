@@ -21,6 +21,7 @@ import {
 import FeriasMovimentos from './FeriasMovimentos'
 import FeriasCalculo from './FeriasCalculo'
 import FeriasPagamentos from './FeriasPagamentos'
+import FeriasResumo from './FeriasResumo'
 import type { MovimentoFerias } from '@/lib/ccFeriasVisao'
 import type { RegimeFerias } from '@/lib/ccFeriasDireitos'
 
@@ -505,8 +506,8 @@ function Detalhe({
         </Card>
       )}
       <p className="text-xs text-muted-foreground">
-        Cálculo financeiro e pagamentos serão disponibilizados nas próximas etapas. Férias coletivas
-        ainda não habilitadas.
+        Cálculos e pagamentos são registros independentes do gozo. Férias coletivas ainda não
+        habilitadas.
       </p>
     </div>
   )
@@ -529,6 +530,18 @@ export default function Ferias({
           Períodos, direitos e histórico dos participantes dos Contracheques.
         </p>
       </div>
+      <FeriasResumo
+        key={JSON.stringify(
+          participantes.map((x) => [
+            x.vinculoId,
+            x.nome,
+            cadastros.find((c) => c.id === x.vinculoId)?.admissao ?? null,
+          ]),
+        )}
+        participantes={participantes}
+        cadastros={cadastros}
+        selecionar={setSelecionado}
+      />
       {!p ? (
         <p className="text-sm text-muted-foreground">Nenhum participante ativo.</p>
       ) : (
