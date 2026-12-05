@@ -105,7 +105,7 @@ export function validarEstadoFerias(dados: unknown, hoje: string, admissaoCadast
   campos(dv.historico, ['gozos', 'abonos', 'recessos', 'ajustes'])
   const h = dv.historico as Record<string, unknown>
   const baseConfirmada = (chave: string) => {
-    const b = dv.bases[chave]
+    const b = (dv.bases as Record<string, unknown>)[chave]
     return objeto(b) && b.estado === 'confirmado'
   }
   for (const nomeLista of ['gozos', 'abonos', 'recessos', 'ajustes'] as const) lista(h[nomeLista])

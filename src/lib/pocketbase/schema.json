@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T10:15:40.029Z",
+  "generatedAt": "2026-12-05T11:00:21.901Z",
   "collections": [
     {
       "name": "users",
@@ -3174,6 +3174,106 @@
         "CREATE UNIQUE INDEX idx_cc_rf_seq ON cc_revisoes_ferias (origem,pessoa_id,numero)",
         "CREATE UNIQUE INDEX idx_cc_rf_op ON cc_revisoes_ferias (operacao)",
         "CREATE UNIQUE INDEX idx_cc_rf_vinculo ON cc_revisoes_ferias (vinculo_id,numero)"
+      ]
+    },
+    {
+      "name": "cc_eventos_ferias",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
+        "view": "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
+        "create": "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "vinculo_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "origem",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["funcionario", "colaborador"]
+        },
+        {
+          "name": "pessoa_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "gozo_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "evento_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "numero",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "anterior",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "revisao_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "operacao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "referencia",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "dados",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_cc_ef_seq ON cc_eventos_ferias (origem,pessoa_id,numero)",
+        "CREATE UNIQUE INDEX idx_cc_ef_op ON cc_eventos_ferias (operacao)",
+        "CREATE UNIQUE INDEX idx_cc_ef_evento ON cc_eventos_ferias (origem,pessoa_id,evento_id)",
+        "CREATE UNIQUE INDEX idx_cc_ef_vinculo ON cc_eventos_ferias (vinculo_id,numero)"
       ]
     }
   ]
