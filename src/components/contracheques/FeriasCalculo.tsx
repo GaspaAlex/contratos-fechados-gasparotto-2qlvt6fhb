@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import FeriasMemorias from './FeriasMemorias'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -16,6 +17,7 @@ import type { IdentidadeFerias, RevisaoFerias, projetarFerias } from '@/lib/ccFe
 
 type Props = {
   identidade: IdentidadeFerias
+  nome: string
   admissao: string
   revisao: RevisaoFerias
   hoje: string
@@ -42,8 +44,8 @@ export default function FeriasCalculo(p: Props) {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          Somente consulta e cálculo. Não salva memória, não confirma pagamento e não altera a folha
-          mensal.
+          Simulação somente para conferência. O registro de memória exige confirmação expressa; não
+          confirma pagamento nem altera a folha mensal.
         </p>
         {!gs.length ? (
           <p className="text-sm">
@@ -335,6 +337,11 @@ function Insumos(
         </p>
       )}
       {resultado && <Resultado memoria={resultado.memoria} />}
+      <FeriasMemorias
+        key={resultado ? JSON.stringify(resultado.entrada) : 'sem-simulacao'}
+        {...p}
+        resultado={resultado}
+      />
     </div>
   )
 }
@@ -400,8 +407,8 @@ function Resultado({
         </p>
       ))}
       <p className="text-xs text-muted-foreground">
-        INSS definitivo depende da conciliação mensal. Não há registro, quitação ou alteração da
-        folha. Tabelas futuras indisponíveis não serão presumidas.
+        INSS definitivo depende da conciliação mensal. Esta simulação não registra quitação nem
+        altera a folha. Tabelas futuras indisponíveis não serão presumidas.
       </p>
     </div>
   )

@@ -449,6 +449,7 @@ function Detalhe({
       {visao.estado && revisao && admissao && (
         <FeriasCalculo
           key={`calculo-${revisao.id}`}
+          nome={participante.nome}
           identidade={identidadeFerias(participante)}
           admissao={admissao}
           revisao={revisao}
