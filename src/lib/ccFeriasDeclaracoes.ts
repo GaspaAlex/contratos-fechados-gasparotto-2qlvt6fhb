@@ -1,156 +1,132 @@
-/** F6B: declaração histórica de quitação sem datas individualizadas. Sem I/O.
- * A declaração é um fato documental IMUTÁVEL e NÃO FINANCEIRO: não cria gozo,
- * abono, recibo, data de pagamento nem altera saldo apurado. */
-import { dataValida, type BaseHistorica } from './ccFeriasDireitos'
-import type { EstadoFeriasV1 } from './ccFeriasPersistencia'
-
-export const TIPOS_DECLARACAO = ['quitacao_total', 'quitacao_parcial'] as const
-export type TipoDeclaracao = (typeof TIPOS_DECLARACAO)[number]
-export const ESTADOS_DECLARACAO = ['ativa', 'revogada'] as const
-export type EstadoDeclaracao = (typeof ESTADOS_DECLARACAO)[number]
-
-export interface DeclaracaoFerias {
-  id: string
+/** Declaração de quitação dos dias históricos da base, sem datas/valores inventados.
+ * Não é recibo, não cria gozo, não altera saldo nem compõe total financeiro. */
+import { projetarFerias, type IdentidadeFerias, type RevisaoFerias } from './ccFeriasVisao'
+export type SituacaoDeclaracao = 'quitado' | 'revogado'
+export interface EntradaDeclaracao extends IdentidadeFerias {
+  periodo: string
+  revisao_id: string
   numero: number
-  vinculo_id: string
-  origem: string
-  pessoa_id: string
-  periodo: string
-  tipo: TipoDeclaracao
-  estado: EstadoDeclaracao
-  justificativa: string
-  revogada_por?: string
-  dados: DeclaracaoDados
+  anterior: string
+  operacao: string
+  situacao: SituacaoDeclaracao
+  direito: number
+  gozo_anterior: number
+  abono_anterior: number
+  motivo: string
 }
-
-export interface DeclaracaoDados {
-  tipo: TipoDeclaracao
-  periodo: string
-  justificativa: string
-  revogada_por?: string
+export interface DeclaracaoFerias extends EntradaDeclaracao {
+  id: string
+  created: string
 }
-
-function exigir(ok: unknown, mensagem: string): asserts ok {
-  if (!ok) throw new Error(mensagem)
+function exigir(ok: unknown, msg: string): asserts ok {
+  if (!ok) throw new Error(msg)
 }
-function texto(v: unknown, max = 2000): asserts v is string {
-  exigir(typeof v === 'string' && v.trim().length > 0 && v.length <= max, 'Texto inválido')
-}
-function idValido(v: unknown): asserts v is string {
-  texto(v, 80)
-  exigir(/^[a-zA-Z0-9_-]+$/.test(v), 'ID inválido')
-}
-function civil(v: unknown): asserts v is string {
-  exigir(
-    typeof v === 'string' && dataValida(v) && v >= '1900-01-01' && v <= '2999-12-31',
-    'Data civil inválida',
-  )
-}
-function inteiro(v: unknown, min: number, max: number): asserts v is number {
-  exigir(
-    typeof v === 'number' && Number.isSafeInteger(v) && v >= min && v <= max,
-    'Inteiro inválido',
-  )
-}
-function objeto(v: unknown): v is Record<string, unknown> {
-  return v !== null && typeof v === 'object' && !Array.isArray(v)
-}
-function campos(
-  v: unknown,
-  obrig: string[],
-  opcionais: string[] = [],
-): asserts v is Record<string, unknown> {
-  exigir(objeto(v), 'Objeto inválido')
-  exigir(
-    obrig.every((k) => Object.prototype.hasOwnProperty.call(v, k)) &&
-      Object.keys(v).every((k) => obrig.includes(k) || opcionais.includes(k)),
-    'Campos inválidos ou não permitidos',
-  )
-}
-
-/** A declaração só pode recair sobre um período com base confirmada na revisão vigente. */
-export function baseDeclaravel(bases: EstadoFeriasV1['bases'], periodo: string): BaseHistorica {
-  const b = bases[periodo]
-  exigir(b && b.estado === 'confirmado', 'Período sem base confirmada na revisão vigente')
-  return b
-}
-
-/** Monta o corpo do registro a partir da entrada validada. Operadores ?? / ?. preservados. */
-export function prepararDeclaracaoFerias(
-  entrada: unknown,
-  numero: number,
-  idExterno: string,
-): DeclaracaoFerias {
-  campos(entrada, ['vinculo_id', 'origem', 'pessoa_id', 'periodo', 'tipo', 'justificativa'])
-  const e = entrada as Record<string, unknown>
-  idValido(e.vinculo_id)
-  texto(e.origem, 40)
-  idValido(e.pessoa_id)
-  civil(e.periodo)
-  exigir(e.tipo === 'quitacao_total' || e.tipo === 'quitacao_parcial', 'Tipo inválido')
-  texto(e.justificativa)
-  inteiro(numero, 1, 999999)
-  return {
-    vinculo_id: e.vinculo_id,
-    origem: e.origem,
-    pessoa_id: e.pessoa_id,
-    periodo: e.periodo,
-    tipo: e.tipo as TipoDeclaracao,
-    estado: 'ativa',
-    justificativa: e.justificativa,
-    dados: {
-      tipo: e.tipo as TipoDeclaracao,
-      periodo: e.periodo,
-      justificativa: e.justificativa,
-    },
-    numero,
-    id: idExterno,
-  }
-}
-
-/** Revogação: nunca edita a declaração original; cria registro novo imutável. */
-export function prepararRevogacaoDeclaracao(
-  original: DeclaracaoFerias,
-  justificativa: string,
-  idExterno: string,
-  numero: number,
+export function baseDeclaravel(
+  i: IdentidadeFerias,
+  admissao: string,
+  r: RevisaoFerias,
+  hoje: string,
+  periodo: string,
 ) {
-  exigir(original.estado === 'ativa', 'Declaração já revogada ou inválida')
-  texto(justificativa)
-  return prepararDeclaracaoFerias(
-    {
-      vinculo_id: original.vinculo_id,
-      origem: original.origem,
-      pessoa_id: original.pessoa_id,
-      periodo: original.periodo,
-      tipo: original.tipo,
-      justificativa,
-    },
-    numero,
-    idExterno,
+  const v = projetarFerias(i, admissao, r, hoje)
+  const b = v.estado?.bases[periodo]
+  exigir(
+    v.periodos.some((p) => p.chave === periodo && p.estado === 'adquirido') &&
+      b?.estado === 'confirmado' &&
+      b.gozoAnterior + b.abonoAnterior > 0,
+    'Confirme os dias históricos do período primeiro.',
   )
+  if (!b || b.estado !== 'confirmado') throw new Error('Base indisponível')
+  return { direito: b.direito, gozo_anterior: b.gozoAnterior, abono_anterior: b.abonoAnterior }
 }
-
-/** A declaração é sem efeito sobre saldos: presença não confirma pagamento e
- * ausência não implica inadimplência. */
-export function declaracaoAtiva(
-  declaracoes: readonly DeclaracaoFerias[],
+export function lerDeclaracoes(
+  i: IdentidadeFerias,
   periodo: string,
-): DeclaracaoFerias | null {
-  return declaracoes.find((d) => d.periodo === periodo && d.estado === 'ativa') ?? null
+  linhas: readonly DeclaracaoFerias[],
+) {
+  exigir(linhas.length <= 1000, 'Histórico extenso')
+  const ids = new Set<string>(),
+    ops = new Set<string>()
+  let anterior = 'base',
+    situacao: SituacaoDeclaracao = 'revogado',
+    numero = 0
+  for (const d of linhas) {
+    exigir(
+      d.vinculo_id === i.vinculo_id &&
+        d.origem === i.origem &&
+        d.pessoa_id === i.pessoa_id &&
+        d.periodo === periodo &&
+        d.numero === ++numero &&
+        d.anterior === anterior &&
+        !!d.id &&
+        !ids.has(d.id) &&
+        !!d.operacao &&
+        !ops.has(d.operacao),
+      'Trilha histórica divergente',
+    )
+    exigir(
+      (d.situacao === 'quitado' || d.situacao === 'revogado') && d.situacao !== situacao,
+      'Transição histórica inválida',
+    )
+    exigir(
+      [d.direito, d.gozo_anterior, d.abono_anterior].every(Number.isSafeInteger) &&
+        d.direito >= 0 &&
+        d.direito <= 30 &&
+        d.gozo_anterior >= 0 &&
+        d.abono_anterior >= 0 &&
+        d.abono_anterior <= 10 &&
+        d.gozo_anterior + d.abono_anterior > 0 &&
+        d.gozo_anterior + d.abono_anterior <= d.direito,
+      'Dias históricos inválidos',
+    )
+    exigir(
+      typeof d.motivo === 'string' && d.motivo.trim().length >= 5 && d.motivo.length <= 2000,
+      'Justificativa inválida',
+    )
+    ids.add(d.id)
+    ops.add(d.operacao)
+    anterior = d.id
+    situacao = d.situacao
+  }
+  return linhas[linhas.length - 1] ?? null
 }
-
-/** Estado consolidado por período: a presença de declaração ativa é apenas
- * evidência documental, nunca confirmação financeira. */
-export function situacaoDeclaracao(
-  declaracoes: readonly DeclaracaoFerias[],
+export function prepararDeclaracao(
+  i: IdentidadeFerias,
+  admissao: string,
+  r: RevisaoFerias,
+  hoje: string,
   periodo: string,
-): { declarada: boolean; id: string | null; revogada: boolean } {
-  const d = declaracaoAtiva(declaracoes, periodo)
-  const alguma = declaracoes.some((x) => x.periodo === periodo)
+  linhas: readonly DeclaracaoFerias[],
+  situacao: SituacaoDeclaracao,
+  motivo: string,
+  operacao: string,
+): EntradaDeclaracao {
+  const base = baseDeclaravel(i, admissao, r, hoje, periodo)
+  const ultima = lerDeclaracoes(i, periodo, linhas)
+  exigir(
+    (situacao === 'quitado' || situacao === 'revogado') &&
+      situacao !== (ultima?.situacao ?? 'revogado'),
+    'Situação já registrada',
+  )
+  exigir(
+    motivo === motivo.trim() && motivo.length >= 5 && motivo.length <= 2000,
+    'Informe a justificativa',
+  )
+  exigir(
+    /^[a-zA-Z0-9_-]{16,80}$/.test(operacao) &&
+      !linhas.some((d) => d.operacao === operacao) &&
+      linhas.length < 1000,
+    'Operação inválida',
+  )
   return {
-    declarada: !!d,
-    id: d?.id ?? null,
-    revogada: alguma && !d,
+    ...i,
+    ...base,
+    periodo,
+    revisao_id: r.id,
+    numero: linhas.length + 1,
+    anterior: ultima?.id ?? 'base',
+    operacao,
+    situacao,
+    motivo,
   }
 }

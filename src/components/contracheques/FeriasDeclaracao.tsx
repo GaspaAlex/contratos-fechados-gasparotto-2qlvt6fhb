@@ -1,293 +1,135 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@/components/ui/dialog'
-import {
-  registrarDeclaracaoFerias,
-  revogarDeclaracaoFerias,
-  listarDeclaracoesFerias,
-} from '@/services/ccFeriasDeclaracoes'
-import {
-  baseDeclaravel,
-  situacaoDeclaracao,
-  type DeclaracaoFerias,
-} from '@/lib/ccFeriasDeclaracoes'
-import type { EstadoFeriasV1 } from '@/lib/ccFeriasPersistencia'
 import type { IdentidadeFerias, RevisaoFerias } from '@/lib/ccFeriasVisao'
-
-const dataBR = (v: string) => v.split('-').reverse().join('/')
-
-/** F6B: declaração histórica de quitação sem datas individualizadas.
- * Independente dos eventos financeiros: não cria gozo, valor, recibo ou
- * data de pagamento e não altera saldos. Revogação é registro novo imutável. */
+import { lerDeclaracoes, type DeclaracaoFerias } from '@/lib/ccFeriasDeclaracoes'
+import { listarDeclaracoesFerias, registrarDeclaracaoFerias } from '@/services/ccFeriasDeclaracoes'
 export default function FeriasDeclaracao({
-  i,
+  identidade,
+  admissao,
   revisao,
-  estado,
-  onChange,
+  periodo,
+  ocupado,
 }: {
-  i: IdentidadeFerias
-  revisao: RevisaoFerias | null
-  estado: EstadoFeriasV1 | null
-  onChange: () => void
+  identidade: IdentidadeFerias
+  admissao: string
+  revisao: RevisaoFerias
+  periodo: string
+  ocupado: boolean
 }) {
-  const [declaracoes, setDeclaracoes] = useState<DeclaracaoFerias[] | null>(null)
-  const [erro, setErro] = useState('')
-  const [carregando, setCarregando] = useState(false)
-  const [gravando, setGravando] = useState(false)
-  const [periodo, setPeriodo] = useState('')
-  const [tipo, setTipo] = useState<'quitacao_total' | 'quitacao_parcial'>('quitacao_total')
-  const [justificativa, setJustificativa] = useState('')
-  const [confirmar, setConfirmar] = useState(false)
-  const [revogar, setRevogar] = useState<DeclaracaoFerias | null>(null)
-  const [justRevogacao, setJustRevogacao] = useState('')
-  const [confirmarRevogacao, setConfirmarRevogacao] = useState(false)
-
-  const consultar = async () => {
-    if (carregando) return
-    setCarregando(true)
+  const [linhas, setLinhas] = useState<DeclaracaoFerias[] | null>(null)
+  const [motivo, setMotivo] = useState(''),
+    [confirmado, setConfirmado] = useState(false)
+  const [carga, setCarga] = useState(false),
+    [erro, setErro] = useState(''),
+    [mensagem, setMensagem] = useState('')
+  const trava = useRef(false)
+  const ultima = linhas ? lerDeclaracoes(identidade, periodo, linhas) : null
+  const quitado = ultima?.situacao === 'quitado'
+  const executar = async (gravar: boolean) => {
+    if (
+      trava.current ||
+      ocupado ||
+      (gravar && (!linhas || !confirmado || motivo.trim().length < 5))
+    )
+      return
+    trava.current = true
+    setCarga(true)
     setErro('')
+    setMensagem('')
+    setConfirmado(false)
     try {
-      setDeclaracoes(await listarDeclaracoesFerias(i))
+      if (gravar && linhas) {
+        await registrarDeclaracaoFerias(
+          identidade,
+          admissao,
+          revisao,
+          periodo,
+          linhas,
+          quitado ? 'revogado' : 'quitado',
+          motivo.trim(),
+        )
+        setLinhas(null)
+        setMotivo('')
+        setMensagem('Declaração registrada. Consulte novamente.')
+      } else setLinhas(await listarDeclaracoesFerias(identidade, periodo))
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Consulta indisponível.')
+      setLinhas(null)
+      setErro(
+        (e instanceof Error ? e.message : 'Operação indisponível') +
+          ' Consulte novamente; não repita gravação sem conferir.',
+      )
     } finally {
-      setCarregando(false)
+      trava.current = false
+      setCarga(false)
     }
   }
-
-  const registrar = async () => {
-    if (!revisao || !estado || !periodo || gravando) return
-    setGravando(true)
-    setErro('')
-    try {
-      baseDeclaravel(estado.bases, periodo)
-      await registrarDeclaracaoFerias(i, revisao, periodo, tipo, justificativa)
-      setConfirmar(false)
-      setJustificativa('')
-      setPeriodo('')
-      setDeclaracoes(await listarDeclaracoesFerias(i))
-      onChange()
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível registrar a declaração.')
-    } finally {
-      setGravando(false)
-    }
-  }
-
-  const revogarDeclaracao = async () => {
-    if (!revisao || !revogar || gravando) return
-    setGravando(true)
-    setErro('')
-    try {
-      await revogarDeclaracaoFerias(i, revisao, revogar, justRevogacao)
-      setRevogar(null)
-      setConfirmarRevogacao(false)
-      setJustRevogacao('')
-      setDeclaracoes(await listarDeclaracoesFerias(i))
-      onChange()
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível revogar a declaração.')
-    } finally {
-      setGravando(false)
-    }
-  }
-
-  const baseOK = periodo
-    ? (() => {
-        try {
-          baseDeclaravel(estado?.bases ?? {}, periodo)
-          return true
-        } catch {
-          return false
-        }
-      })()
-    : false
-  const situacao = periodo ? situacaoDeclaracao(declaracoes ?? [], periodo) : null
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Declaração histórica sem datas</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3 text-sm">
-        <p className="text-muted-foreground">
-          Registro documental de quitação histórica sem datas individualizadas. Não cria gozo,
-          abono, valor pago ou recibo e não altera saldos; a ausência de declaração não implica
-          inadimplência. Revogação cria um novo registro imutável.
+    <div className="border-t pt-3 space-y-2">
+      <p className="font-medium">Quitação histórica sem datas individualizadas</p>
+      <p className="text-muted-foreground">
+        Refere-se somente aos dias de gozo e abono anteriores já confirmados nesta base. Não cria
+        pagamento, recibo, datas fictícias ou alteração de saldo. Valor e data do pagamento não são
+        presumidos.
+      </p>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={carga || ocupado}
+        onClick={() => void executar(false)}
+      >
+        {carga ? 'Aguarde…' : 'Consultar declarações'}
+      </Button>
+      {erro && (
+        <p role="alert" className="text-destructive">
+          {erro}
         </p>
-        {erro && (
-          <p role="alert" className="text-destructive">
-            {erro}
+      )}
+      {mensagem && <p role="status">{mensagem}</p>}
+      {linhas && (
+        <>
+          <p className="font-medium">
+            {quitado ? 'Quitação histórica declarada pelo gestor' : 'Quitação não confirmada'}
           </p>
-        )}
-        <Button variant="outline" onClick={() => void consultar()} disabled={carregando}>
-          {carregando
-            ? 'Consultando…'
-            : declaracoes
-              ? 'Atualizar declarações'
-              : 'Consultar declarações'}
-        </Button>
-        {declaracoes && declaracoes.length > 0 && (
-          <div className="space-y-2">
-            {declaracoes.map((d) => (
-              <div key={d.id} className="rounded-md border p-3 space-y-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong>{dataBR(d.periodo)}</strong>
-                  <span>{d.tipo === 'quitacao_total' ? 'Quitação total' : 'Quitação parcial'}</span>
-                  <span
-                    className={d.estado === 'ativa' ? 'text-green-600' : 'text-muted-foreground'}
-                  >
-                    {d.estado === 'ativa' ? 'Ativa' : 'Revogada'}
-                  </span>
-                  {d.estado === 'ativa' && (
-                    <Button size="sm" variant="outline" onClick={() => setRevogar(d)}>
-                      Revogar
-                    </Button>
-                  )}
-                </div>
-                <p className="text-muted-foreground">{d.justificativa}</p>
-              </div>
-            ))}
-          </div>
-        )}
-        {declaracoes && declaracoes.length === 0 && (
-          <p className="text-muted-foreground">Nenhuma declaração registrada.</p>
-        )}
-        {revisao && estado && (
-          <>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <div className="space-y-1">
-                <Label htmlFor="fd-periodo">Período aquisitivo</Label>
-                <Input
-                  id="fd-periodo"
-                  value={periodo}
-                  onChange={(e) => setPeriodo(e.target.value)}
-                  placeholder="AAAA-AAAA"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="fd-tipo">Tipo</Label>
-                <select
-                  id="fd-tipo"
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                  value={tipo}
-                  onChange={(e) => setTipo(e.target.value as 'quitacao_total' | 'quitacao_parcial')}
-                >
-                  <option value="quitacao_total">Quitação total</option>
-                  <option value="quitacao_parcial">Quitação parcial</option>
-                </select>
-              </div>
-            </div>
-            {situacao?.declarada && (
-              <p className="text-muted-foreground">Já existe declaração ativa para este período.</p>
-            )}
-            {periodo && !baseOK && (
-              <p className="text-destructive">Período sem base confirmada na revisão vigente.</p>
-            )}
-            <Button
-              onClick={() => setConfirmar(true)}
-              disabled={!periodo || !baseOK || !justificativa.trim() || gravando}
-            >
-              Registrar declaração
-            </Button>
-          </>
-        )}
-        <Dialog open={confirmar} onOpenChange={setConfirmar}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Confirmar declaração</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-2 text-sm">
-              <p>
-                Período {periodo ? dataBR(periodo) : ''} ·{' '}
-                {tipo === 'quitacao_total' ? 'Quitação total' : 'Quitação parcial'}
-              </p>
-              <div className="space-y-1">
-                <Label htmlFor="fd-just">Justificativa</Label>
-                <Input
-                  id="fd-just"
-                  value={justificativa}
-                  onChange={(e) => setJustificativa(e.target.value)}
-                  autoComplete="off"
-                />
-              </div>
-              <p className="text-muted-foreground">
-                A declaração é imutável. Para desfazer, será necessário registrar uma revogação
-                nova. Nenhum efeito financeiro será produzido.
-              </p>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setConfirmar(false)}>
-                Cancelar
-              </Button>
-              <Button onClick={() => void registrar()} disabled={gravando || !justificativa.trim()}>
-                Confirmar
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-        <Dialog open={!!revogar} onOpenChange={(o) => !o && setRevogar(null)}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Revogar declaração</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-2 text-sm">
-              <p>
-                A declaração de {revogar ? dataBR(revogar.periodo) : ''} permanecerá no histórico
-                como revogada. Será criado um novo registro imutável de revogação.
-              </p>
-              <div className="space-y-1">
-                <Label htmlFor="fd-just-rev">Justificativa da revogação</Label>
-                <Input
-                  id="fd-just-rev"
-                  value={justRevogacao}
-                  onChange={(e) => setJustRevogacao(e.target.value)}
-                  autoComplete="off"
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setRevogar(null)}>
-                Cancelar
-              </Button>
-              <Button
-                onClick={() => setConfirmarRevogacao(true)}
-                disabled={!justRevogacao.trim() || gravando}
-              >
-                Revogar
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-        <Dialog open={confirmarRevogacao} onOpenChange={setConfirmarRevogacao}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Confirmar revogação</DialogTitle>
-            </DialogHeader>
-            <p className="text-sm">
-              Confirmar a revogação da declaração {revogar ? dataBR(revogar.periodo) : ''}? Será
-              registrado um novo registro imutável. Nenhum efeito financeiro será produzido.
+          {linhas.map((d) => (
+            <p key={d.id} className="text-xs">
+              #{d.numero} ·{' '}
+              {d.situacao === 'quitado' ? 'Declaração de quitação' : 'Revogação da declaração'} ·{' '}
+              {d.created} · {d.motivo}
             </p>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setConfirmarRevogacao(false)}>
-                Cancelar
-              </Button>
-              <Button onClick={() => void revogarDeclaracao()} disabled={gravando}>
-                Confirmar revogação
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </CardContent>
-    </Card>
+          ))}
+          <Label htmlFor={'declaracao-' + periodo}>Justificativa</Label>
+          <Input
+            id={'declaracao-' + periodo}
+            value={motivo}
+            maxLength={2000}
+            disabled={carga || ocupado}
+            onChange={(e) => {
+              setMotivo(e.target.value)
+              setConfirmado(false)
+            }}
+          />
+          <label className="flex items-start gap-2">
+            <input
+              type="checkbox"
+              checked={confirmado}
+              disabled={carga || ocupado}
+              onChange={(e) => setConfirmado(e.target.checked)}
+            />
+            {quitado
+              ? 'Confirmo que devo revogar a declaração anterior.'
+              : 'Confirmo que os dias históricos desta base foram integralmente quitados.'}
+          </label>
+          <Button
+            size="sm"
+            disabled={carga || ocupado || !confirmado || motivo.trim().length < 5}
+            onClick={() => void executar(true)}
+          >
+            {quitado ? 'Revogar declaração' : 'Declarar quitação histórica'}
+          </Button>
+        </>
+      )}
+    </div>
   )
 }

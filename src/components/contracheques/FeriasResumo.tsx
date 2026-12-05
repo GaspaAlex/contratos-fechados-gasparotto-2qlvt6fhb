@@ -3,9 +3,6 @@ import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { carregarResumoFerias } from '@/services/ccFeriasResumo'
 import type { LinhaResumoFerias } from '@/lib/ccFeriasResumo'
-import { situacaoDeclaracao } from '@/lib/ccFeriasDeclaracoes'
-import { listarDeclaracoesFerias } from '@/services/ccFeriasDeclaracoes'
-import type { DeclaracaoFerias } from '@/lib/ccFeriasDeclaracoes'
 import type { ParticipanteResolvido } from '@/services/ccParticipantes'
 import type { CadastroFuncional } from '@/services/ccFuncional'
 
@@ -39,9 +36,6 @@ export default function FeriasResumo({
   selecionar: (id: string) => void
 }) {
   const [linhas, setLinhas] = useState<LinhaResumoFerias[] | null>(null)
-  const [declaracoesPorPessoa, setDeclaracoesPorPessoa] = useState<
-    Record<string, DeclaracaoFerias[]>
-  >({})
   const [carga, setCarga] = useState(false)
   const [momento, setMomento] = useState('')
   const [erro, setErro] = useState('')
@@ -61,20 +55,7 @@ export default function FeriasResumo({
     setMomento('')
     try {
       const r = await carregarResumoFerias(participantes, cadastros)
-      const decls: Record<string, DeclaracaoFerias[]> = {}
-      for (const p of participantes) {
-        try {
-          decls[p.vinculoId] = await listarDeclaracoesFerias({
-            vinculo_id: p.vinculoId,
-            origem: p.funcionarioId ? 'funcionario' : 'colaborador',
-            pessoa_id: (p.funcionarioId || p.colaboradorId)!,
-          })
-        } catch {
-          decls[p.vinculoId] = []
-        }
-      }
       if (g === geracao.current) {
-        setDeclaracoesPorPessoa(decls)
         setLinhas(r)
         setMomento(new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }))
       }
@@ -151,21 +132,10 @@ export default function FeriasResumo({
                     {l.resumo.historicosSemDatas > 0 && (
                       <p className="text-muted-foreground">
                         {l.resumo.historicosSemDatas} período(s) com dias históricos na base, sem
-                        datas individualizadas. A base não confirma pagamento.
+                        datas individualizadas. A base não confirma pagamento; consulte as
+                        declarações no detalhamento individual.
                       </p>
                     )}
-                    {l.resumo.periodos
-                      .filter((p) => p.historicoSemDatas)
-                      .map((p) => {
-                        const ds = declaracoesPorPessoa[l.id] ?? []
-                        const sd = situacaoDeclaracao(ds, p.chave)
-                        return sd.declarada ? (
-                          <p key={`decl-${l.id}-${p.chave}`} className="text-muted-foreground">
-                            Declaração histórica ativa para {dataBR(p.chave)}; ausência de datas não
-                            implica inadimplência.
-                          </p>
-                        ) : null
-                      })}
                     {l.resumo.alertas.map((a) => (
                       <p key={`${a.periodo}-${a.tipo}`}>
                         {alertas[a.tipo]} · {dataBR(a.periodo)}

@@ -19,10 +19,10 @@ import {
   prepararRevisaoCadastroFerias,
 } from '@/lib/ccFeriasVisao'
 import FeriasMovimentos from './FeriasMovimentos'
-import FeriasDeclaracao from './FeriasDeclaracao'
 import FeriasCalculo from './FeriasCalculo'
 import FeriasPagamentos from './FeriasPagamentos'
 import FeriasResumo from './FeriasResumo'
+import FeriasDeclaracao from './FeriasDeclaracao'
 import type { MovimentoFerias } from '@/lib/ccFeriasVisao'
 import type { RegimeFerias } from '@/lib/ccFeriasDireitos'
 
@@ -311,6 +311,7 @@ function Detalhe({
       <h3 className="font-semibold">Períodos de férias</h3>
       {[...visao.periodos].reverse().map((p) => {
         const s = visao.saldos[p.chave]
+        const base = visao.estado?.bases[p.chave]
         return (
           <Card key={p.chave}>
             <CardHeader className="pb-3">
@@ -433,6 +434,20 @@ function Detalhe({
                   </div>
                 </div>
               )}
+              {revisao &&
+                admissao &&
+                p.estado === 'adquirido' &&
+                base?.estado === 'confirmado' &&
+                (base.gozoAnterior > 0 || base.abonoAnterior > 0) && (
+                  <FeriasDeclaracao
+                    key={`${revisao.id}-${p.chave}`}
+                    identidade={identidadeFerias(participante)}
+                    admissao={admissao}
+                    revisao={revisao}
+                    periodo={p.chave}
+                    ocupado={salvando}
+                  />
+                )}
             </CardContent>
           </Card>
         )
@@ -447,15 +462,6 @@ function Detalhe({
           visao={visao}
           ocupado={salvando}
           salvar={salvarMovimento}
-        />
-      )}
-      {visao.estado && revisao && admissao && (
-        <FeriasDeclaracao
-          key={`declaracao-${revisao.id}`}
-          i={identidadeFerias(participante)}
-          revisao={revisao}
-          estado={visao.estado}
-          onChange={() => setCarga((c) => c + 1)}
         />
       )}
       {visao.estado && revisao && admissao && (

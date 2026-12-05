@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T15:08:10.415Z",
+  "generatedAt": "2026-12-05T15:31:10.015Z",
   "collections": [
     {
       "name": "users",
@@ -3280,9 +3280,9 @@
       "name": "cc_declaracoes_ferias",
       "type": "base",
       "apiRules": {
-        "list": "@request.auth.id != ''",
-        "view": "@request.auth.id != ''",
-        "create": "@request.auth.id != ''",
+        "list": null,
+        "view": null,
+        "create": null,
         "update": null,
         "delete": null
       },
@@ -3373,6 +3373,117 @@
       "indexes": [
         "CREATE UNIQUE INDEX idx_cc_df_seq ON cc_declaracoes_ferias (origem, pessoa_id, numero)",
         "CREATE UNIQUE INDEX idx_cc_df_op ON cc_declaracoes_ferias (origem, pessoa_id, periodo, estado, tipo) WHERE estado = 'ativa'"
+      ]
+    },
+    {
+      "name": "cc_declaracoes_ferias_v2",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
+        "view": "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
+        "create": "@request.auth.id != '' && (@request.auth.id = 'yxubawrt8aser8k' || @request.auth.email = 'escritorio@advocaciagasparotto.com.br')",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "vinculo_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "origem",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["funcionario", "colaborador"]
+        },
+        {
+          "name": "pessoa_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "periodo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "revisao_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "numero",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "anterior",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "operacao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "situacao",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["quitado", "revogado"]
+        },
+        {
+          "name": "direito",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "gozo_anterior",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "abono_anterior",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "motivo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_cc_df_seq_v2 ON cc_declaracoes_ferias_v2 (origem,pessoa_id,periodo,numero)",
+        "CREATE UNIQUE INDEX idx_cc_df_op_v2 ON cc_declaracoes_ferias_v2 (operacao)"
       ]
     }
   ]
