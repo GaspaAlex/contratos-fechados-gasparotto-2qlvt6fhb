@@ -15,17 +15,15 @@ function acesso() {
 }
 export async function listarDeclaracoesFerias(i: IdentidadeFerias, periodo: string) {
   acesso()
-  const linhas = await pb
-    .collection(COLECAO)
-    .getFullList<DeclaracaoFerias>({
-      filter: pb.filter('origem = {:o} && pessoa_id = {:p} && periodo = {:d}', {
-        o: i.origem,
-        p: i.pessoa_id,
-        d: periodo,
-      }),
-      sort: 'numero',
-      requestKey: null,
-    })
+  const linhas = await pb.collection(COLECAO).getFullList<DeclaracaoFerias>({
+    filter: pb.filter('origem = {:o} && pessoa_id = {:p} && periodo = {:d}', {
+      o: i.origem,
+      p: i.pessoa_id,
+      d: periodo,
+    }),
+    sort: 'numero',
+    requestKey: null,
+  })
   lerDeclaracoes(i, periodo, linhas)
   return linhas
 }

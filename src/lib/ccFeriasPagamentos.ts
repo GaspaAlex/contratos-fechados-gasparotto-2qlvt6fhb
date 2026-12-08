@@ -1,3 +1,4 @@
+import { documentoFerias, resumoImpressaoFerias } from './ccFeriasImpressao'
 /** F5B: registro declaratório de pagamentos já realizados. Não efetua transferências. */
 import { projetarFerias, type IdentidadeFerias, type RevisaoFerias } from './ccFeriasVisao'
 import {
@@ -182,9 +183,27 @@ export function montarRegistroPagamentoHtml(
     .filter((x) => x.tipo === 'antecipacao' || x.tipo === 'quitacao')
     .map((x) =>
       x.tipo === 'antecipacao' || x.tipo === 'quitacao'
-        ? `<tr><td>${esc(x.tipo === 'quitacao' ? 'Quitação' : 'Antecipação')}</td><td>${esc(x.data)}</td><td>${esc(br(x.valorCentavos))}</td><td>${esc(x.id)}</td></tr>`
+        ? `<tr><td>${esc(x.tipo === 'quitacao' ? 'Quitação' : 'Antecipação')}</td><td>${esc(x.data.split('-').reverse().join('/'))}</td><td class="valor">${esc(br(x.valorCentavos))}</td><td>${esc(x.id)}</td></tr>`
         : '',
     )
     .join('')
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Registro de pagamento de férias</title><style>@page{size:A4;margin:15mm}body{font:13px Arial;color:#222}td,th{padding:7px;border-bottom:1px solid #ddd;text-align:left}table{width:100%;border-collapse:collapse}</style></head><body><h1>Registro de pagamento de férias</h1><p>Pagamento informado pelo gestor. Este documento não substitui comprovante de transferência. INSS definitivo sujeito à conciliação mensal.</p><p>Colaborador (cadastro atual): ${esc(nome)}<br>Gozo: ${esc(c.entrada.gozo.inicio)} a ${esc(c.entrada.gozo.fim)}<br>Memória: ${esc(c.id)}<br>Bruto: ${esc(br(m.brutoCentavos))}<br>Provisão INSS: ${esc(br(m.provisaoInss!.totalInssCentavos))}<br>IRRF estimado: ${esc(br(m.irrf!.irrfFinalCentavos))}<br>Líquido da memória: ${esc(br(m.liquidoEstimadoCentavos))}</p><table><thead><tr><th>Evento</th><th>Data informada</th><th>Valor</th><th>Identificador</th></tr></thead><tbody>${linhas}</tbody></table><p><strong>Total registrado: ${esc(br(resumo.pagoCentavos))}</strong></p><p>Declaro ter recebido os valores acima discriminados, caso efetivamente creditados. A assinatura não implica renúncia a diferenças legais.</p><p style="margin-top:40px;border-top:1px solid #333">Assinatura: ${esc(nome)} · Data: ____/____/________</p></body></html>`
+  const dataBR = (v: string) => v.split('-').reverse().join('/')
+  const corpo =
+    `<p>Pagamento informado pelo gestor. Este documento não substitui comprovante de transferência. INSS definitivo sujeito à conciliação mensal.</p><div class="identificacao"><strong>Colaborador (cadastro atual):</strong> ${esc(nome)}<br>Gozo: ${esc(dataBR(c.entrada.gozo.inicio))} a ${esc(dataBR(c.entrada.gozo.fim))}</div>` +
+    resumoImpressaoFerias([
+      ['Bruto', br(m.brutoCentavos)],
+      ['Provisão INSS', br(m.provisaoInss!.totalInssCentavos)],
+      ['IRRF estimado', br(m.irrf!.irrfFinalCentavos)],
+      ['Líquido da memória', br(m.liquidoEstimadoCentavos)],
+    ]) +
+    `<h2 class="section-title">Pagamentos registrados</h2><table><thead><tr><th>Evento</th><th>Data informada</th><th>Valor</th><th>Identificador</th></tr></thead><tbody>${linhas}</tbody></table>` +
+    resumoImpressaoFerias([['Total registrado', br(resumo.pagoCentavos)]]) +
+    `<p class="notas">Memória: ${esc(c.id)} · Tabela do pagamento: ${esc(m.tabelaPagamento?.id)} · ${esc(m.tabelaPagamento?.versao)}</p>`
+  return documentoFerias(
+    'Registro de pagamento de férias',
+    'Demonstrativo interno — registro confirmado',
+    corpo,
+    nome,
+    'Declaro ter recebido os valores acima discriminados, caso efetivamente creditados. A assinatura não implica renúncia a diferenças legais.',
+  )
 }

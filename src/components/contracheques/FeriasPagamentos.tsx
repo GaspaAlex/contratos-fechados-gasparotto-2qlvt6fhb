@@ -21,6 +21,7 @@ type Props = {
   hoje: string
   nome: string
   ocupado: boolean
+  aoAlterar: () => void
   visao: ReturnType<typeof projetarFerias>
 }
 const br = (v: number | null) =>
@@ -42,26 +43,27 @@ export default function FeriasPagamentos(p: Props) {
           Registre apenas valores efetivamente pagos ou uma quitação histórica confirmada. Nenhuma
           transferência ou lançamento na folha é efetuado.
         </p>
-        <Label htmlFor="fp-gozo">Concessão vinculada</Label>
-        <select
-          id="fp-gozo"
-          className={classe}
-          value={id}
-          disabled={p.ocupado}
-          onChange={(e) => setId(e.target.value)}
-        >
-          <option value="">Selecione</option>
-          {gozos.map((x) => (
-            <option key={x.id} value={x.id}>
-              {x.inicio} a {x.fim} · {x.estado}
-            </option>
-          ))}
-        </select>
+        {gozos.length > 0 && (
+          <>
+            <Label htmlFor="fp-gozo">Concessão vinculada</Label>
+            <select
+              id="fp-gozo"
+              className={classe}
+              value={id}
+              disabled={p.ocupado}
+              onChange={(e) => setId(e.target.value)}
+            >
+              <option value="">Selecione</option>
+              {gozos.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.inicio} a {x.fim} · {x.estado}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
         {!gozos.length && (
-          <p>
-            Cadastre primeiro um gozo com datas conhecidas. Não invente datas para registrar
-            pagamento histórico.
-          </p>
+          <p>Nenhuma concessão de férias registrada. Recessos não geram pagamentos neste módulo.</p>
         )}
         {g && <Operacoes key={`${p.revisao.id}-${g.id}`} {...p} gozoId={g.id} />}
       </CardContent>
@@ -196,6 +198,7 @@ function Operacoes(p: Props & { gozoId: string }) {
       )
       setRs(null)
       reset()
+      p.aoAlterar()
       setMsg(
         `Evento registrado (${novo.evento_id}). Consulte novamente. Nenhuma transferência foi efetuada pelo sistema.`,
       )

@@ -26,6 +26,7 @@ type Props = {
   abonoId: string
   resultado: SimulacaoFerias | null
   ocupado: boolean
+  aoAlterar: () => void
 }
 export default function FeriasMemorias(p: Props) {
   const [registros, setRegistros] = useState<RegistroMemoriaFerias[] | null>(null)
@@ -85,6 +86,7 @@ export default function FeriasMemorias(p: Props) {
       // A resposta de criação não equivale à quitação. Releitura explícita posterior é necessária para imprimir.
       setRegistros(null)
       setMotivo('')
+      p.aoAlterar()
       setMsg(
         `Memória registrada (${novo.evento_id}). Consulte o histórico novamente para imprimir. Nenhum pagamento confirmado.`,
       )

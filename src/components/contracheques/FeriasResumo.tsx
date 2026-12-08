@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
+import { somarDias } from '@/lib/ccFeriasDireitos'
 import { carregarResumoFerias } from '@/services/ccFeriasResumo'
 import type { LinhaResumoFerias } from '@/lib/ccFeriasResumo'
 import type { ParticipanteResolvido } from '@/services/ccParticipantes'
@@ -30,16 +31,21 @@ export default function FeriasResumo({
   participantes,
   cadastros,
   selecionar,
+  atualizacao,
 }: {
   participantes: ParticipanteResolvido[]
   cadastros: CadastroFuncional[]
   selecionar: (id: string) => void
+  atualizacao: number
 }) {
   const [linhas, setLinhas] = useState<LinhaResumoFerias[] | null>(null)
   const [carga, setCarga] = useState(false)
   const [momento, setMomento] = useState('')
   const [erro, setErro] = useState('')
   const geracao = useRef(0)
+  const consultou = useRef(false)
+  const ultimaAtualizacao = useRef(atualizacao)
+  const [aberto, setAberto] = useState(true)
   useEffect(
     () => () => {
       geracao.current++
@@ -47,7 +53,7 @@ export default function FeriasResumo({
     [],
   )
   const consultar = async () => {
-    if (carga) return
+    consultou.current = true
     const g = ++geracao.current
     setCarga(true)
     setLinhas(null)
@@ -65,12 +71,27 @@ export default function FeriasResumo({
       if (g === geracao.current) setCarga(false)
     }
   }
+  useEffect(() => {
+    if (ultimaAtualizacao.current === atualizacao) return
+    ultimaAtualizacao.current = atualizacao
+    if (consultou.current) void consultar()
+  }, [atualizacao])
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Visão geral de férias</CardTitle>
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="text-base">Visão geral de férias</CardTitle>
+          <Button
+            size="sm"
+            variant="outline"
+            aria-expanded={aberto}
+            onClick={() => setAberto((v) => !v)}
+          >
+            {aberto ? 'Recolher' : 'Expandir'}
+          </Button>
+        </div>
       </CardHeader>
-      <CardContent className="space-y-3 text-sm">
+      <CardContent className="space-y-3 text-sm" hidden={!aberto}>
         <p className="text-muted-foreground">
           Consulta dos participantes ativos. Saldos parciais não representam a totalidade dos
           direitos; ausência de pagamento registrado não comprova inadimplência.
@@ -90,14 +111,20 @@ export default function FeriasResumo({
         {linhas && (
           <>
             <p className="text-xs text-muted-foreground">
-              Consulta concluída em {momento}. Retrato de leitura, não sincronizado automaticamente.
-              Atualize após qualquer alteração ou antes de tomar decisões.
+              Consulta concluída em {momento}. Atualize antes de tomar decisões.
             </p>
             {linhas.map((l) => (
               <div key={l.id} className="rounded-md border p-3 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <strong>{l.nome}</strong>
-                  <Button size="sm" variant="outline" onClick={() => selecionar(l.id)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      selecionar(l.id)
+                      setAberto(false)
+                    }}
+                  >
                     Abrir colaborador
                   </Button>
                 </div>
@@ -138,7 +165,15 @@ export default function FeriasResumo({
                     )}
                     {l.resumo.alertas.map((a) => (
                       <p key={`${a.periodo}-${a.tipo}`}>
-                        {alertas[a.tipo]} · {dataBR(a.periodo)}
+                        {alertas[a.tipo]} ·{' '}
+                        {a.tipo === 'aquisicao'
+                          ? dataBR(
+                              somarDias(
+                                l.resumo.periodos.find((p) => p.chave === a.periodo)!.fimAquisitivo,
+                                1,
+                              ),
+                            )
+                          : dataBR(a.periodo)}
                       </p>
                     ))}
                     {l.resumo.recessos.map((r) => (

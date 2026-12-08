@@ -11,12 +11,14 @@ export default function FeriasDeclaracao({
   revisao,
   periodo,
   ocupado,
+  aoAlterar,
 }: {
   identidade: IdentidadeFerias
   admissao: string
   revisao: RevisaoFerias
   periodo: string
   ocupado: boolean
+  aoAlterar: () => void
 }) {
   const [linhas, setLinhas] = useState<DeclaracaoFerias[] | null>(null)
   const [motivo, setMotivo] = useState(''),
@@ -52,7 +54,15 @@ export default function FeriasDeclaracao({
         )
         setLinhas(null)
         setMotivo('')
-        setMensagem('Declaração registrada. Consulte novamente.')
+        aoAlterar()
+        setMensagem('Declaração registrada.')
+        try {
+          setLinhas(await listarDeclaracoesFerias(identidade, periodo))
+        } catch (e) {
+          setErro(
+            'Declaração registrada, mas a nova consulta falhou. Consulte novamente antes de qualquer ação.',
+          )
+        }
       } else setLinhas(await listarDeclaracoesFerias(identidade, periodo))
     } catch (e) {
       setLinhas(null)
@@ -67,11 +77,10 @@ export default function FeriasDeclaracao({
   }
   return (
     <div className="border-t pt-3 space-y-2">
-      <p className="font-medium">Quitação histórica sem datas individualizadas</p>
+      <p className="font-medium">Quitação de férias anteriores</p>
       <p className="text-muted-foreground">
-        Refere-se somente aos dias de gozo e abono anteriores já confirmados nesta base. Não cria
-        pagamento, recibo, datas fictícias ou alteração de saldo. Valor e data do pagamento não são
-        presumidos.
+        Declaração dos dias históricos já confirmados. Não registra valor, data de pagamento ou
+        recibo.
       </p>
       <Button
         size="sm"
@@ -89,14 +98,17 @@ export default function FeriasDeclaracao({
       {mensagem && <p role="status">{mensagem}</p>}
       {linhas && (
         <>
-          <p className="font-medium">
+          <p className={quitado ? 'font-medium text-green-700 dark:text-green-300' : 'font-medium'}>
             {quitado ? 'Quitação histórica declarada pelo gestor' : 'Quitação não confirmada'}
           </p>
           {linhas.map((d) => (
             <p key={d.id} className="text-xs">
               #{d.numero} ·{' '}
               {d.situacao === 'quitado' ? 'Declaração de quitação' : 'Revogação da declaração'} ·{' '}
-              {d.created} · {d.motivo}
+              {new Date(d.created.replace(' ', 'T')).toLocaleString('pt-BR', {
+                timeZone: 'America/Sao_Paulo',
+              })}{' '}
+              · {d.motivo}
             </p>
           ))}
           <Label htmlFor={'declaracao-' + periodo}>Justificativa</Label>

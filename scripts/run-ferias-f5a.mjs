@@ -189,6 +189,18 @@ try {
     '&lt;script&gt;nome&lt;/script&gt;',
   )
   const html = m.montarDemonstrativoFeriasHtml(doc)
+  await test('documento usa identidade institucional e separa seções', () => {
+    for (const x of [
+      'ADVOCACIA GASPAROTTO',
+      '#C9922A',
+      'Vencimentos',
+      'Descontos estimados',
+      'Total de descontos estimados',
+      'Rateio por competência',
+      'linha-assinatura',
+    ])
+      assert.ok(html.includes(x), x)
+  })
   await test('HTML escapa nome', () => {
     assert.ok(html.includes('&amp;lt;script&amp;gt;nome'))
     assert.ok(!html.includes('&lt;script&gt;nome'))

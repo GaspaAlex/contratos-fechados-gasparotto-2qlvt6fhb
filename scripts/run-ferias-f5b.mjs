@@ -366,6 +366,14 @@ try {
     assert.ok(html.includes('&lt;script&gt;nome'))
     assert.ok(!html.includes('<script>nome'))
     assert.ok(html.includes('Total registrado'))
+    for (const x of [
+      'ADVOCACIA GASPAROTTO',
+      '#C9922A',
+      'Pagamentos registrados',
+      'Líquido da memória',
+      'linha-assinatura',
+    ])
+      assert.ok(html.includes(x), x)
     assert.ok(html.includes('não substitui comprovante de transferência'))
     assert.ok(html.includes(q.evento_id))
   })

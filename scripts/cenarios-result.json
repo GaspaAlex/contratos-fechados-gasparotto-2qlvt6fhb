@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-12-05T15:47:57.347Z",
+  "executadoEm": "2026-12-08T20:12:08.773Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -1906,7 +1906,7 @@
     {
       "suite": "CONTRACHEQUES_B2A1",
       "cenario": "B2A1-N data de referência omitida → aceita (default: agora), formato AAAA-MM-DD",
-      "detalhe": "ok dataReferenciaYmd=2026-12-05",
+      "detalhe": "ok dataReferenciaYmd=2026-12-08",
       "ok": true
     },
     {

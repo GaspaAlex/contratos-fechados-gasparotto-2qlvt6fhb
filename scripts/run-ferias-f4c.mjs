@@ -51,6 +51,36 @@ try {
     adm = '2025-01-01',
     hoje = '2026-12-05',
     motivo = 'Conferência de teste'
+  const linhaZero = {
+    competencia: '2026-01',
+    comissao: '0',
+    dsr: '',
+    outras: '0.00',
+    fonte: 'Sem folha localizada',
+    confirmada: false,
+    alterada: false,
+  }
+  await test('lote confirma zeros e marca campos ausentes como manuais', () => {
+    const r = m.confirmarVariaveisZero([linhaZero])[0]
+    assert.deepEqual(
+      [r.comissao, r.dsr, r.outras, r.confirmada, r.alterada],
+      ['0.00', '0.00', '0.00', true, true],
+    )
+    assert.equal(m.historicoConferido([r])[0].origem, 'manual')
+    assert.equal(linhaZero.dsr, '')
+  })
+  await test('lote preserva origem de folha com zeros completos', () => {
+    const r = m.confirmarVariaveisZero([{ ...linhaZero, dsr: '0,00', fonte: 'Folha existente' }])[0]
+    assert.equal(m.historicoConferido([r])[0].origem, 'folha')
+  })
+  await test('lote recusa valor não zero em cada rubrica', () => {
+    for (const campo of ['comissao', 'dsr', 'outras'])
+      assert.throws(() => m.confirmarVariaveisZero([linhaZero, { ...linhaZero, [campo]: '10,01' }]))
+  })
+  await test('lote recusa valores inválidos e janela vazia', () => {
+    assert.throws(() => m.confirmarVariaveisZero([{ ...linhaZero, outras: '-1' }]))
+    assert.throws(() => m.confirmarVariaveisZero([]))
+  })
   let seq = 0
   const op = () => `operacao-000000000${++seq}`,
     rev = (x) => ({ ...x, id: `rev${seq}` })

@@ -24,6 +24,7 @@ import FeriasPagamentos from './FeriasPagamentos'
 import FeriasResumo from './FeriasResumo'
 import FeriasDeclaracao from './FeriasDeclaracao'
 import type { MovimentoFerias } from '@/lib/ccFeriasVisao'
+import { somarDias } from '@/lib/ccFeriasDireitos'
 import type { RegimeFerias } from '@/lib/ccFeriasDireitos'
 
 type Acao = Parameters<typeof prepararRevisaoCadastroFerias>[6]
@@ -40,7 +41,9 @@ const nomesAlertas = {
 function Detalhe({
   participante,
   admissao,
+  aoAlterar,
 }: {
+  aoAlterar: () => void
   participante: ParticipanteResolvido
   admissao: string | null
 }) {
@@ -141,6 +144,7 @@ function Detalhe({
       setMotivo('')
       setConfirmado(false)
       setMensagem('Revisão registrada.')
+      aoAlterar()
     } catch (e) {
       // Não repetir uma operação cujo resultado seja incerto: exigir nova leitura.
       setErro(erroTexto(e) + ' Recarregue antes de tentar novamente.')
@@ -170,6 +174,7 @@ function Detalhe({
       setMotivo('')
       setConfirmado(false)
       setMensagem('Movimento registrado.')
+      aoAlterar()
     } catch (e) {
       setErro(erroTexto(e) + ' Recarregue antes de tentar novamente.')
       setPeriodo('')
@@ -287,7 +292,10 @@ function Detalhe({
           </CardHeader>
           <CardContent className="space-y-2">
             {visao.alertas.map((a) => (
-              <div key={a.periodo} className="flex flex-wrap items-center gap-2 text-sm">
+              <div
+                key={`${a.periodo}-${a.tipo}`}
+                className="flex flex-wrap items-center gap-2 text-sm"
+              >
                 <Badge
                   variant={
                     a.urgencia === 'critico' && a.tipo !== 'historico_pendente'
@@ -297,7 +305,11 @@ function Detalhe({
                 >
                   {nomesAlertas[a.tipo]}
                 </Badge>
-                <span>Período iniciado em {dataBR(a.periodo)}</span>
+                <span>
+                  {a.tipo === 'aquisicao'
+                    ? `Aquisição prevista: ${dataBR(somarDias(visao.periodos.find((p) => p.chave === a.periodo)!.fimAquisitivo, 1))}`
+                    : `Período iniciado em ${dataBR(a.periodo)}`}
+                </span>
                 {a.ultimaDataAvisoTeorica && (
                   <span className="text-muted-foreground">
                     Aviso teórico até {dataBR(a.ultimaDataAvisoTeorica)}
@@ -319,13 +331,26 @@ function Detalhe({
                 <CardTitle className="text-base">
                   {dataBR(p.inicio)} a {dataBR(p.fimAquisitivo)}
                 </CardTitle>
-                <Badge variant="outline">
+                <Badge
+                  variant="outline"
+                  className={
+                    p.estado === 'em_aquisicao'
+                      ? 'text-blue-700 dark:text-blue-300'
+                      : !s
+                        ? 'text-amber-700 dark:text-amber-300'
+                        : s.saldoLegal === 0
+                          ? 'text-green-700 dark:text-green-300'
+                          : ''
+                  }
+                >
                   {p.estado === 'em_aquisicao'
                     ? 'Em aquisição'
                     : p.estado === 'interrompido'
                       ? 'Interrompido'
                       : s
-                        ? 'Direito apurado'
+                        ? s.saldoLegal === 0
+                          ? 'Sem saldo legal'
+                          : 'Direito apurado'
                         : 'Histórico a conferir'}
                 </Badge>
               </div>
@@ -334,12 +359,17 @@ function Detalhe({
               <p>
                 Concessivo: {dataBR(p.inicioConcessivo)} a {dataBR(p.fimConcessivo)}
               </p>
+              {p.estado === 'em_aquisicao' && (
+                <p>
+                  Próxima aquisição: <strong>{dataBR(somarDias(p.fimAquisitivo, 1))}</strong>
+                </p>
+              )}
               {s ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {[
-                    ['Direito', s.direito],
-                    ['Gozados', s.gozados],
-                    ['Abono', s.abonados],
+                    ['Dias adquiridos', s.direito],
+                    ['Dias usufruídos', s.gozados],
+                    ['Dias vendidos', s.abonados],
                     ['Saldo legal', s.saldoLegal],
                     ['Disponível para programar', s.disponivelProgramar],
                     ['Saldo administrativo', s.saldoAdministrativo],
@@ -357,97 +387,117 @@ function Detalhe({
                     : 'Sem saldo adquirido apurável neste período.'}
                 </p>
               )}
-              {visao.estado &&
-                p.estado === 'adquirido' &&
-                semEventos(p.chave) &&
-                periodo !== p.chave && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={salvando}
-                    onClick={() => abrirBase(p.chave)}
-                  >
-                    {s ? 'Conferir base histórica' : 'Confirmar base histórica'}
-                  </Button>
-                )}
-              {periodo === p.chave && (
-                <div className="border-t pt-3 space-y-3">
-                  <p className="text-muted-foreground">
-                    Informe somente dias anteriores ainda não lançados como eventos. O cadastro não
-                    confirma pagamento.
-                  </p>
-                  <div className="grid sm:grid-cols-3 gap-3">
-                    {[
-                      { id: 'direito', label: 'Direito em dias', valor: direito, set: setDireito },
-                      { id: 'gozo', label: 'Gozo anterior', valor: gozo, set: setGozo },
-                      { id: 'abono', label: 'Abono anterior', valor: abono, set: setAbono },
-                    ].map((c) => (
-                      <div key={c.id} className="space-y-1">
-                        <Label htmlFor={'ferias-' + c.id}>{c.label}</Label>
-                        <Input
-                          id={'ferias-' + c.id}
-                          type="number"
-                          min={0}
-                          max={c.id === 'abono' ? 10 : 30}
-                          step={1}
-                          value={c.valor}
-                          disabled={salvando}
-                          onChange={(e) => {
-                            c.set(e.target.value)
-                            setConfirmado(false)
-                          }}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  {camposConfirmacao}
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      disabled={!podeSalvar || ![direito, gozo, abono].every(inteiro)}
-                      onClick={() =>
-                        void salvar({
-                          tipo: 'base',
-                          periodo: p.chave,
-                          base: {
-                            estado: 'confirmado',
-                            direito: Number(direito),
-                            gozoAnterior: Number(gozo),
-                            abonoAnterior: Number(abono),
-                            justificativa: motivo.trim(),
+              <details open={s?.saldoLegal !== 0 || periodo === p.chave}>
+                <summary className="cursor-pointer text-sm font-medium">
+                  {s?.saldoLegal === 0
+                    ? 'Histórico e quitação — ver detalhes'
+                    : 'Cadastro e histórico do período'}
+                </summary>
+                <div className="pt-2 space-y-3">
+                  {visao.estado &&
+                    p.estado === 'adquirido' &&
+                    semEventos(p.chave) &&
+                    periodo !== p.chave && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={salvando}
+                        onClick={() => abrirBase(p.chave)}
+                      >
+                        {s ? 'Conferir base histórica' : 'Confirmar base histórica'}
+                      </Button>
+                    )}
+                  {periodo === p.chave && (
+                    <div className="border-t pt-3 space-y-3">
+                      <p className="text-muted-foreground">
+                        Informe somente dias anteriores ainda não lançados como eventos. O cadastro
+                        não confirma pagamento.
+                      </p>
+                      <div className="grid sm:grid-cols-3 gap-3">
+                        {[
+                          {
+                            id: 'direito',
+                            label: 'Dias adquiridos',
+                            valor: direito,
+                            set: setDireito,
                           },
-                        })
-                      }
-                    >
-                      {salvando ? 'Salvando…' : 'Salvar base'}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      disabled={salvando}
-                      onClick={() => {
-                        setPeriodo('')
-                        setConfirmado(false)
-                        setMotivo('')
-                      }}
-                    >
-                      Cancelar
-                    </Button>
-                  </div>
+                          { id: 'gozo', label: 'Dias já usufruídos', valor: gozo, set: setGozo },
+                          { id: 'abono', label: 'Dias vendidos', valor: abono, set: setAbono },
+                        ].map((c) => (
+                          <div key={c.id} className="space-y-1">
+                            <Label htmlFor={'ferias-' + c.id}>{c.label}</Label>
+                            <Input
+                              id={'ferias-' + c.id}
+                              type="number"
+                              min={0}
+                              max={c.id === 'abono' ? 10 : 30}
+                              step={1}
+                              value={c.valor}
+                              disabled={salvando}
+                              onChange={(e) => {
+                                c.set(e.target.value)
+                                setConfirmado(false)
+                              }}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                      {[direito, gozo, abono].every(inteiro) && (
+                        <p className="font-medium">
+                          Saldo previsto: {Number(direito) - Number(gozo) - Number(abono)} dias
+                        </p>
+                      )}
+                      {camposConfirmacao}
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          disabled={!podeSalvar || ![direito, gozo, abono].every(inteiro)}
+                          onClick={() =>
+                            void salvar({
+                              tipo: 'base',
+                              periodo: p.chave,
+                              base: {
+                                estado: 'confirmado',
+                                direito: Number(direito),
+                                gozoAnterior: Number(gozo),
+                                abonoAnterior: Number(abono),
+                                justificativa: motivo.trim(),
+                              },
+                            })
+                          }
+                        >
+                          {salvando ? 'Salvando…' : 'Salvar base'}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          disabled={salvando}
+                          onClick={() => {
+                            setPeriodo('')
+                            setConfirmado(false)
+                            setMotivo('')
+                          }}
+                        >
+                          Cancelar
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                  {revisao &&
+                    admissao &&
+                    p.estado === 'adquirido' &&
+                    base?.estado === 'confirmado' &&
+                    (base.gozoAnterior > 0 || base.abonoAnterior > 0) && (
+                      <FeriasDeclaracao
+                        key={`${revisao.id}-${p.chave}`}
+                        identidade={identidadeFerias(participante)}
+                        admissao={admissao}
+                        revisao={revisao}
+                        periodo={p.chave}
+                        ocupado={salvando}
+                        aoAlterar={aoAlterar}
+                      />
+                    )}
                 </div>
-              )}
-              {revisao &&
-                admissao &&
-                p.estado === 'adquirido' &&
-                base?.estado === 'confirmado' &&
-                (base.gozoAnterior > 0 || base.abonoAnterior > 0) && (
-                  <FeriasDeclaracao
-                    key={`${revisao.id}-${p.chave}`}
-                    identidade={identidadeFerias(participante)}
-                    admissao={admissao}
-                    revisao={revisao}
-                    periodo={p.chave}
-                    ocupado={salvando}
-                  />
-                )}
+              </details>
             </CardContent>
           </Card>
         )
@@ -467,6 +517,7 @@ function Detalhe({
       {visao.estado && revisao && admissao && (
         <FeriasCalculo
           key={`calculo-${revisao.id}`}
+          aoAlterar={aoAlterar}
           nome={participante.nome}
           identidade={identidadeFerias(participante)}
           admissao={admissao}
@@ -479,6 +530,7 @@ function Detalhe({
       {visao.estado && revisao && admissao && (
         <FeriasPagamentos
           key={`pagamentos-${revisao.id}`}
+          aoAlterar={aoAlterar}
           nome={participante.nome}
           identidade={identidadeFerias(participante)}
           admissao={admissao}
@@ -536,6 +588,7 @@ export default function Ferias({
   cadastros: CadastroFuncional[]
 }) {
   const [selecionado, setSelecionado] = useState('')
+  const [atualizacao, setAtualizacao] = useState(0)
   const p = participantes.find((x) => x.vinculoId === selecionado) ?? participantes[0]
   const admissao = p ? (cadastros.find((c) => c.id === p.vinculoId)?.admissao ?? null) : null
   return (
@@ -557,6 +610,7 @@ export default function Ferias({
         participantes={participantes}
         cadastros={cadastros}
         selecionar={setSelecionado}
+        atualizacao={atualizacao}
       />
       {!p ? (
         <p className="text-sm text-muted-foreground">Nenhum participante ativo.</p>
@@ -581,6 +635,7 @@ export default function Ferias({
             key={p.vinculoId + ':' + (admissao ?? '')}
             participante={p}
             admissao={admissao}
+            aoAlterar={() => setAtualizacao((n) => n + 1)}
           />
         </>
       )}

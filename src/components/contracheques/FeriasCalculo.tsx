@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { consultarFontesCalculoFerias } from '@/services/ccFeriasCalculo'
 import {
   centavosDigitados,
+  confirmarVariaveisZero,
   historicoConferido,
   prepararSimulacaoFerias,
   type LinhaMediaUI,
@@ -23,6 +24,7 @@ type Props = {
   hoje: string
   visao: ReturnType<typeof projetarFerias>
   ocupado: boolean
+  aoAlterar: () => void
 }
 const br = (v: number | null | undefined) =>
   v == null ? '—' : (v / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -152,6 +154,7 @@ function Insumos(
   const [ded, setDed] = useState('0')
   const [fixos, setFixos] = useState('0')
   const [semVariaveis, setSemVariaveis] = useState(false)
+  const [confirmarZeros, setConfirmarZeros] = useState(false)
   const [resultado, setResultado] = useState<ReturnType<typeof prepararSimulacaoFerias> | null>(
     null,
   )
@@ -166,6 +169,7 @@ function Insumos(
     setBase(null)
     setLinhas([])
     setSemVariaveis(false)
+    setConfirmarZeros(false)
     try {
       const b = await consultarFontesCalculoFerias(p.identidade, p.admissao, p.concessao)
       setBase(b)
@@ -178,6 +182,7 @@ function Insumos(
   }
   const mudar = (idx: number, campo: 'comissao' | 'dsr' | 'outras', valor: string) => {
     invalidar()
+    setConfirmarZeros(false)
     setLinhas((ls) =>
       ls.map((l, j) =>
         j === idx ? { ...l, [campo]: valor, alterada: true, confirmada: false } : l,
@@ -235,46 +240,85 @@ function Insumos(
             snapshots não são somados. Outras variáveis devem ser conferidas e preenchidas
             manualmente. Ausência de folha não significa zero.
           </p>
-          {linhas.map((l, i) => (
-            <div key={l.competencia} className="space-y-2 rounded-md border p-3">
-              <p className="text-sm font-medium">{l.competencia}</p>
-              <p className="text-xs break-all text-muted-foreground">{l.fonte}</p>
-              <div className="grid gap-2 sm:grid-cols-3">
-                {(['comissao', 'dsr', 'outras'] as const).map((k) => (
-                  <div key={k}>
-                    <Label htmlFor={`fc-${i}-${k}`}>
-                      {k === 'comissao'
-                        ? 'Comissão (R$)'
-                        : k === 'dsr'
-                          ? 'DSR (R$)'
-                          : 'Outras variáveis (R$)'}
-                    </Label>
-                    <Input
-                      id={`fc-${i}-${k}`}
-                      inputMode="decimal"
-                      value={l[k]}
-                      disabled={p.ocupado}
-                      onChange={(e) => mudar(i, k, e.target.value)}
-                    />
-                  </div>
-                ))}
-              </div>
+          {linhas.length > 0 && (
+            <div className="rounded-md border p-3 space-y-2">
               <label className="flex gap-2 text-sm">
                 <input
                   type="checkbox"
-                  checked={l.confirmada}
+                  checked={confirmarZeros}
                   disabled={p.ocupado}
-                  onChange={(e) => {
-                    invalidar()
-                    setLinhas((ls) =>
-                      ls.map((x, j) => (j === i ? { ...x, confirmada: e.target.checked } : x)),
-                    )
-                  }}
+                  onChange={(e) => setConfirmarZeros(e.target.checked)}
                 />
-                Conferi os valores desta competência, inclusive zeros.
+                Confirmo que não houve comissões, DSR adicional ou outras variáveis em nenhuma das
+                competências, inclusive meses sem folha.
               </label>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!confirmarZeros || p.ocupado}
+                onClick={() => {
+                  invalidar()
+                  setConfirmarZeros(false)
+                  try {
+                    setLinhas(confirmarVariaveisZero(linhas))
+                  } catch (e) {
+                    setErro(msg(e))
+                  }
+                }}
+              >
+                Confirmar todos os meses sem variáveis
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                {linhas.filter((l) => l.confirmada).length}/{linhas.length} competências conferidas.
+                Valores não zero não serão substituídos.
+              </p>
             </div>
-          ))}
+          )}
+          <details open={linhas.some((l) => !l.confirmada)}>
+            <summary className="cursor-pointer text-sm font-medium">
+              Conferir competências mês a mês
+            </summary>
+            {linhas.map((l, i) => (
+              <div key={l.competencia} className="space-y-2 rounded-md border p-3">
+                <p className="text-sm font-medium">{l.competencia}</p>
+                <p className="text-xs break-all text-muted-foreground">{l.fonte}</p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {(['comissao', 'dsr', 'outras'] as const).map((k) => (
+                    <div key={k}>
+                      <Label htmlFor={`fc-${i}-${k}`}>
+                        {k === 'comissao'
+                          ? 'Comissão (R$)'
+                          : k === 'dsr'
+                            ? 'DSR (R$)'
+                            : 'Outras variáveis (R$)'}
+                      </Label>
+                      <Input
+                        id={`fc-${i}-${k}`}
+                        inputMode="decimal"
+                        value={l[k]}
+                        disabled={p.ocupado}
+                        onChange={(e) => mudar(i, k, e.target.value)}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <label className="flex gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={l.confirmada}
+                    disabled={p.ocupado}
+                    onChange={(e) => {
+                      invalidar()
+                      setLinhas((ls) =>
+                        ls.map((x, j) => (j === i ? { ...x, confirmada: e.target.checked } : x)),
+                      )
+                    }}
+                  />
+                  Conferi os valores desta competência, inclusive zeros.
+                </label>
+              </div>
+            ))}
+          </details>
           {!linhas.length && (
             <label className="flex gap-2 text-sm">
               <input

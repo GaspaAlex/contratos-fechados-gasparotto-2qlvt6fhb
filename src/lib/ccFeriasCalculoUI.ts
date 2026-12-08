@@ -154,6 +154,24 @@ export async function carregarFontesFerias(
   }
   return { vigencias, tabelas, linhas }
 }
+
+/** Confirmação coletiva explícita: nunca apaga valores não zero ou inválidos. */
+export function confirmarVariaveisZero(linhas: readonly LinhaMediaUI[]): LinhaMediaUI[] {
+  if (!linhas.length) throw new Error('Nenhuma competência para confirmar.')
+  return linhas.map((l) => {
+    const campos = [l.comissao, l.dsr, l.outras]
+    if (campos.some((v) => v.trim() !== '' && centavosDigitados(v) !== 0))
+      throw new Error('Existem valores diferentes de zero. Confira mês a mês.')
+    return {
+      ...l,
+      comissao: '0.00',
+      dsr: '0.00',
+      outras: '0.00',
+      confirmada: true,
+      alterada: l.alterada || campos.some((v) => v.trim() === ''),
+    }
+  })
+}
 export function historicoConferido(linhas: readonly LinhaMediaUI[]): HistoricoVariavel[] {
   return linhas
     .filter((l) => l.confirmada)
