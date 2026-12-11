@@ -206,8 +206,10 @@ try {
     assert.ok(!html.includes('&lt;script&gt;nome'))
   })
   await test('documento não confirma pagamento', () => {
-    assert.ok(html.includes('NÃO COMPROVA PAGAMENTO'))
     assert.ok(html.includes('não constitui recibo'))
+    assert.ok(!html.includes('NÃO COMPROVA PAGAMENTO'))
+    assert.ok(!html.includes('DEMONSTRATIVO INTERNO'))
+    assert.ok(html.includes('Colaborador(a):'))
   })
   await test('documento exibe líquido, abono, INSS, IRRF e assinatura', () => {
     for (const x of [

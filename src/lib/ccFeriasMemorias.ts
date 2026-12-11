@@ -198,7 +198,7 @@ export function montarDemonstrativoFeriasHtml(d: ReturnType<typeof prepararDemon
   const vencimentos = linhas.slice(0, 7).filter(([k, v]) => v !== 0 || k === 'Abono pecuniário')
   const descontos = linhas.slice(8, 10)
   const corpo =
-    `<p class="aviso">NÃO COMPROVA PAGAMENTO. Documento para ciência dos valores estimados.</p><div class="identificacao"><strong>Colaborador (cadastro atual):</strong> ${esc(d.nome)}<br>Admissão: ${esc(dataBR(e.admissao))}<br>Gozo: ${esc(dataBR(e.gozo.inicio))} a ${esc(dataBR(e.gozo.fim))} · ${m.dias} dias · Abono: ${m.abonoDias} dias<br>Referência da concessão: ${esc(dataBR(e.concessao))} · Pagamento previsto: ${esc(dataBR(e.pagamentoPrevisto))}</div>` +
+    `<div class="identificacao"><strong>Colaborador(a):</strong> ${esc(d.nome)}<br>Admissão: ${esc(dataBR(e.admissao))}<br>Gozo: ${esc(dataBR(e.gozo.inicio))} a ${esc(dataBR(e.gozo.fim))} · ${m.dias} dias · Abono: ${m.abonoDias} dias<br>Referência da concessão: ${esc(dataBR(e.concessao))} · Pagamento previsto: ${esc(dataBR(e.pagamentoPrevisto))}</div>` +
     tabelaFerias(
       'Vencimentos',
       vencimentos.map(([k, v]) => [k, br(v)]),
@@ -225,7 +225,7 @@ export function montarDemonstrativoFeriasHtml(d: ReturnType<typeof prepararDemon
     `<div class="notas"><p>INSS definitivo depende da conciliação mensal. ${esc(m.avisos.join(' '))}</p><p>Memória: ${esc(c.id)} · registrada em ${esc(dataBR(c.data))}<br>Tabela do pagamento: ${esc(m.tabelaPagamento?.id)} · ${esc(m.tabelaPagamento?.versao)}</p></div>`
   return documentoFerias(
     'Demonstrativo de férias',
-    'Demonstrativo interno — conferência',
+    '',
     corpo,
     d.nome,
     'Declaro ciência dos valores apresentados para conferência. Esta assinatura não constitui recibo, quitação ou confirmação de recebimento de valores.',
