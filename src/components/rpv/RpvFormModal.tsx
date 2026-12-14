@@ -105,7 +105,13 @@ export function RpvFormModal({
     setLoading(true)
     try {
       const isRecebido = formData.status === 'Recebido'
-      const dataToSave = {
+      // Última conferência: registro automático SOMENTE quando a edição altera
+      // efetivamente as observações (comparação ignorando apenas espaços das
+      // pontas). Sem alteração, o campo fica totalmente ausente do payload —
+      // update parcial do PocketBase não toca no valor anterior.
+      const observacoesMudaram =
+        !!record?.id && (formData.observacoes || '').trim() !== (record?.observacoes || '').trim()
+      const dataToSave: Record<string, any> = {
         nome: formData.nome,
         cpf: formData.cpf,
         numero_processo: formData.numero_processo,
@@ -119,6 +125,11 @@ export function RpvFormModal({
         valor_recebido: isRecebido ? Number(formData.valor_recebido) || 0 : null,
         data_recebimento: isRecebido ? formData.data_recebimento : null,
         observacoes: formData.observacoes || '',
+      }
+      if (observacoesMudaram) {
+        dataToSave.ultima_conferencia = new Date().toISOString()
+      } else if (!record?.id && (formData.observacoes || '').trim() !== '') {
+        dataToSave.ultima_conferencia = new Date().toISOString()
       }
 
       if (record?.id) {

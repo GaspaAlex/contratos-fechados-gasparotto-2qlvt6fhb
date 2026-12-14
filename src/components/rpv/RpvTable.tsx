@@ -1,4 +1,4 @@
-import { useMemo, useEffect } from 'react'
+import { useMemo, useEffect, useState } from 'react'
 import {
   Table,
   TableBody,
@@ -8,10 +8,10 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { Edit2, Trash2, StickyNote, EyeOff, Copy } from 'lucide-react'
+import { Edit2, Trash2, StickyNote, EyeOff, Copy, CircleCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { deleteRpv } from '@/services/rpv'
+import { deleteRpv, updateRpv } from '@/services/rpv'
 import { toast } from 'sonner'
 import { cn, removeAccents } from '@/lib/utils'
 import { PRIVACY_MASK, usePrivacyMode } from '@/lib/privacyMode'
@@ -42,6 +42,92 @@ export function RpvTable({
   const { quickFilter, parceriaFilter, search, tipoFilter, statusFilter, mesFilter, anoFilter } =
     useRpvFilters()
   const { enabled: privacyOn } = usePrivacyMode()
+  const [gravandoId, setGravandoId] = useState<Record<string, boolean>>({})
+
+  // Interpreta o timestamp do PocketBase ("2026-12-14 18:21:59.385Z") em
+  // America/Sao_Paulo para classificar "hoje" e a semana atual (seg–dom).
+  const getConferenciaInfo = (dateStr?: string) => {
+    if (!dateStr) return null
+    const iso = dateStr.includes(' ') ? dateStr.replace(' ', 'T') : dateStr
+    const d = new Date(iso)
+    if (isNaN(d.getTime())) return null
+
+    const fmt = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+    const parts = fmt.formatToParts(d)
+    const get = (t: string) => parts.find((p) => p.type === t)?.value || ''
+    const dia = get('day')
+    const mes = get('month')
+    const ano = get('year')
+    const hora = String(parseInt(get('hour'), 10)).padStart(2, '0')
+    const minuto = get('minute')
+
+    // Dia da semana em São Paulo: referência UTC meiodia-dia + offset (-3h)
+    const spNoonUtc =
+      Date.UTC(Number(ano), Number(mes) - 1, Number(dia), 12, 0, 0) - 3 * 3600 * 1000
+    const dow = new Date(spNoonUtc).getUTCDay() // 0=dom, 1=seg, ... 6=sáb
+
+    // Segunda-feira da semana atual em São Paulo
+    const nowFmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    })
+    const nowParts = nowFmt.formatToParts(new Date())
+    const getNow = (t: string) => nowParts.find((p) => p.type === t)?.value || ''
+    const nowNoonUtc =
+      Date.UTC(
+        Number(getNow('year')),
+        Number(getNow('month')) - 1,
+        Number(getNow('day')),
+        12,
+        0,
+        0,
+      ) -
+      3 * 3600 * 1000
+    const nowDow = new Date(nowNoonUtc).getUTCDay()
+    const segMondayUtc = nowNoonUtc - ((nowDow + 6) % 7) * 24 * 3600 * 1000
+    const confMondayUtc = spNoonUtc - ((dow + 6) % 7) * 24 * 3600 * 1000
+    const mesmaSemana = confMondayUtc === segMondayUtc
+
+    const hojeStr = `${getNow('day')}/${getNow('month')}/${getNow('year')}`
+    const ehHoje = `${dia}/${mes}/${ano}` === hojeStr
+
+    let texto: string
+    if (ehHoje) {
+      texto = `Conferido hoje, às ${hora}h${minuto}`
+    } else {
+      texto = `Conferido em ${dia}/${mes}/${ano}, às ${hora}h${minuto}`
+    }
+    return { texto, naSemanaAtual: mesmaSemana }
+  }
+
+  // Registro manual: payload com EXCLUSIVAMENTE ultima_conferencia — update
+  // parcial nativo do PocketBase não toca em nenhum outro campo.
+  const registrarConferencia = async (item: any) => {
+    if (privacyOn) {
+      toast.error('Desative o Modo de Privacidade para registrar conferências.')
+      return
+    }
+    if (gravandoId[item.id]) return
+    setGravandoId((prev) => ({ ...prev, [item.id]: true }))
+    try {
+      await updateRpv(item.id, { ultima_conferencia: new Date().toISOString() })
+      toast.success('Conferência registrada com sucesso')
+    } catch (e: any) {
+      toast.error(e.message || 'Erro ao registrar a conferência')
+    } finally {
+      setGravandoId((prev) => ({ ...prev, [item.id]: false }))
+    }
+  }
 
   const finalFilteredData = useMemo(() => {
     return data.filter((item) => {
@@ -329,6 +415,44 @@ export function RpvTable({
                             </Button>
                           </div>
                         )}
+                        {/* Última conferência — abaixo do CPF */}
+                        {(() => {
+                          const conf = getConferenciaInfo(item.ultima_conferencia)
+                          const cor = conf?.naSemanaAtual
+                            ? 'text-[#3E8E5A] dark:text-green-400'
+                            : 'text-[#78818E] dark:text-muted-foreground'
+                          return (
+                            <div className="flex items-center gap-0.5 mt-1">
+                              <span
+                                className={cn('text-[10px] font-medium leading-none', cor)}
+                                title="Última conferência"
+                              >
+                                {conf ? conf.texto : 'Ainda não conferido'}
+                              </span>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    disabled={privacyOn || !!gravandoId[item.id]}
+                                    className={cn(
+                                      'h-5 w-5 shrink-0 text-[#78818E] hover:text-[#252B34] hover:bg-[#F5F6F8] dark:hover:bg-muted/50 rounded',
+                                      (privacyOn || gravandoId[item.id]) &&
+                                        'opacity-40 cursor-not-allowed',
+                                    )}
+                                    aria-label="Marcar como conferido agora"
+                                    onClick={() => registrarConferencia(item)}
+                                  >
+                                    <CircleCheck className="h-3 w-3" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent className="text-xs">
+                                  Marcar como conferido agora
+                                </TooltipContent>
+                              </Tooltip>
+                            </div>
+                          )
+                        })()}
                         {item.tipo_parceria && item.tipo_parceria !== 'Sem parceria' && (
                           <div className="mt-1">
                             <span className="inline-flex items-center text-[10px] font-medium text-[#C9922A] bg-[#C9922A]/10 border border-[#C9922A]/20 px-1.5 py-0.2 rounded">
