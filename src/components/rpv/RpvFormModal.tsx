@@ -107,8 +107,9 @@ export function RpvFormModal({
       const isRecebido = formData.status === 'Recebido'
       // Última conferência: registro automático SOMENTE quando a edição altera
       // efetivamente as observações (comparação ignorando apenas espaços das
-      // pontas). Sem alteração, o campo fica totalmente ausente do payload —
-      // update parcial do PocketBase não toca no valor anterior.
+      // pontas), e nunca quando o registro está com status Recebido. Sem
+      // alteração (ou com status Recebido), o campo fica totalmente ausente do
+      // payload — update parcial do PocketBase não toca no valor anterior.
       const observacoesMudaram =
         !!record?.id && (formData.observacoes || '').trim() !== (record?.observacoes || '').trim()
       const dataToSave: Record<string, any> = {
@@ -126,11 +127,16 @@ export function RpvFormModal({
         data_recebimento: isRecebido ? formData.data_recebimento : null,
         observacoes: formData.observacoes || '',
       }
-      if (observacoesMudaram) {
-        dataToSave.ultima_conferencia = new Date().toISOString()
-      } else if (!record?.id && (formData.observacoes || '').trim() !== '') {
-        dataToSave.ultima_conferencia = new Date().toISOString()
+      const statusRecebido = formData.status === 'Recebido'
+      if (!statusRecebido) {
+        if (observacoesMudaram) {
+          dataToSave.ultima_conferencia = new Date().toISOString()
+        } else if (!record?.id && (formData.observacoes || '').trim() !== '') {
+          dataToSave.ultima_conferencia = new Date().toISOString()
+        }
       }
+      // Status Recebido: ultima_conferencia fica AUSENTE do payload — o update
+      // parcial do PocketBase preserva a data anteriormente armazenada.
 
       if (record?.id) {
         await updateRpv(record.id, dataToSave)

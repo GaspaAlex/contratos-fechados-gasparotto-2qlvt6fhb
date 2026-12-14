@@ -415,44 +415,46 @@ export function RpvTable({
                             </Button>
                           </div>
                         )}
-                        {/* Última conferência — abaixo do CPF */}
-                        {(() => {
-                          const conf = getConferenciaInfo(item.ultima_conferencia)
-                          const cor = conf?.naSemanaAtual
-                            ? 'text-[#3E8E5A] dark:text-green-400'
-                            : 'text-[#78818E] dark:text-muted-foreground'
-                          return (
-                            <div className="flex items-center gap-0.5 mt-1">
-                              <span
-                                className={cn('text-[10px] font-medium leading-none', cor)}
-                                title="Última conferência"
-                              >
-                                {conf ? conf.texto : 'Ainda não conferido'}
-                              </span>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    disabled={privacyOn || !!gravandoId[item.id]}
-                                    className={cn(
-                                      'h-5 w-5 shrink-0 text-[#78818E] hover:text-[#252B34] hover:bg-[#F5F6F8] dark:hover:bg-muted/50 rounded',
-                                      (privacyOn || gravandoId[item.id]) &&
-                                        'opacity-40 cursor-not-allowed',
-                                    )}
-                                    aria-label="Marcar como conferido agora"
-                                    onClick={() => registrarConferencia(item)}
-                                  >
-                                    <CircleCheck className="h-3 w-3" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent className="text-xs">
-                                  Marcar como conferido agora
-                                </TooltipContent>
-                              </Tooltip>
-                            </div>
-                          )
-                        })()}
+                        {/* Última conferência — abaixo do CPF (oculta quando o registro está Recebido;
+                            o valor armazenado em ultima_conferencia permanece intacto) */}
+                        {!isRecebido &&
+                          (() => {
+                            const conf = getConferenciaInfo(item.ultima_conferencia)
+                            const cor = conf?.naSemanaAtual
+                              ? 'text-[#3E8E5A] dark:text-green-400'
+                              : 'text-[#78818E] dark:text-muted-foreground'
+                            return (
+                              <div className="flex items-center gap-0.5 mt-1">
+                                <span
+                                  className={cn('text-[10px] font-medium leading-none', cor)}
+                                  title="Última conferência"
+                                >
+                                  {conf ? conf.texto : 'Ainda não conferido'}
+                                </span>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      disabled={privacyOn || !!gravandoId[item.id]}
+                                      className={cn(
+                                        'h-5 w-5 shrink-0 text-[#78818E] hover:text-[#252B34] hover:bg-[#F5F6F8] dark:hover:bg-muted/50 rounded',
+                                        (privacyOn || gravandoId[item.id]) &&
+                                          'opacity-40 cursor-not-allowed',
+                                      )}
+                                      aria-label="Marcar como conferido agora"
+                                      onClick={() => registrarConferencia(item)}
+                                    >
+                                      <CircleCheck className="h-3 w-3" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="text-xs">
+                                    Marcar como conferido agora
+                                  </TooltipContent>
+                                </Tooltip>
+                              </div>
+                            )
+                          })()}
                         {item.tipo_parceria && item.tipo_parceria !== 'Sem parceria' && (
                           <div className="mt-1">
                             <span className="inline-flex items-center text-[10px] font-medium text-[#C9922A] bg-[#C9922A]/10 border border-[#C9922A]/20 px-1.5 py-0.2 rounded">
