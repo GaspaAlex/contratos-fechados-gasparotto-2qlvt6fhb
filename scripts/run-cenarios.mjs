@@ -74,6 +74,8 @@ const FILES = [
   'src/lib/ccDecimoTerceiroBase.cenarios.ts',
   'src/lib/ccDecimoTerceiroComposicao.ts',
   'src/lib/ccDecimoTerceiroComposicao.cenarios.ts',
+  'src/lib/protocoloSegurancaPreparatoria.ts',
+  'src/lib/protocoloSegurancaPreparatoria.cenarios.ts',
 ]
 
 // Stub do cliente PocketBase: comissoes.ts importa 2 helpers puros de
@@ -166,6 +168,7 @@ import { runCenariosDecimoTerceiroComposicaoSegundaTributos } from './${OUT_NAME
 import { runCenariosDecimoTerceiroComposicaoAjuste } from './${OUT_NAME('src/lib/ccDecimoTerceiroComposicao.cenarios.ts')}'
 
 import { runCenariosTabelasTributos13o } from './${OUT_NAME('src/lib/ccTabelasTributos13o.cenarios.ts')}'
+import { runCenariosSegurancaPreparatoria } from './${OUT_NAME('src/lib/protocoloSegurancaPreparatoria.cenarios.ts')}'
 
 const falhas = []
 const resultados = []
@@ -193,6 +196,7 @@ for (const [suite, run] of [
   ['CONTRACHEQUES_B2A2B2', runCenariosDecimoTerceiroComposicaoSegundaTributos],
   ['CONTRACHEQUES_B2A2C', runCenariosDecimoTerceiroComposicaoAjuste],
   ['CONTRACHEQUES_B2C1', runCenariosTabelasTributos13o],
+ ['SEGURANCA_PREPARATORIA', runCenariosSegurancaPreparatoria],
 ]) {
   let lista = []
   try {
