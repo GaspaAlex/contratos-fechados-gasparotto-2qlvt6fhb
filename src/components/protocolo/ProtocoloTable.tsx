@@ -27,6 +27,9 @@ import { isProtocoloValido } from '@/services/protocoloValidade'
 import { formatCurrency } from '@/lib/formatters'
 import { normalizeDateCivil } from '@/lib/date-utils'
 import { ProtocoloTableRow } from './ProtocoloTableRow'
+import { CodigoClienteDialog, CodigoClienteEscudo, CodigoClienteLote } from './CodigoCliente'
+import { useCodigosCliente } from './useCodigosCliente'
+import { STATUS_JUDICIAL } from '@/lib/codigosCliente'
 import {
   Table,
   TableBody,
@@ -81,6 +84,7 @@ export function ProtocoloTable({
   // valores exibidos (linhas, tooltips e impressão) mascarados.
   const { enabled: privacyOn } = usePrivacyMode()
   const displaySearch = privacyOn ? PRIVACY_MASK.busca : search
+  const codigos = useCodigosCliente(data)
 
   // Botão Limpar (padrão Central Auxílio-Acidente): aparece somente quando algum
   // filtro PRINCIPAL (busca, benefício, responsável, mês, ano ou período) está
@@ -763,7 +767,7 @@ export function ProtocoloTable({
           </div>
 
           {/* Botões de Ação */}
-          <div className="flex items-center gap-2 shrink-0 self-end lg:self-center">
+          <div className="flex flex-wrap items-center justify-end gap-2 self-end lg:self-center">
             {hasActiveMainFilters && (
               <Button
                 variant="outline"
@@ -791,6 +795,14 @@ export function ProtocoloTable({
               </TooltipContent>
             </Tooltip>
 
+            {codigos.gestor && (
+              <CodigoClienteLote
+                key={codigos.sessao}
+                sessao={codigos.sessao}
+                bloqueado={codigos.bloqueado}
+                onAtualizar={codigos.atualizar}
+              />
+            )}
             <Button
               onClick={onAdd}
               className="bg-[#C9922A] hover:bg-[#b58324] text-white h-9 px-4 text-xs font-semibold rounded-md gap-1.5 shadow-sm"
@@ -969,6 +981,16 @@ export function ProtocoloTable({
                         onEdit={() => onEdit(item)}
                         onDelete={() => onDelete(item)}
                         onNovoMesmoCaso={() => onNovoMesmoCaso(item)}
+                        codigoEscudo={
+                          item.status === STATUS_JUDICIAL ? (
+                            <CodigoClienteEscudo
+                              metadado={codigos.consulta.itens.get(item.id)}
+                              fase={codigos.consulta.fase}
+                              bloqueado={codigos.bloqueado}
+                              onAbrir={() => codigos.abrir(item.id)}
+                            />
+                          ) : null
+                        }
                       />
                     ))}
                   </React.Fragment>
@@ -988,6 +1010,17 @@ export function ProtocoloTable({
           </Table>
         </div>
       </div>
+      {codigos.selecionado && !codigos.bloqueado && (
+        <CodigoClienteDialog
+          key={codigos.sessao + ':' + codigos.selecionado}
+          protocolo={codigos.selecionado}
+          metadado={codigos.consulta.itens.get(codigos.selecionado)}
+          sessao={codigos.sessao}
+          gestor={codigos.gestor}
+          onFechar={codigos.fechar}
+          onAtualizar={codigos.atualizar}
+        />
+      )}
     </div>
   )
 }

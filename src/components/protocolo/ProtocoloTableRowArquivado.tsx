@@ -15,7 +15,14 @@ import { isDecisaoSemProjecao } from '@/lib/decisoes'
  * Contratos Fechados): linha acinzentada, textos tachados onde coerente e
  * indicação discreta do status real do contrato. NÃO altera protocolo.status.
  */
-export function ProtocoloTableRowArquivado({ item, index, statusContrato, onEdit, onDelete }: any) {
+export function ProtocoloTableRowArquivado({
+  item,
+  index,
+  statusContrato,
+  onEdit,
+  onDelete,
+  codigoEscudo,
+}: any) {
   const STATUS_LABELS: Record<string, string> = {
     'R. Docs': 'Faltando Documentos',
   }
@@ -36,6 +43,7 @@ export function ProtocoloTableRowArquivado({ item, index, statusContrato, onEdit
             className={cn('truncate max-w-[200px] line-through font-semibold', muted)}
             titleWhenVisible
           />
+          {codigoEscudo}
           <Tooltip>
             <TooltipTrigger asChild>
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[#78818E]/10 text-[#78818E] dark:text-muted-foreground border border-[#78818E]/20 cursor-help shrink-0">

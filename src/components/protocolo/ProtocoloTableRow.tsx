@@ -26,7 +26,14 @@ import { PRIVACY_MASK } from '@/lib/privacyMode'
 import { cn } from '@/lib/utils'
 import { isContinuacao } from './continuidade'
 
-export function ProtocoloTableRow({ item, index, onEdit, onDelete, onNovoMesmoCaso }: any) {
+export function ProtocoloTableRow({
+  item,
+  index,
+  onEdit,
+  onDelete,
+  onNovoMesmoCaso,
+  codigoEscudo,
+}: any) {
   // Highlight strictly if status is "Prov. Inicial" and it's overdue
   const overdue = isProtocoloOverdue(item)
   const faltaDocs = item.status === 'R. Docs'
@@ -95,6 +102,7 @@ export function ProtocoloTableRow({ item, index, onEdit, onDelete, onNovoMesmoCa
         statusContrato={statusContrato}
         onEdit={onEdit}
         onDelete={onDelete}
+        codigoEscudo={codigoEscudo}
       />
     )
   }
@@ -140,6 +148,7 @@ export function ProtocoloTableRow({ item, index, onEdit, onDelete, onNovoMesmoCa
             className="truncate max-w-[220px] font-semibold"
             titleWhenVisible
           />
+          {codigoEscudo}
           {item.observacoes && (
             <Tooltip>
               <TooltipTrigger asChild>

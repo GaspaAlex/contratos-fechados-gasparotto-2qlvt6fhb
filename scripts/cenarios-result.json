@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-12-17T07:59:00.697Z",
+  "executadoEm": "2026-12-17T08:31:09.021Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -3010,6 +3010,210 @@
     {
       "suite": "CODIGOS_CLIENTE",
       "cenario": "CSC-39 edição mantém dados operacionais e objeto original",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-01 lista projeta somente metadados e não retém palavras/nome",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-02 lista aceita estado indisponível e substituído sem código",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-03 lista rejeita protocolo duplicado",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-04 lista rejeita resposta malformada",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-05 ativo sem versão é inválido",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-06 enviado sem data válida é inválido",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-07 versão e dados secretos nunca retidos para substituído",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-08 data UTC apresenta corretamente o dia anterior em Brasília",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-09 descrição diferencia ausente, substituído, falha e carga",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-10 descrição de pendente e enviado",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-11 revelar usa nome retornado pelo servidor e três palavras",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-12 impede revelar outro protocolo",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-13 impede revelar substituído, ausente, palavras inválidas ou repetidas",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-14 sessão exige perfil permitido e login",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-15 segmentos da rota codificados",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-16 status HTTP lido sem reapresentar erro bruto",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-17 consulta antiga perde validade ao iniciar nova",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-18 fechar/privacidade/logout invalidam tickets pendentes",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-19 reabrir/desligar privacidade não revalida ticket antigo",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-20 listagem usa apenas rota listar, sem revelar ou escrever",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-21 cópia exata aprovada e sem marcar enviado",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-22 marcar usa versão revelada e data devolvida pelo servidor",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-23 substituir usa versão antiga e retorna somente novo metadado",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-24 lote só quando chamado explicitamente, com confirmação na rota e contagens",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-25 rejeita confirmação de versão diferente",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-26 rejeita substituição que não gerou versão nova",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-27 rejeita contagens inválidas",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-28 rotação concorrente não copia código antigo ou novo automaticamente",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-29 nome alterado também exige nova confirmação",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-30 privacidade/bloqueio antes do clique não requisita nem copia",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-31 toggle privacidade on/off com resposta atrasada não copia nem devolve segredo",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-32 falha da área de transferência não vira sucesso",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-33 falha HTTP 409 na reconsulta não invoca área de transferência",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "suite": "CODIGOS_CLIENTE_UI",
+      "cenario": "CSC-UI-34 rejeita protocolo discordante na cópia",
       "ok": true,
       "detalhe": ""
     }
