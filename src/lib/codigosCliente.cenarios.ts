@@ -6,6 +6,8 @@ import {
   BANCO_PALAVRAS,
   SEPARADOR_CODIGO,
   STATUS_JUDICIAL,
+  DECISAO_EXTINTO,
+  resolverSubstituicoes,
   SITUACAO_ATIVO,
   SITUACAO_SUBSTITUIDO,
   aplicarNovoAjuizamento,
@@ -17,7 +19,9 @@ import {
   selecionarCodigoAtual,
   substituirCodigo,
   type RegistroCodigoSintetico,
+  type ProtocoloCodigo,
 } from './codigosCliente'
+import { preservarContinuidadeNaEdicao } from './codigosCliente.integracao'
 
 export type ResultadoCenario = { cenario: string; ok: boolean; detalhe: string }
 
@@ -163,21 +167,37 @@ export function runCenariosCodigosCliente(): ResultadoCenario[] {
     'CSC-16 após substituição, escudo volta a dourado (aguardando envio)',
     (() => {
       const atual = reg({ protocolo: proto, codigo: 'A – B – C', situacao: 'ativo' })
-      const res = substituirCodigo(atual, cod(1, 1, 1), '2026-02-01T10:00:00Z')
+      const res = substituirCodigo(atual, cod(1, 2, 3), '2026-02-01T10:00:00Z')
       return estadoEscudo([res.anterior, res.novo], proto) === 'aguardando'
     })(),
   )
 
   // ---------- Novo ajuizamento do mesmo caso ----------
+  const anteriorJudicial = (id: string, decisao = DECISAO_EXTINTO): ProtocoloCodigo => ({
+    id,
+    status: STATUS_JUDICIAL,
+    decisao,
+    contratos: ['c1'],
+  })
+  const novoJudicial = (pai: string, status = STATUS_JUDICIAL): ProtocoloCodigo => ({
+    id: 'p-novo',
+    protocolo_anterior: pai,
+    caso_origem: pai,
+    status,
+    contratos: ['c1'],
+  })
+  const novoCaso = novoJudicial('p-antigo')
+  const anteriorCaso = anteriorJudicial('p-antigo')
   t(
     'CSC-17 novo protocolo judicial com protocolo_anterior desativa o código anterior e gera novo',
     (() => {
       const anterior = reg({ protocolo: 'p-antigo', codigo: 'A – B – C', situacao: 'ativo' })
       const res = aplicarNovoAjuizamento(
         [anterior],
-        { id: 'p-novo', protocolo_anterior: 'p-antigo', status: STATUS_JUDICIAL },
+        novoCaso,
         cod(7, 8, 9),
         '2026-03-01T10:00:00Z',
+        [anteriorCaso, novoCaso],
       )
       return (
         res.desativados.length === 1 &&
@@ -189,14 +209,15 @@ export function runCenariosCodigosCliente(): ResultadoCenario[] {
     })(),
   )
   t(
-    'CSC-18 caso_origem também recebe desativação (continuidade de caso mais antiga)',
+    'CSC-18 caso_origem corroborado serve de fallback sem anterior direto',
     (() => {
       const raiz = reg({ protocolo: 'p-raiz', codigo: 'A – B – C', situacao: 'ativo' })
       const res = aplicarNovoAjuizamento(
         [raiz],
-        { id: 'p-novo', caso_origem: 'p-raiz', status: STATUS_JUDICIAL },
+        { ...novoJudicial('p-raiz'), protocolo_anterior: undefined },
         cod(7, 8, 9),
         '2026-03-01T10:00:00Z',
+        [anteriorJudicial('p-raiz'), { ...novoJudicial('p-raiz'), protocolo_anterior: undefined }],
       )
       return res.desativados.length === 1 && res.desativados[0] === 'p-raiz-cod'
     })(),
@@ -211,9 +232,10 @@ export function runCenariosCodigosCliente(): ResultadoCenario[] {
       })
       const res = aplicarNovoAjuizamento(
         [independente],
-        { id: 'p-novo', protocolo_anterior: 'p-antigo', status: STATUS_JUDICIAL },
+        novoCaso,
         cod(7, 8, 9),
         '2026-03-01T10:00:00Z',
+        [anteriorCaso, novoCaso],
       )
       return res.desativados.length === 0
     })(),
@@ -224,9 +246,10 @@ export function runCenariosCodigosCliente(): ResultadoCenario[] {
       const anterior = reg({ protocolo: 'p-antigo', codigo: 'A – B – C', situacao: 'ativo' })
       const res = aplicarNovoAjuizamento(
         [anterior],
-        { id: 'p-novo', protocolo_anterior: 'p-antigo', status: 'Protocolado Administrativo' },
+        novoJudicial('p-antigo', 'Protocolado Administrativo'),
         cod(7, 8, 9),
         '2026-03-01T10:00:00Z',
+        [anteriorCaso, novoJudicial('p-antigo', 'Protocolado Administrativo')],
       )
       return res.desativados.length === 0 && res.gerado === null
     })(),
@@ -235,12 +258,10 @@ export function runCenariosCodigosCliente(): ResultadoCenario[] {
     'CSC-21 códigos já substituídos não são re-desativados (histórico preservado)',
     (() => {
       const antigo = reg({ protocolo: 'p-antigo', codigo: 'A – B – C', situacao: 'substituido' })
-      const res = aplicarNovoAjuizamento(
-        [antigo],
-        { id: 'p-novo', protocolo_anterior: 'p-antigo', status: STATUS_JUDICIAL },
-        cod(7, 8, 9),
-        '2026-03-01T10:00:00Z',
-      )
+      const res = aplicarNovoAjuizamento([antigo], novoCaso, cod(7, 8, 9), '2026-03-01T10:00:00Z', [
+        anteriorCaso,
+        novoCaso,
+      ])
       return res.desativados.length === 0
     })(),
   )
@@ -250,9 +271,10 @@ export function runCenariosCodigosCliente(): ResultadoCenario[] {
       const proprio = reg({ protocolo: 'p-novo', codigo: 'A – B – C', situacao: 'ativo' })
       const res = aplicarNovoAjuizamento(
         [proprio],
-        { id: 'p-novo', protocolo_anterior: 'p-antigo', status: STATUS_JUDICIAL },
+        novoCaso,
         cod(7, 8, 9),
         '2026-03-01T10:00:00Z',
+        [anteriorCaso, novoCaso],
       )
       return res.gerado === null
     })(),
@@ -292,12 +314,14 @@ export function runCenariosCodigosCliente(): ResultadoCenario[] {
         { id: 'p1', status: STATUS_JUDICIAL },
         cod(1, 2, 3),
         '2026-01-01T10:00:00Z',
+        [{ id: 'p1', status: STATUS_JUDICIAL }],
       )
       const passada2 = aplicarNovoAjuizamento(
         passada1.gerado ? [passada1.gerado] : [],
         { id: 'p1', status: STATUS_JUDICIAL },
         cod(1, 2, 3),
         '2026-01-01T10:00:00Z',
+        [{ id: 'p1', status: STATUS_JUDICIAL }],
       )
       return !!passada1.gerado && passada2.gerado === null
     })(),
@@ -310,6 +334,7 @@ export function runCenariosCodigosCliente(): ResultadoCenario[] {
         { id: 'p1', status: 'Prov. Inicial' },
         cod(1, 2, 3),
         '2026-01-01T10:00:00Z',
+        [{ id: 'p1', status: STATUS_JUDICIAL }],
       )
       return res.gerado === null && res.desativados.length === 0
     })(),
@@ -331,5 +356,74 @@ export function runCenariosCodigosCliente(): ResultadoCenario[] {
     })(),
   )
 
+  t(
+    'CSC-29 não revoga judicial anterior sem extinção',
+    !resolverSubstituicoes([anteriorJudicial('p-antigo', 'Aguardando'), novoCaso])['p-antigo'],
+  )
+  t(
+    'CSC-30 não revoga quando contratos divergem',
+    !resolverSubstituicoes([anteriorCaso, { ...novoCaso, contratos: ['c2'] }])['p-antigo'],
+  )
+  t('CSC-31 não revoga vínculo órfão', Object.keys(resolverSubstituicoes([novoCaso])).length === 0)
+  t(
+    'CSC-32 não revoga vínculo cíclico',
+    Object.keys(resolverSubstituicoes([{ ...anteriorCaso, caso_origem: 'p-novo' }, novoCaso]))
+      .length === 0,
+  )
+  const administrativo = {
+    id: 'adm',
+    status: 'Protocolado Administrativo',
+    caso_origem: 'p-antigo',
+    protocolo_anterior: 'p-antigo',
+    contratos: ['c1'],
+  }
+  const judicialDepois = { ...novoCaso, caso_origem: 'adm', protocolo_anterior: 'adm' }
+  t(
+    'CSC-33 atravessa intermediário administrativo comprovado',
+    resolverSubstituicoes([anteriorCaso, administrativo, judicialDepois])['p-antigo']?.[0] ===
+      'p-novo',
+  )
+  t(
+    'CSC-34 raiz existente não é revogada se o antecessor judicial mais próximo não foi extinto',
+    !resolverSubstituicoes([
+      anteriorCaso,
+      { ...administrativo, status: STATUS_JUDICIAL, decisao: 'Aguardando' },
+      judicialDepois,
+    ])['adm'],
+  )
+  t(
+    'CSC-35 protocolo substituído não ganha novo código ao reprocessar',
+    aplicarNovoAjuizamento([], anteriorCaso, cod(1, 2, 3), '2026-03-01', [anteriorCaso, novoCaso])
+      .gerado === null,
+  )
+  t('CSC-36 banco sem palavras repetidas', new Set(BANCO_PALAVRAS).size === BANCO_PALAVRAS.length)
+  t(
+    'CSC-37 palavras não contêm caracteres estranhos',
+    !BANCO_PALAVRAS.some((p) => /[_0-9]/.test(p)),
+  )
+  const dados = {
+    ...novoCaso,
+    tipo_continuidade: 'Novo ajuizamento',
+    justificativa_reabertura: 'teste',
+    caso_continuacoes: ['f'],
+    observacoes: 'x',
+  }
+  const payload = preservarContinuidadeNaEdicao(dados)
+  t(
+    'CSC-38 edição preserva vínculos omitindo todos os cinco campos',
+    ![
+      'caso_origem',
+      'protocolo_anterior',
+      'tipo_continuidade',
+      'justificativa_reabertura',
+      'caso_continuacoes',
+    ].some((k) => k in payload),
+  )
+  t(
+    'CSC-39 edição mantém dados operacionais e objeto original',
+    payload.observacoes === 'x' &&
+      payload.status === STATUS_JUDICIAL &&
+      dados.caso_origem === 'p-antigo',
+  )
   return r
 }

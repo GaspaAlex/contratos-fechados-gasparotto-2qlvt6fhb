@@ -1,4 +1,5 @@
 import pb from '@/lib/pocketbase/client'
+import { preservarContinuidadeNaEdicao } from '@/lib/codigosCliente.integracao'
 
 export interface ProtocoloItem {
   id: string
@@ -64,6 +65,6 @@ export const createProtocolo = (data: ProtocoloInput | Record<string, any>) =>
   pb.collection('protocolo').create<ProtocoloItem>(data)
 
 export const updateProtocolo = (id: string, data: ProtocoloInput | Record<string, any>) =>
-  pb.collection('protocolo').update<ProtocoloItem>(id, data)
+  pb.collection('protocolo').update<ProtocoloItem>(id, preservarContinuidadeNaEdicao(data))
 
 export const deleteProtocolo = (id: string) => pb.collection('protocolo').delete(id)

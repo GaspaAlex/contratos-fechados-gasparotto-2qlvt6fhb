@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T17:21:05.368Z",
+  "generatedAt": "2026-12-17T07:58:22.186Z",
   "collections": [
     {
       "name": "users",
@@ -3490,6 +3490,107 @@
       "indexes": [
         "CREATE UNIQUE INDEX idx_cc_df_seq_v2 ON cc_declaracoes_ferias_v2 (origem,pessoa_id,periodo,numero)",
         "CREATE UNIQUE INDEX idx_cc_df_op_v2 ON cc_declaracoes_ferias_v2 (operacao)"
+      ]
+    },
+    {
+      "name": "codigos_seguranca_cliente",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "protocolo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "codigo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "chave",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "situacao",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["ativo", "substituido"]
+        },
+        {
+          "name": "gerado_em",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "enviado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "enviado_por",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "substituido_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "substituido_por",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "substituido_por_protocolo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "motivo_substituicao",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["novo_ajuizamento", "rotacao"]
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_csc_codigo ON codigos_seguranca_cliente (codigo)",
+        "CREATE UNIQUE INDEX idx_csc_chave ON codigos_seguranca_cliente (chave)",
+        "CREATE UNIQUE INDEX idx_csc_ativo ON codigos_seguranca_cliente (protocolo) WHERE situacao = 'ativo'",
+        "CREATE INDEX idx_csc_protocolo ON codigos_seguranca_cliente (protocolo)"
       ]
     }
   ]

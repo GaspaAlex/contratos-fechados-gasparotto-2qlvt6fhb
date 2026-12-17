@@ -557,19 +557,19 @@ export function ProtocoloDialog({
       // continuidade — caso_origem (raiz da cadeia), protocolo_anterior
       // (registro imediatamente anterior) e a classificação/justificativa.
       // No cadastro convencional os campos vão vazios (nunca herdam sujeira).
-      if (modoMesmoCaso && mesmoCasoOriginal) {
+      const registroAtual = item || preselectedItem
+      if (!registroAtual && modoMesmoCaso && mesmoCasoOriginal) {
         payload.caso_origem = mesmoCasoOriginal.id
         payload.protocolo_anterior = mesmoCasoOriginal.id
         payload.tipo_continuidade = String(values.tipo_continuidade || '')
         payload.justificativa_reabertura = String(values.justificativa_reabertura || '')
-      } else {
+      } else if (!registroAtual) {
         payload.caso_origem = null
         payload.protocolo_anterior = null
         payload.tipo_continuidade = ''
         payload.justificativa_reabertura = ''
       }
 
-      const registroAtual = item || preselectedItem
       if (registroAtual) await updateProtocolo(registroAtual.id, payload)
       else await createProtocolo(payload)
 

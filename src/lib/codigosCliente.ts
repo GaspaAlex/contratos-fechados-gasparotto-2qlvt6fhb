@@ -16,280 +16,388 @@ export const STATUS_JUDICIAL = 'Protocolado Judicial'
 
 /** Palavras simples, comuns e fáceis de pronunciar em português. */
 export const BANCO_PALAVRAS: readonly string[] = [
+  'ABACATE',
   'ABACAXI',
+  'ABELHA',
+  'ABRIGO',
+  'ABÓBORA',
   'ACORDEON',
+  'AGENDA',
   'AGULHA',
   'ALFACE',
   'ALHO',
+  'ALMOFADA',
   'AMARELO',
-  'ANJO',
+  'AMENDOIM',
+  'AMORA',
   'ANIMAL',
-  'AQUARIO',
-  'ARDOSIA',
-  'ARMARIO',
-  'ARVORE',
-  'AVELA',
+  'ANJO',
+  'APITO',
+  'AQUÁRIO',
+  'AREIA',
+  'ARMÁRIO',
+  'ASA',
+  'AVELÃ',
   'AZALEIA',
+  'AZUL',
+  'AÇÚCAR',
+  'BACIA',
   'BAGAGEM',
+  'BALDE',
   'BALEIA',
-  'BAMBÚ',
+  'BALÃO',
+  'BAMBU',
   'BANANA',
   'BANDEJA',
+  'BARCO',
   'BARRIL',
-  'BASILICO',
+  'BATATA',
   'BEBIDA',
+  'BEIJA-FLOR',
   'BENGALA',
   'BIBLIOTECA',
+  'BICICLETA',
   'BIGORNA',
+  'BISCOITO',
+  'BLUSA',
   'BOCEJO',
   'BOLACHA',
+  'BOLSA',
   'BONECA',
+  'BORBOLETA',
   'BORDADO',
+  'BORRACHA',
   'BOTA',
-  'BOULEVARD',
-  'BRUXA',
+  'BOTÃO',
+  'BRANCO',
+  'BRINQUEDO',
+  'BUZINA',
   'BÚSSOLA',
   'CABELO',
   'CABO',
+  'CADEADO',
+  'CADEIRA',
   'CAFEZINHO',
-  'CAIPIRA',
+  'CAIXA',
+  'CAJU',
   'CALDEIRA',
+  'CAMA',
+  'CAMINHÃO',
   'CAMISA',
+  'CAMPO',
   'CANETA',
   'CANOA',
   'CAPIM',
+  'CARAMBOLA',
+  'CARANGUEJO',
   'CARAVELA',
+  'CARNE',
+  'CARRO',
   'CARVALHO',
   'CASACA',
   'CASTANHA',
   'CAVALETE',
+  'CAVALO',
   'CEBOLA',
   'CELEIRO',
+  'CENOURA',
+  'CERCA',
   'CHALEIRA',
-  'CHARUTE',
+  'CHAPÉU',
+  'CHAVE',
+  'CHOCOLATE',
+  'CHURRASCO',
   'CHUVEIRO',
+  'CIDADE',
   'CIGARRA',
-  'CINZEIRO',
+  'CIMENTO',
+  'CINEMA',
   'COALHO',
   'COBERTOR',
+  'COCO',
   'COELHO',
+  'COLAR',
+  'COLHER',
   'COLMEIA',
   'COMETA',
   'COMPASSO',
   'CONCHA',
+  'COPO',
   'CORDA',
+  'CORTINA',
   'CORUJA',
-  'COVA',
+  'COZINHA',
   'CRISTAL',
-  'CUPIM',
-  'DAMASCENA',
+  'CUBO',
+  'DADO',
   'DEDAL',
+  'DENTE',
   'DIAMANTE',
-  'DONZELA',
-  'DORNAS',
+  'DOCE',
   'ECLIPSE',
   'ENXADA',
-  'EPIFANIA',
   'ESCADA',
-  'ESCARAVELLO',
-  'ESCORPION',
-  'ESMERILDA',
+  'ESCOVA',
+  'ESMERALDA',
   'ESPADA',
   'ESPELHO',
   'ESTRELA',
+  'FACA',
+  'FAIXA',
   'FARINHA',
   'FAROFA',
+  'FAZENDA',
   'FEIJÃO',
   'FERRO',
+  'FESTA',
   'FIGUEIRA',
+  'FITA',
   'FLECHA',
+  'FLOR',
   'FLORESTA',
   'FOGUETE',
+  'FOLHA',
   'FONTE',
   'FORMIGA',
   'FORNO',
-  'FÓSFORO',
-  'FOGUEIRO',
+  'FRUTA',
   'FUNIL',
+  'FÓSFORO',
   'GAIVOTA',
+  'GALINHA',
   'GALO',
+  'GANSO',
   'GARFO',
+  'GARRA',
   'GARRAFA',
-  'GASPAROTTO_X',
   'GATO',
   'GAVETA',
   'GEADA',
   'GELEIA',
+  'GELO',
   'GIRASSOL',
+  'GIZ',
   'GOIABA',
-  'GONDOLA',
   'GRALHA',
-  'GRENÁ',
+  'GRAMA',
   'GUARDA-CHUVA',
   'GUITARRA',
-  'HERVA',
-  'HIPOPOTAMO',
+  'HARPA',
+  'HIPOPÓTAMO',
   'HORTA',
   'IGLU',
   'ILHA',
-  'INGAVEL',
+  'INSETO',
   'ISQUEIRO',
   'JABUTI',
-  'JACARANDA',
+  'JACA',
+  'JACARANDÁ',
   'JANELA',
   'JANTAR',
+  'JARDIM',
   'JASMIM',
   'JATO',
-  'JIBÓIA',
+  'JIBOIA',
+  'JOANINHA',
+  'JOELHO',
   'JOGO',
   'JORNAL',
-  'JULIETA',
   'JUNCO',
   'KIWI',
   'LABIRINTO',
+  'LAGO',
   'LAGOSTA',
   'LAMPIÃO',
   'LANCHA',
   'LANTEJOULA',
   'LARANJA',
+  'LEITE',
+  'LENÇOL',
   'LEQUE',
   'LETRAS',
+  'LEÃO',
   'LIMOEIRO',
-  'LISIESTRATA',
-  'LUAR',
+  'LIMÃO',
+  'LIVRO',
+  'LOUSA',
   'LUA',
+  'LUAR',
+  'LUVAS',
   'LUZ',
+  'LÁPIS',
+  'MACARRÃO',
   'MACHADO',
   'MACIEIRA',
-  'MAÇA',
-  'MADREPÉROLA',
-  'MAMONA',
+  'MALA',
+  'MAMUTE',
+  'MAMÃO',
   'MANDIOCA',
   'MANGUEIRA',
   'MANTEIGA',
+  'MAQUIAGEM',
   'MARACUJÁ',
   'MARFIM',
+  'MAÇÃ',
   'MELANCIA',
   'MENINA',
+  'MESA',
   'METEORO',
+  'MIGALHA',
   'MILHO',
-  'MOENDA',
   'MOEDA',
+  'MOENDA',
+  'MOGNO',
   'MOLHO',
-  'MOLEJO',
-  'MOSSA',
-  'MURTA',
+  'MONTE',
+  'MORANGO',
+  'NATAL',
+  'NAVIO',
   'NEBLINA',
   'NEVE',
+  'NINHO',
   'NOITE',
   'NORTE',
-  'NOTURNO',
-  'OBELISCO',
+  'NUVEM',
   'OCEANO',
   'OLHO',
   'ONÇA',
+  'ORELHA',
   'ORVALHO',
+  'OSTRA',
   'OVO',
-  'PÁDUA',
   'PADEIRO',
+  'PALHA',
   'PALMEIRA',
   'PAMONHA',
   'PANDEIRO',
+  'PANELA',
+  'PANQUECA',
   'PAPAGAIO',
+  'PAPEL',
   'PARAFUSO',
+  'PARQUE',
   'PASSEIO',
+  'PASTA',
   'PATO',
   'PAVÃO',
+  'PAVÊ',
   'PEDRA',
   'PEIXE',
-  'PENATE',
-  'PEREJA',
+  'PEPINO',
   'PEROBA',
   'PESCADOR',
-  'PESSEGO',
+  'PIANO',
   'PILÃO',
   'PIMENTA',
   'PINHA',
-  'PIRATE',
-  'PIRUÁ',
-  'PIVETE',
+  'PIPOCA',
+  'PISCINA',
   'PLANTAÇÃO',
+  'PNEU',
   'POMAR',
-  'PORÃO',
+  'PONTE',
   'PORTA',
-  'PRADARIA',
+  'PORÃO',
+  'POTE',
+  'PRATO',
   'PREGO',
-  'PRENDEIRO',
   'PRIMAVERA',
-  'PRUNA',
   'PUPUNHA',
-  'QUARTEL',
-  'QUIOBE',
+  'PÉ',
+  'PERA',
+  'PÊSSEGO',
+  'QUADRO',
+  'QUEIJO',
+  'QUINTAL',
   'QUIOSQUE',
   'RABANETE',
-  'RADIOLA',
   'RAINHA',
-  'RELOGIO',
-  'REMANSO',
-  'RELOGIO_DE_SOL',
+  'RAIO',
+  'RAMO',
+  'REDE',
+  'RELÓGIO',
   'RIBANCEIRA',
+  'RIO',
   'ROCAMBOLE',
-  'RODOVIARIA',
-  'ROMA',
-  'ROSETA',
+  'RODA',
+  'RODOVIÁRIA',
+  'ROLO',
+  'ROSA',
   'RUBI',
-  'SABIA',
+  'SABIÁ',
   'SABONETE',
-  'SAGITARIO',
+  'SACOLA',
+  'SAL',
   'SALGADO',
-  'SAMBURÁ',
   'SANFONA',
   'SAPATILHA',
+  'SAPATO',
+  'SAPO',
   'SARDINHA',
   'SAUDADE',
+  'SELO',
+  'SEMENTE',
   'SERENATA',
   'SERRA',
   'SINO',
   'SOBRADO',
+  'SOFÁ',
   'SOL',
-  'SONETO',
   'SORVETE',
-  'SUBURBANO',
-  'TABACARIA',
+  'SUCO',
+  'SÍTIO',
   'TALHER',
+  'TAMBOR',
   'TANGERINA',
+  'TAPETE',
   'TAPEÇARIA',
   'TARDE',
-  'TAROT',
+  'TARTARUGA',
+  'TATU',
   'TEIA',
-  'TELESCOPIO',
   'TELA',
+  'TELESCÓPIO',
   'TEMPORAL',
   'TERRA',
+  'TIGELA',
+  'TIGRE',
   'TIJOLO',
+  'TOALHA',
+  'TOBOGÃ',
   'TOMATE',
   'TORRE',
   'TORTA',
   'TOUCA',
+  'TRATOR',
+  'TREM',
   'TREVO',
+  'TRIGO',
   'TROVÃO',
+  'TUBARÃO',
   'TULIPA',
-  'URUBU',
+  'UVA',
+  'VACA',
   'VAGALUME',
+  'VARANDA',
+  'VASO',
   'VELA',
   'VENTANIA',
+  'VENTO',
   'VERBENA',
   'VERDE',
+  'VESTIDO',
   'VIDRO',
-  'VIOLETA',
   'VIOLA',
-  'VITORIA-RÉGIA',
+  'VIOLETA',
+  'VIOLÃO',
   'VULCÃO',
   'XAROPE',
-  'Xícara',
-  'ZAGALHO',
-  'ZELO',
+  'XÍCARA',
+  'ZEBRA',
   'ZINCO',
+  'ÁGUA',
+  'ÁRVORE',
+  'ÓCULOS',
 ]
 
 export const SEPARADOR_CODIGO = ' – '
@@ -404,49 +512,99 @@ export function substituirCodigo(
  * desativa — a desativação só acontece quando o novo registro atinge
  * "Protocolado Judicial".
  */
+export const DECISAO_EXTINTO = 'Extinto sem resolução do mérito'
+export type ProtocoloCodigo = {
+  id: string
+  status: string
+  decisao?: string
+  protocolo_anterior?: string
+  caso_origem?: string
+  contratos?: readonly string[]
+  tipo_continuidade?: string
+}
+
+/** Antecessor judicial mais próximo, somente se extinto e a cadeia for comprovada.
+ * A referência direta tem prioridade; caso_origem é fallback quando ela não existe.
+ * Uma cadeia administrativa intermediária é percorrida sem revogar códigos nela.
+ * Contratos compartilhados e raiz coerente evitam inferências por nome/telefone.
+ * Dados incompletos, ciclo, raiz divergente ou judicial não extinto: não revogar. */
+export function resolverSubstituicoes(
+  protocolos: readonly ProtocoloCodigo[],
+): Record<string, string[]> {
+  const porId: Record<string, ProtocoloCodigo> = Object.create(null)
+  for (const p of protocolos) porId[p.id] = p
+  const resultado: Record<string, string[]> = Object.create(null)
+  function raiz(id: string): string {
+    const visitados: Record<string, boolean> = Object.create(null)
+    let atual = porId[id]
+    while (atual) {
+      if (visitados[atual.id]) return ''
+      visitados[atual.id] = true
+      if (!atual.caso_origem) return atual.id
+      atual = porId[atual.caso_origem]
+    }
+    return ''
+  }
+  for (const novo of protocolos) {
+    if (novo.status !== 'Protocolado Judicial') continue
+    const raizNovo = raiz(novo.id)
+    if (!raizNovo) continue
+    const visitados: Record<string, boolean> = Object.create(null)
+    visitados[novo.id] = true
+    let filho = novo
+    while (filho.protocolo_anterior || filho.caso_origem) {
+      const pai = porId[filho.protocolo_anterior || filho.caso_origem || '']
+      if (!pai || visitados[pai.id] || raiz(pai.id) !== raizNovo) break
+      const compartilhados = (filho.contratos || []).some(
+        (id) => !!id && (pai.contratos || []).indexOf(id) >= 0,
+      )
+      if (!compartilhados) break
+      visitados[pai.id] = true
+      if (pai.status === 'Protocolado Judicial') {
+        if (pai.decisao === 'Extinto sem resolução do mérito') {
+          if (!resultado[pai.id]) resultado[pai.id] = []
+          resultado[pai.id].push(novo.id)
+        }
+        break
+      }
+      filho = pai
+    }
+  }
+  return resultado
+}
+
 export type ResultadoNovoAjuizamento = {
-  desativados: string[] // ids dos códigos desativados
+  desativados: string[]
   gerado: RegistroCodigoSintetico | null
 }
 
 export function aplicarNovoAjuizamento(
   registros: readonly RegistroCodigoSintetico[],
-  novoProtocolo: {
-    id: string
-    protocolo_anterior?: string
-    caso_origem?: string
-    status: string
-  },
+  novoProtocolo: ProtocoloCodigo,
   novasPalavras: string,
   agora: string,
+  protocolos: readonly ProtocoloCodigo[],
 ): ResultadoNovoAjuizamento {
-  if (novoProtocolo.status !== STATUS_JUDICIAL) {
-    return { desativados: [], gerado: null }
+  if (novoProtocolo.status !== STATUS_JUDICIAL) return { desativados: [], gerado: null }
+  const substituidos = resolverSubstituicoes(protocolos)
+  if (substituidos[novoProtocolo.id]) return { desativados: [], gerado: null }
+  const jaTemHistorico = registros.some((r) => r.protocolo === novoProtocolo.id)
+  const desativados = registros
+    .filter(
+      (r) =>
+        r.situacao === SITUACAO_ATIVO &&
+        (substituidos[r.protocolo] || []).includes(novoProtocolo.id),
+    )
+    .map((r) => r.id || r.protocolo)
+  return {
+    desativados,
+    gerado: jaTemHistorico
+      ? null
+      : {
+          protocolo: novoProtocolo.id,
+          codigo: novasPalavras,
+          gerado_em: agora,
+          situacao: SITUACAO_ATIVO,
+        },
   }
-  const jaTemAtivo = registros.some(
-    (r) => r.protocolo === novoProtocolo.id && r.situacao === SITUACAO_ATIVO,
-  )
-  const desativados: string[] = []
-  // Anterior direto (protocolo_anterior) e raiz do caso (caso_origem) —
-  // NUNCA todos os processos do mesmo cliente.
-  const vinculados = new Set<string>()
-  if (novoProtocolo.protocolo_anterior) vinculados.add(novoProtocolo.protocolo_anterior)
-  if (novoProtocolo.caso_origem) vinculados.add(novoProtocolo.caso_origem)
-
-  for (const r of registros) {
-    if (r.situacao !== SITUACAO_ATIVO) continue
-    if (r.protocolo === novoProtocolo.id) continue
-    if (vinculados.has(r.protocolo)) {
-      desativados.push(r.id || r.protocolo)
-    }
-  }
-  const gerado = jaTemAtivo
-    ? null
-    : {
-        protocolo: novoProtocolo.id,
-        codigo: novasPalavras,
-        gerado_em: agora,
-        situacao: SITUACAO_ATIVO as SituacaoCodigo,
-      }
-  return { desativados, gerado }
 }

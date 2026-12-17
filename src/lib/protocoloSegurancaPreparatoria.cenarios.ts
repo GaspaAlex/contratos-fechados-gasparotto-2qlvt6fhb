@@ -5,6 +5,7 @@
 import {
   CAMPOS_CONTINUIDADE,
   REGRAS_ANTERIORES,
+  REGRAS_NOVAS,
   gravacaoInternaPermitida,
   protocoloAutorizado,
   regraProtocoloConforma,
@@ -139,17 +140,20 @@ export function runCenariosSegurancaPreparatoria(): ResultadoCenario[] {
   for (const op of OPERACOES) {
     t(
       'SEC-P-' + (23 + OPERACOES.indexOf(op)) + ' regra protocolo.' + op + ' exige autenticação',
-      regraProtocoloConforma(regraProtoAuth, op) === true,
+      regraProtocoloConforma(
+        op === 'create' ? REGRAS_NOVAS.protocolo.create : regraProtoAuth,
+        op,
+      ) === true,
     )
   }
-  const regraCreate = "@request.auth.id != '' && !(@request.body.caso_continuacoes:isset)"
+  const regraCreate = "@request.auth.id != '' && @request.body.caso_continuacoes:isset != true"
   t(
     'SEC-P-28b regra protocolo.create blinda caso_continuacoes via :isset',
     regraProtocoloConforma(regraCreate, 'create') === true &&
       regraProtoAuth.includes('caso_continuacoes:isset') === false,
   )
   const regraUsers =
-    "@request.auth.id != '' && (id = @request.auth.id && !(@request.body.perfil:isset) || @request.auth.perfil = 'gestor')"
+    "@request.auth.id != '' && (id = @request.auth.id && @request.body.perfil:isset != true || @request.auth.perfil = 'gestor')"
   t(
     'SEC-P-28 regra users.update conforme (dono sem perfil + gestor)',
     regraUsersUpdateConforma(regraUsers) === true,
