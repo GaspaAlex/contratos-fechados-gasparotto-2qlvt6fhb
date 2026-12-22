@@ -22,7 +22,7 @@ import {
   Ban,
 } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { printReport, PrintReportColumn } from '@/lib/print-report'
+import { printReport, PrintReportColumn, PrintReportDetail } from '@/lib/print-report'
 import { isProtocoloValido } from '@/services/protocoloValidade'
 import { formatCurrency } from '@/lib/formatters'
 import { normalizeDateCivil } from '@/lib/date-utils'
@@ -433,32 +433,6 @@ export function ProtocoloTable({
         },
         align: 'center',
       },
-      {
-        header: 'Acompanhamento',
-        accessor: (item) => {
-          const parts: string[] = []
-          const reviewCivil = normalizeDateCivil(item.revisar_em)
-          if (reviewCivil) {
-            const [y, m, d] = reviewCivil.split('-')
-            const dateStr = d ? `${d}/${m}/${y}` : reviewCivil
-            parts.push(`<div><strong style="color: #C9922A;">Revisar em:</strong> ${dateStr}</div>`)
-          }
-          if (item.observacoes && item.observacoes.trim()) {
-            const safeObs = item.observacoes
-              .replace(/&/g, '&amp;')
-              .replace(/</g, '&lt;')
-              .replace(/>/g, '&gt;')
-              .replace(/"/g, '&quot;')
-              .replace(/\n/g, '<br/>')
-            parts.push(
-              `<div><strong style="color: #4b5563;">Observações:</strong> ${safeObs}</div>`,
-            )
-          }
-          if (parts.length === 0) return '-'
-          return `<div style="font-size: 9.5px; line-height: 1.3;">${parts.join('<div style="margin-top: 3px;"></div>')}</div>`
-        },
-        align: 'left',
-      },
     ]
 
     // Mesma definição de protocolo válido do dashboard: exclui protocolos com
@@ -474,6 +448,20 @@ export function ProtocoloTable({
       data: maskClienteRecords(privacyOn, dadosValidos),
       orientation: 'landscape',
       totalLabel: 'Total de registros',
+      // Recebe exatamente o item da lista mascarada acima. O helper escapa os valores.
+      rowDetails: (item) => {
+        const details: PrintReportDetail[] = []
+        const reviewCivil = normalizeDateCivil(item.revisar_em)
+        if (reviewCivil) {
+          const [y, m, d] = reviewCivil.split('-')
+          const dateStr = d ? `${d}/${m}/${y}` : reviewCivil
+          details.push({ label: 'Revisar em', value: dateStr, accent: true })
+        }
+        if (item.observacoes && item.observacoes.trim()) {
+          details.push({ label: 'Observações', value: item.observacoes })
+        }
+        return details
+      },
     })
   }
 

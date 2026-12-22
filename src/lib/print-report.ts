@@ -7,6 +7,12 @@ export interface PrintReportColumn<T = any> {
   width?: string
 }
 
+export interface PrintReportDetail {
+  label: string
+  value: string
+  accent?: boolean
+}
+
 export interface PrintReportOptions<T = any> {
   title: string
   subtitle?: string
@@ -16,6 +22,8 @@ export interface PrintReportOptions<T = any> {
   orientation?: 'portrait' | 'landscape'
   totalLabel?: string
   customSummaryHtml?: string
+  // Linha complementar opcional, com valores em texto (nunca HTML do usuário).
+  rowDetails?: (item: T, index: number) => PrintReportDetail[]
 }
 
 /**
@@ -47,6 +55,7 @@ export function printReport<T = any>(options: PrintReportOptions<T>): void {
     orientation = 'portrait',
     totalLabel,
     customSummaryHtml,
+    rowDetails,
   } = options
 
   const printWindow = window.open('', '_blank')
@@ -98,7 +107,16 @@ export function printReport<T = any>(options: PrintReportOptions<T>): void {
               })
               .join('')
 
-            return `<tr>${cells}</tr>`
+            if (!rowDetails) return `<tr>${cells}</tr>`
+
+            const details = rowDetails(item, index)
+            const mainRow = `<tr class="print-record-main">${cells}</tr>`
+            const detailRow =
+              details.length === 0
+                ? ''
+                : `<tr class="print-record-details">${columns.length > 1 ? '<td aria-hidden="true"></td>' : ''}<td colspan="${Math.max(1, columns.length - 1)}">${details.map((detail) => `<div class="print-detail-line"><strong${detail.accent ? ' class="print-detail-accent"' : ''}>${escapeHtml(detail.label)}:</strong> <span>${escapeHtml(detail.value)}</span></div>`).join('')}</td></tr>`
+            // Agrupar as duas linhas permite manter o registro junto quando cabe na página.
+            return `<tbody class="print-record">${mainRow}${detailRow}</tbody>`
           })
           .join('\n')
 
@@ -214,6 +232,54 @@ export function printReport<T = any>(options: PrintReportOptions<T>): void {
       background-color: #FAFAFA !important;
     }
 
+    ${
+      rowDetails
+        ? `
+    /* Somente relatórios que optam pela linha complementar. */
+    tbody.print-record {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    tbody.print-record > tr.print-record-main > td {
+      background-color: #FFFFFF !important;
+    }
+
+    tbody.print-record:nth-of-type(even) > tr.print-record-main > td {
+      background-color: #FAFAFA !important;
+    }
+
+    tr.print-record-main {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    tr.print-record-details > td {
+      background-color: #FAF8F2 !important;
+      text-align: left;
+      vertical-align: top;
+      padding: 5px 8px;
+      font-size: 10px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .print-detail-line {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .print-detail-line + .print-detail-line {
+      margin-top: 3px;
+    }
+
+    .print-detail-accent {
+      color: #C9922A;
+    }
+
+`
+        : ''
+    }
     /* Badges & Pills styling */
     .badge {
       display: inline-block;
@@ -363,9 +429,13 @@ export function printReport<T = any>(options: PrintReportOptions<T>): void {
           .join('\n        ')}
       </tr>
     </thead>
-    <tbody>
+    ${
+      rowDetails && data.length > 0
+        ? rowsHtml
+        : `<tbody>
       ${rowsHtml}
-    </tbody>
+    </tbody>`
+    }
   </table>
 
   ${customSummaryHtml ? `<div class="summary-section">${customSummaryHtml}</div>` : ''}
