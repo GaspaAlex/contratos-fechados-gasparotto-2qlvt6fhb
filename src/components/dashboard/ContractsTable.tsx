@@ -50,6 +50,7 @@ import { AbrirEmProtocoloDialog } from './AbrirEmProtocoloDialog'
 import { toYMD, getTiposAcao } from '@/services/contratos'
 import { isArchived } from '@/lib/archivedStatuses'
 import { getReviewStatus, isContractDueForReview, normalizeDateCivil } from '@/lib/date-utils'
+import { contarAtendimento, filtrarPorAtendimento } from '@/lib/contratosAtendimento'
 import { buildProtocoloPrefill, consultarProtocolosDoContrato } from '@/lib/abrirEmProtocolo'
 import { printReport, PrintReportColumn } from '@/lib/print-report'
 import { PRIVACY_MASK, maskClienteRecords, usePrivacyMode } from '@/lib/privacyMode'
@@ -115,6 +116,10 @@ export function ContractsTable({
   const [tableMonth, setTableMonth] = useState<string>('Todos os meses')
   const [dataInicial, setDataInicial] = useState<string>('')
   const [dataFinal, setDataFinal] = useState<string>('')
+  // Período de início do atendimento (datendimento): independente do período de
+  // fechamento — pode ser usado sozinho ou em combinação com ele.
+  const [atInicial, setAtInicial] = useState<string>('')
+  const [atFinal, setAtFinal] = useState<string>('')
   const [tableBeneficio, setTableBeneficio] = useState<string>('Todos os benefícios')
   const [tableResponsavel, setTableResponsavel] = useState<string>('Todos os responsáveis')
   const [tableCampanhaOrigem, setTableCampanhaOrigem] = useState<string>('Todas as campanhas')
@@ -159,7 +164,8 @@ export function ContractsTable({
     tableCampanhaOrigem !== 'Todas as campanhas' ||
     tableMonth !== 'Todos os meses' ||
     tableYear !== defaultYear ||
-    Boolean(dataInicial || dataFinal)
+    Boolean(dataInicial || dataFinal) ||
+    Boolean(atInicial || atFinal)
 
   const clearFilters = () => {
     setSearch('')
@@ -170,6 +176,8 @@ export function ContractsTable({
     setTableYear(defaultYear)
     setDataInicial('')
     setDataFinal('')
+    setAtInicial('')
+    setAtFinal('')
   }
 
   // Período personalizado (Data Inicial / Data Final sobre dcontrato): enquanto
@@ -189,6 +197,16 @@ export function ContractsTable({
   const handleDataFinalChange = (v: string) => {
     if (v && dataInicial && v < dataInicial) setDataFinal(dataInicial)
     else setDataFinal(v)
+  }
+
+  // Mesmo padrão do período de fechamento: data final nunca anterior à inicial.
+  const handleAtInicialChange = (v: string) => {
+    setAtInicial(v)
+    if (v && atFinal && atFinal < v) setAtFinal(v)
+  }
+  const handleAtFinalChange = (v: string) => {
+    if (v && atInicial && v < atInicial) setAtFinal(atInicial)
+    else setAtFinal(v)
   }
 
   const responsaveisList = useMemo(() => {
@@ -305,7 +323,9 @@ export function ContractsTable({
     }
   }
 
-  const filtered = useMemo(() => {
+  // Base de filtragem SEM o período de atendimento — usada para a contagem
+  // "X fechamentos, dos quais Y atendem ao período" e como fonte de `filtered`.
+  const baseFiltered = useMemo(() => {
     const temPeriodo = Boolean(dataInicial || dataFinal)
     let result = contratos.filter(
       (c) =>
@@ -412,6 +432,20 @@ export function ContractsTable({
     tableResponsavel,
     tableCampanhaOrigem,
   ])
+
+  // Período de início do atendimento (datendimento), limites inclusivos,
+  // podendo informar apenas uma das datas. Registros sem data de atendimento
+  // saem do resultado enquanto o período estiver ativo. Regras centralizadas
+  // em contratosAtendimento.ts (mesmo contrato testado pelos cenários AT-*).
+  const atendimentoCount = useMemo(
+    () => contarAtendimento(baseFiltered, { inicial: atInicial, final: atFinal }),
+    [baseFiltered, atInicial, atFinal],
+  )
+
+  const filtered = useMemo(
+    () => filtrarPorAtendimento(baseFiltered, { inicial: atInicial, final: atFinal }),
+    [baseFiltered, atInicial, atFinal],
+  )
 
   // Modo de Privacidade: mesmos registros com identificadores mascarados em
   // nível de dados (nome, fone, observações, representante) — cobre tabela,
@@ -542,12 +576,21 @@ export function ContractsTable({
     }
     if (dataInicial && dataFinal) {
       activeFiltersList.push(
-        `Período: ${formatYMDLabel(dataInicial)} a ${formatYMDLabel(dataFinal)}`,
+        `Fechamento (D. Contrato): ${formatYMDLabel(dataInicial)} a ${formatYMDLabel(dataFinal)}`,
       )
     } else if (dataInicial) {
-      activeFiltersList.push(`Data Inicial: ${formatYMDLabel(dataInicial)}`)
+      activeFiltersList.push(`Fechamento (D. Contrato) a partir de: ${formatYMDLabel(dataInicial)}`)
     } else if (dataFinal) {
-      activeFiltersList.push(`Data Final: ${formatYMDLabel(dataFinal)}`)
+      activeFiltersList.push(`Fechamento (D. Contrato) até: ${formatYMDLabel(dataFinal)}`)
+    }
+    if (atInicial && atFinal) {
+      activeFiltersList.push(
+        `Início do Atendimento: ${formatYMDLabel(atInicial)} a ${formatYMDLabel(atFinal)}`,
+      )
+    } else if (atInicial) {
+      activeFiltersList.push(`Início do Atendimento a partir de: ${formatYMDLabel(atInicial)}`)
+    } else if (atFinal) {
+      activeFiltersList.push(`Início do Atendimento até: ${formatYMDLabel(atFinal)}`)
     }
     if (!periodoAtivo) {
       if (tableMonth !== 'Todos os meses') {
@@ -621,6 +664,12 @@ export function ContractsTable({
         accessor: (item) => formatDate(item.dcontrato),
         align: 'center',
         width: '80px',
+      },
+      {
+        header: 'D. Atendimento',
+        accessor: (item) => formatDate(item.datendimento),
+        align: 'center',
+        width: '85px',
       },
       {
         header: 'D. Cálculo',
@@ -870,22 +919,55 @@ export function ContractsTable({
               </SelectContent>
             </Select>
 
-            {/* Período personalizado: Data Inicial / Data Final (dcontrato) */}
-            <Input
-              type="date"
-              value={dataInicial}
-              onChange={(e) => handleDataInicialChange(e.target.value)}
-              aria-label="Data inicial do contrato"
-              className="w-full sm:w-36 h-9 text-xs border-[#E4E7EB] dark:border-border bg-white dark:bg-card rounded-md focus-visible:ring-[#C9922A]"
-            />
-            <Input
-              type="date"
-              value={dataFinal}
-              min={dataInicial || undefined}
-              onChange={(e) => handleDataFinalChange(e.target.value)}
-              aria-label="Data final do contrato"
-              className="w-full sm:w-36 h-9 text-xs border-[#E4E7EB] dark:border-border bg-white dark:bg-card rounded-md focus-visible:ring-[#C9922A]"
-            />
+            {/* Período de FECHAMENTO: Data Inicial / Data Final (dcontrato).
+                Enquanto ativo, substitui os filtros de mês e ano. */}
+            <div className="flex items-center gap-1">
+              <span className="hidden md:inline text-[10px] uppercase font-bold tracking-wider text-[#78818E] dark:text-muted-foreground whitespace-nowrap">
+                Fechamento:
+              </span>
+              <Input
+                type="date"
+                value={dataInicial}
+                onChange={(e) => handleDataInicialChange(e.target.value)}
+                aria-label="Data inicial do fechamento (Data do Contrato)"
+                title="Fechamento — data inicial (Data do Contrato)"
+                className="w-full sm:w-36 h-9 text-xs border-[#E4E7EB] dark:border-border bg-white dark:bg-card rounded-md focus-visible:ring-[#C9922A]"
+              />
+              <Input
+                type="date"
+                value={dataFinal}
+                min={dataInicial || undefined}
+                onChange={(e) => handleDataFinalChange(e.target.value)}
+                aria-label="Data final do fechamento (Data do Contrato)"
+                title="Fechamento — data final (Data do Contrato)"
+                className="w-full sm:w-36 h-9 text-xs border-[#E4E7EB] dark:border-border bg-white dark:bg-card rounded-md focus-visible:ring-[#C9922A]"
+              />
+            </div>
+
+            {/* Período de INÍCIO DO ATENDIMENTO (datendimento): independente do
+                período de fechamento — utilizável sozinho ou combinado. */}
+            <div className="flex items-center gap-1">
+              <span className="hidden md:inline text-[10px] uppercase font-bold tracking-wider text-[#C9922A] dark:text-amber-400 whitespace-nowrap">
+                Atendimento:
+              </span>
+              <Input
+                type="date"
+                value={atInicial}
+                onChange={(e) => handleAtInicialChange(e.target.value)}
+                aria-label="Data inicial do início do atendimento"
+                title="Início do Atendimento — data inicial"
+                className="w-full sm:w-36 h-9 text-xs border-[#E4E7EB] dark:border-border bg-white dark:bg-card rounded-md focus-visible:ring-[#C9922A]"
+              />
+              <Input
+                type="date"
+                value={atFinal}
+                min={atInicial || undefined}
+                onChange={(e) => handleAtFinalChange(e.target.value)}
+                aria-label="Data final do início do atendimento"
+                title="Início do Atendimento — data final"
+                className="w-full sm:w-36 h-9 text-xs border-[#E4E7EB] dark:border-border bg-white dark:bg-card rounded-md focus-visible:ring-[#C9922A]"
+              />
+            </div>
 
             {/* Select Ano */}
             <Select
@@ -948,6 +1030,22 @@ export function ContractsTable({
             </Button>
           </div>
         </div>
+
+        {/* Contagem do período de atendimento (formato do usuário) */}
+        {atendimentoCount && (
+          <p role="status" className="text-xs text-[#78818E] dark:text-muted-foreground -mt-1">
+            <strong className="text-[#252B34] dark:text-foreground">
+              {atendimentoCount.total}
+            </strong>{' '}
+            fechamentos, dos quais{' '}
+            <strong className="text-[#C9922A]">{atendimentoCount.dentro}</strong> atendem ao período
+            de início do atendimento
+            {atendimentoCount.semData > 0 && (
+              <> — {atendimentoCount.semData} sem data de atendimento</>
+            )}
+            .
+          </p>
+        )}
 
         {/* Linha 2: Pills Sóbrias Corporativas (Harmonizadas com Protocolo) */}
         <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#E4E7EB]/80 dark:border-border/80">
@@ -1025,6 +1123,9 @@ export function ContractsTable({
                     D. CONTRATO
                   </TableHead>
                   <TableHead className="text-[10px] uppercase tracking-wider text-[#78818E] dark:text-muted-foreground font-semibold whitespace-nowrap">
+                    D. ATENDIMENTO
+                  </TableHead>
+                  <TableHead className="text-[10px] uppercase tracking-wider text-[#78818E] dark:text-muted-foreground font-semibold whitespace-nowrap">
                     D. CÁLCULO
                   </TableHead>
                   <TableHead className="text-[10px] uppercase tracking-wider text-[#78818E] dark:text-muted-foreground font-semibold whitespace-nowrap">
@@ -1042,7 +1143,7 @@ export function ContractsTable({
                 {groupedFiltered.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={13}
+                      colSpan={14}
                       className="text-center py-12 text-xs text-[#78818E] dark:text-muted-foreground"
                     >
                       Nenhum contrato encontrado para os filtros selecionados.
@@ -1054,7 +1155,7 @@ export function ContractsTable({
                       <React.Fragment key={group.key}>
                         <TableRow className="bg-[#F5F6F8]/80 dark:bg-muted/30 hover:bg-[#F5F6F8]/80 border-y border-[#E4E7EB] dark:border-border">
                           <TableCell
-                            colSpan={13}
+                            colSpan={14}
                             className="py-2.5 px-4 font-semibold text-[10px] tracking-wider uppercase text-[#78818E] dark:text-muted-foreground"
                           >
                             <span className="font-bold text-[#252B34] dark:text-foreground">
@@ -1307,6 +1408,16 @@ export function ContractsTable({
                                 )}
                               >
                                 {formatDate(contract.dcontrato)}
+                              </TableCell>
+                              <TableCell
+                                className={cn(
+                                  'whitespace-nowrap text-xs tabular-nums',
+                                  contractArchived
+                                    ? 'text-[#78818E]'
+                                    : 'text-[#78818E] dark:text-muted-foreground',
+                                )}
+                              >
+                                {formatDate(contract.datendimento)}
                               </TableCell>
                               <TableCell
                                 className={cn(

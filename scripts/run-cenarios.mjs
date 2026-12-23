@@ -81,6 +81,9 @@ const FILES = [
   'src/lib/codigosCliente.cenarios.ts',
   'src/lib/codigosClienteUI.ts',
   'src/lib/codigosClienteUI.cenarios.ts',
+  'src/lib/date-utils.ts',
+  'src/lib/contratosAtendimento.ts',
+  'src/lib/contratosAtendimento.cenarios.ts',
 ]
 
 // Stub do cliente PocketBase: comissoes.ts importa 2 helpers puros de
@@ -177,6 +180,7 @@ import { runCenariosSegurancaPreparatoria } from './${OUT_NAME('src/lib/protocol
 
 import { runCenariosCodigosCliente } from './${OUT_NAME('src/lib/codigosCliente.cenarios.ts')}'
 import { runCenariosCodigosClienteUI } from './${OUT_NAME('src/lib/codigosClienteUI.cenarios.ts')}'
+import { runCenariosContratosAtendimento } from './${OUT_NAME('src/lib/contratosAtendimento.cenarios.ts')}'
  
 const falhas = []
 const resultados = []
@@ -207,6 +211,7 @@ for (const [suite, run] of [
   ['SEGURANCA_PREPARATORIA', runCenariosSegurancaPreparatoria],
   ['CODIGOS_CLIENTE', runCenariosCodigosCliente],
   ['CODIGOS_CLIENTE_UI', runCenariosCodigosClienteUI],
+  ['CONTRATOS_ATENDIMENTO', runCenariosContratosAtendimento],
 ]) {
   let lista = []
   try {

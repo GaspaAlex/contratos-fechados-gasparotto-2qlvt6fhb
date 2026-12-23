@@ -1,5 +1,5 @@
 {
-  "executadoEm": "2026-12-23T09:47:45.800Z",
+  "executadoEm": "2026-12-23T11:18:11.149Z",
   "resultados": [
     {
       "suite": "COMISSOES",
@@ -3216,6 +3216,90 @@
       "cenario": "CSC-UI-34 rejeita protocolo discordante na cópia",
       "ok": true,
       "detalhe": ""
+    },
+    {
+      "suite": "CONTRATOS_ATENDIMENTO",
+      "cenario": "AT-A — sem período ativo todos os registros permanecem",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRATOS_ATENDIMENTO",
+      "cenario": "AT-B — limites inclusivos (10/06 e 30/06 entram)",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRATOS_ATENDIMENTO",
+      "cenario": "AT-C — só data inicial: a partir de 30/06",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRATOS_ATENDIMENTO",
+      "cenario": "AT-D — só data final: até 10/06",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRATOS_ATENDIMENTO",
+      "cenario": "AT-E — sem datendimento fora do resultado com período ativo",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRATOS_ATENDIMENTO",
+      "cenario": "AT-F — data PocketBase normalizada para civil",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRATOS_ATENDIMENTO",
+      "cenario": "AT-G — valor inválido tratado como sem data",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRATOS_ATENDIMENTO",
+      "cenario": "AT-H — contagem no formato do usuário (X, dos quais Y, Z sem data)",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRATOS_ATENDIMENTO",
+      "cenario": "AT-I — contagem ausente com período inativo",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRATOS_ATENDIMENTO",
+      "cenario": "AT-J — só data final: contagem consistente",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRATOS_ATENDIMENTO",
+      "cenario": "AT-K — dia único inclusivo",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRATOS_ATENDIMENTO",
+      "cenario": "AT-L — sem data nunca atende ao período ativo",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRATOS_ATENDIMENTO",
+      "cenario": "AT-M — validação aceita datas iguais e recusa início posterior",
+      "ok": true,
+      "detalhe": "Critério confirmado."
+    },
+    {
+      "suite": "CONTRATOS_ATENDIMENTO",
+      "cenario": "AT-N — base filtrada preserva os registros originais",
+      "ok": true,
+      "detalhe": "Critério confirmado."
     }
   ]
 }

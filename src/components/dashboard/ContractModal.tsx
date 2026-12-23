@@ -41,6 +41,8 @@ import { DynamicSelect } from './DynamicSelect'
 import pb from '@/lib/pocketbase/client'
 import { getCampaignConfigs } from '@/services/campaign_config'
 import { isArchived } from '@/lib/archivedStatuses'
+import { normalizeDateCivil } from '@/lib/date-utils'
+import { validarDataAtendimento } from '@/lib/contratosAtendimento'
 
 const normalizeText = (text: string) => {
   if (!text) return ''
@@ -84,6 +86,7 @@ export function ContractModal({
     fup: boolean
     status: string
     dcontrato: string
+    datendimento: string
     dcalculo: string
     dprotocolo: string
     revisar_em: string
@@ -106,6 +109,7 @@ export function ContractModal({
     fup: false,
     status: 'R. Docs',
     dcontrato: '',
+    datendimento: '',
     dcalculo: '',
     dprotocolo: '',
     revisar_em: '',
@@ -135,6 +139,7 @@ export function ContractModal({
           fup: contract.fup || false,
           status: contract.status || 'R. Docs',
           dcontrato: toYMD(contract.dcontrato) || '',
+          datendimento: normalizeDateCivil(contract.datendimento) || '',
           dcalculo: toYMD(contract.dcalculo) || '',
           dprotocolo: toYMD(contract.dprotocolo) || '',
           revisar_em: toYMD(contract.revisar_em) || '',
@@ -159,6 +164,7 @@ export function ContractModal({
           fup: false,
           status: 'R. Docs',
           dcontrato: today,
+          datendimento: '',
           dcalculo: '',
           dprotocolo: '',
           revisar_em: '',
@@ -390,6 +396,7 @@ export function ContractModal({
       const payload = {
         ...formData,
         dcontrato: toPBDate(formData.dcontrato),
+        datendimento: formData.datendimento ? toPBDate(formData.datendimento) : '',
         dcalculo: formData.dcalculo ? toPBDate(formData.dcalculo) : '',
         dprotocolo: formData.dprotocolo ? toPBDate(formData.dprotocolo) : '',
         revisar_em: formData.revisar_em ? toPBDate(formData.revisar_em) : '',
@@ -415,6 +422,10 @@ export function ContractModal({
     const validOrigins = ['Campanha', 'Particular', 'Macohin']
     if (!formData.nome || !formData.dcontrato)
       return toast.error('Preencha Nome e Data do Contrato.')
+    if (!validarDataAtendimento(formData.datendimento, formData.dcontrato))
+      return toast.error(
+        'A Data de Início do Atendimento não pode ser posterior à Data do Contrato.',
+      )
     if (!formData.origem || !validOrigins.includes(formData.origem))
       return toast.error('Selecione a origem do caso')
     if (formData.origem === 'Campanha') {
@@ -673,15 +684,43 @@ export function ContractModal({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-[#252B34] dark:text-foreground">
+              <Label
+                htmlFor="dcontrato"
+                className="text-xs font-semibold text-[#252B34] dark:text-foreground"
+              >
                 Data do Contrato <span className="text-[#B4453C]">*</span>
               </Label>
               <Input
+                id="dcontrato"
                 type="date"
                 value={formData.dcontrato}
                 onChange={(e) => setFormData({ ...formData, dcontrato: e.target.value })}
                 className="h-9 text-xs border-[#E4E7EB] dark:border-border rounded-md focus-visible:ring-[#C9922A]"
               />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="datendimento"
+                className="text-xs font-semibold text-[#252B34] dark:text-foreground"
+              >
+                Data de Início do Atendimento
+              </Label>
+              <Input
+                id="datendimento"
+                type="date"
+                value={formData.datendimento}
+                max={formData.dcontrato || undefined}
+                onChange={(e) => setFormData({ ...formData, datendimento: e.target.value })}
+                aria-describedby="datendimento-hint"
+                className="h-9 text-xs border-[#E4E7EB] dark:border-border rounded-md focus-visible:ring-[#C9922A]"
+              />
+              <p
+                id="datendimento-hint"
+                className="text-[10px] text-[#78818E] dark:text-muted-foreground"
+              >
+                Igual ou anterior à Data do Contrato. Opcional.
+              </p>
             </div>
 
             {isEdit && (
