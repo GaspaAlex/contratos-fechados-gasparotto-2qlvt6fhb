@@ -113,7 +113,8 @@ export function ContractsTable({
   const [search, setSearch] = useState('')
   const [tableYear, setTableYear] = useState<number | string>(new Date().getFullYear())
   const [tableMonth, setTableMonth] = useState<string>('Todos os meses')
-  const [tableWeek, setTableWeek] = useState<string>('Todas as semanas')
+  const [dataInicial, setDataInicial] = useState<string>('')
+  const [dataFinal, setDataFinal] = useState<string>('')
   const [tableBeneficio, setTableBeneficio] = useState<string>('Todos os benefícios')
   const [tableResponsavel, setTableResponsavel] = useState<string>('Todos os responsáveis')
   const [tableCampanhaOrigem, setTableCampanhaOrigem] = useState<string>('Todas as campanhas')
@@ -147,7 +148,7 @@ export function ContractsTable({
   }
 
   // Botão Limpar (padrão Central Auxílio-Acidente): aparece somente quando algum
-  // filtro PRINCIPAL (busca, benefício, responsável, campanha, mês, semana ou ano)
+  // filtro PRINCIPAL (busca, benefício, responsável, campanha, período, mês ou ano)
   // está fora do padrão da aba. As pills de status (activeFilter) são filtros
   // rápidos — redefinidas pelo próprio pill "Todos" — e o Limpar não as toca.
   const defaultYear = new Date().getFullYear()
@@ -157,8 +158,8 @@ export function ContractsTable({
     tableResponsavel !== 'Todos os responsáveis' ||
     tableCampanhaOrigem !== 'Todas as campanhas' ||
     tableMonth !== 'Todos os meses' ||
-    tableWeek !== 'Todas as semanas' ||
-    tableYear !== defaultYear
+    tableYear !== defaultYear ||
+    Boolean(dataInicial || dataFinal)
 
   const clearFilters = () => {
     setSearch('')
@@ -166,8 +167,28 @@ export function ContractsTable({
     setTableResponsavel('Todos os responsáveis')
     setTableCampanhaOrigem('Todas as campanhas')
     setTableMonth('Todos os meses')
-    setTableWeek('Todas as semanas')
     setTableYear(defaultYear)
+    setDataInicial('')
+    setDataFinal('')
+  }
+
+  // Período personalizado (Data Inicial / Data Final sobre dcontrato): enquanto
+  // preenchido, substitui os filtros de mês e ano da listagem.
+  const periodoAtivo = Boolean(dataInicial || dataFinal)
+
+  const formatYMDLabel = (ymd: string) => {
+    const [y, m, d] = ymd.split('-')
+    return d && m && y ? `${d}/${m}/${y}` : ymd
+  }
+
+  // Impede intervalo inválido: data final nunca fica anterior à inicial.
+  const handleDataInicialChange = (v: string) => {
+    setDataInicial(v)
+    if (v && dataFinal && dataFinal < v) setDataFinal(v)
+  }
+  const handleDataFinalChange = (v: string) => {
+    if (v && dataInicial && v < dataInicial) setDataFinal(dataInicial)
+    else setDataFinal(v)
   }
 
   const responsaveisList = useMemo(() => {
@@ -284,72 +305,30 @@ export function ContractsTable({
     }
   }
 
-  const currentWeeks = useMemo(() => {
-    if (tableMonth === 'Todos os meses') return []
-    const y = tableYear === 'Todos os anos' ? new Date().getFullYear() : (tableYear as number)
-    const mIdx = MONTHS.indexOf(tableMonth)
-
-    const firstDay = new Date(y, mIdx, 1)
-    const lastDay = new Date(y, mIdx + 1, 0)
-
-    const diffToMonday = firstDay.getDay() === 0 ? -6 : 1 - firstDay.getDay()
-    const currentStart = new Date(y, mIdx, 1 + diffToMonday)
-
-    const diffToSunday = lastDay.getDay() === 0 ? 0 : 7 - lastDay.getDay()
-    const endDate = new Date(y, mIdx, lastDay.getDate() + diffToSunday)
-
-    const weeks = []
-    let weekNum = 1
-
-    while (currentStart <= endDate) {
-      const currentEnd = new Date(
-        currentStart.getFullYear(),
-        currentStart.getMonth(),
-        currentStart.getDate() + 6,
-      )
-
-      const startStr = `${currentStart.getDate().toString().padStart(2, '0')}/${(currentStart.getMonth() + 1).toString().padStart(2, '0')}`
-      const endStr = `${currentEnd.getDate().toString().padStart(2, '0')}/${(currentEnd.getMonth() + 1).toString().padStart(2, '0')}`
-
-      weeks.push({
-        id: weekNum.toString(),
-        label: `Semana ${weekNum} (${startStr} - ${endStr})`,
-        start: new Date(currentStart),
-        end: new Date(currentEnd),
-      })
-
-      currentStart.setDate(currentStart.getDate() + 7)
-      weekNum++
-    }
-
-    return weeks
-  }, [tableMonth, tableYear])
-
   const filtered = useMemo(() => {
+    const temPeriodo = Boolean(dataInicial || dataFinal)
     let result = contratos.filter(
       (c) =>
+        temPeriodo ||
         tableYear === 'Todos os anos' ||
         (c.dcontrato && c.dcontrato.startsWith(tableYear.toString())),
     )
-    if (tableMonth !== 'Todos os meses') {
+    if (!temPeriodo && tableMonth !== 'Todos os meses') {
       const mIdx = MONTHS.indexOf(tableMonth)
       const mStr = (mIdx + 1).toString().padStart(2, '0')
       result = result.filter((c) => c.dcontrato.startsWith(`${tableYear}-${mStr}`))
     }
 
-    if (tableWeek !== 'Todas as semanas') {
-      const week = currentWeeks.find((w) => w.id === tableWeek)
-      if (week) {
-        result = result.filter((c) => {
-          if (!c.dcontrato) return false
-          const dateStr = c.dcontrato.split(' ')[0]
-          if (!dateStr) return false
-          const [yyyy, mm, dd] = dateStr.split('-').map(Number)
-          if (!yyyy || !mm || !dd) return false
-          const contractDate = new Date(yyyy, mm - 1, dd)
-          return contractDate >= week.start && contractDate <= week.end
-        })
-      }
+    if (temPeriodo) {
+      // Período personalizado sobre a data do contrato (civil), ambas as datas
+      // inclusivas — permite um único dia ou qualquer intervalo (meses/anos).
+      result = result.filter((c) => {
+        const civil = normalizeDateCivil(c.dcontrato)
+        if (!civil || !/^\d{4}-\d{2}-\d{2}$/.test(civil)) return false
+        if (dataInicial && civil < dataInicial) return false
+        if (dataFinal && civil > dataFinal) return false
+        return true
+      })
     }
 
     if (search.trim()) {
@@ -427,8 +406,8 @@ export function ContractsTable({
     search,
     tableYear,
     tableMonth,
-    tableWeek,
-    currentWeeks,
+    dataInicial,
+    dataFinal,
     tableBeneficio,
     tableResponsavel,
     tableCampanhaOrigem,
@@ -561,15 +540,22 @@ export function ContractsTable({
     if (tableCampanhaOrigem !== 'Todas as campanhas') {
       activeFiltersList.push(`Campanha de Origem: ${tableCampanhaOrigem}`)
     }
-    if (tableMonth !== 'Todos os meses') {
-      activeFiltersList.push(`Mês: ${tableMonth}`)
+    if (dataInicial && dataFinal) {
+      activeFiltersList.push(
+        `Período: ${formatYMDLabel(dataInicial)} a ${formatYMDLabel(dataFinal)}`,
+      )
+    } else if (dataInicial) {
+      activeFiltersList.push(`Data Inicial: ${formatYMDLabel(dataInicial)}`)
+    } else if (dataFinal) {
+      activeFiltersList.push(`Data Final: ${formatYMDLabel(dataFinal)}`)
     }
-    if (tableYear !== 'Todos os anos') {
-      activeFiltersList.push(`Ano: ${tableYear}`)
-    }
-    if (tableWeek !== 'Todas as semanas') {
-      const weekLabel = currentWeeks.find((w) => w.id === tableWeek)?.label || tableWeek
-      activeFiltersList.push(`Semana: ${weekLabel}`)
+    if (!periodoAtivo) {
+      if (tableMonth !== 'Todos os meses') {
+        activeFiltersList.push(`Mês: ${tableMonth}`)
+      }
+      if (tableYear !== 'Todos os anos') {
+        activeFiltersList.push(`Ano: ${tableYear}`)
+      }
     }
     if (activeFilter !== 'Todos') {
       const filterLabel =
@@ -868,14 +854,8 @@ export function ContractsTable({
             </Select>
 
             {/* Select Mês */}
-            <Select
-              value={tableMonth}
-              onValueChange={(v) => {
-                setTableMonth(v)
-                setTableWeek('Todas as semanas')
-              }}
-            >
-              <SelectTrigger className="w-full sm:w-36 h-9 text-xs border-[#E4E7EB] dark:border-border bg-white dark:bg-card rounded-md focus:ring-[#C9922A]">
+            <Select value={tableMonth} onValueChange={setTableMonth} disabled={periodoAtivo}>
+              <SelectTrigger className="w-full sm:w-36 h-9 text-xs border-[#E4E7EB] dark:border-border bg-white dark:bg-card rounded-md focus:ring-[#C9922A] disabled:opacity-50">
                 <SelectValue placeholder="Todos os meses" />
               </SelectTrigger>
               <SelectContent>
@@ -890,36 +870,32 @@ export function ContractsTable({
               </SelectContent>
             </Select>
 
-            {/* Select Semana */}
-            <Select
-              value={tableWeek}
-              onValueChange={setTableWeek}
-              disabled={tableMonth === 'Todos os meses'}
-            >
-              <SelectTrigger className="w-full sm:w-52 h-9 text-xs border-[#E4E7EB] dark:border-border bg-white dark:bg-card rounded-md focus:ring-[#C9922A] disabled:opacity-50">
-                <SelectValue placeholder="Todas as semanas" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Todas as semanas" className="text-xs">
-                  Todas as semanas
-                </SelectItem>
-                {currentWeeks.map((w) => (
-                  <SelectItem key={w.id} value={w.id} className="text-xs">
-                    {w.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {/* Período personalizado: Data Inicial / Data Final (dcontrato) */}
+            <Input
+              type="date"
+              value={dataInicial}
+              onChange={(e) => handleDataInicialChange(e.target.value)}
+              aria-label="Data inicial do contrato"
+              className="w-full sm:w-36 h-9 text-xs border-[#E4E7EB] dark:border-border bg-white dark:bg-card rounded-md focus-visible:ring-[#C9922A]"
+            />
+            <Input
+              type="date"
+              value={dataFinal}
+              min={dataInicial || undefined}
+              onChange={(e) => handleDataFinalChange(e.target.value)}
+              aria-label="Data final do contrato"
+              className="w-full sm:w-36 h-9 text-xs border-[#E4E7EB] dark:border-border bg-white dark:bg-card rounded-md focus-visible:ring-[#C9922A]"
+            />
 
             {/* Select Ano */}
             <Select
               value={tableYear.toString()}
               onValueChange={(v) => {
                 setTableYear(v === 'Todos os anos' ? v : parseInt(v, 10))
-                setTableWeek('Todas as semanas')
               }}
+              disabled={periodoAtivo}
             >
-              <SelectTrigger className="w-full sm:w-32 h-9 text-xs border-[#E4E7EB] dark:border-border bg-white dark:bg-card rounded-md focus:ring-[#C9922A]">
+              <SelectTrigger className="w-full sm:w-32 h-9 text-xs border-[#E4E7EB] dark:border-border bg-white dark:bg-card rounded-md focus:ring-[#C9922A] disabled:opacity-50">
                 <SelectValue placeholder="Todos os anos" />
               </SelectTrigger>
               <SelectContent>
